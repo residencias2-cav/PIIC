@@ -6,6 +6,7 @@ use App\Models\Usuarios\Usuario;
 use App\Notifications\CodigoAccesoDosFactores;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use App\Enums\EmailTwoFactorResult;
 
 class EmailTwoFactorService
 {
@@ -66,31 +67,27 @@ class EmailTwoFactorService
     public function verifyCode(
         Usuario $usuario,
         string $codigo
-    ): bool {
+    ): EmailTwoFactorResult {
         if (
             ! $usuario->email_2fa_code_hash
-            ||
-            ! $usuario->email_2fa_expires_at
+            || ! $usuario->email_2fa_expires_at
         ) {
-            return false;
+            return EmailTwoFactorResult::SIN_CODIGO;
         }
 
         if (
             $usuario->email_2fa_attempts
             >= self::MAX_ATTEMPTS
         ) {
-            return false;
+            return EmailTwoFactorResult::LIMITE_INTENTOS;
         }
 
         if (
-            $usuario->email_2fa_expires_at
-                ->isPast()
+            $usuario->email_2fa_expires_at->isPast()
         ) {
-            $this->invalidateCode(
-                $usuario
-            );
+            $this->invalidateCode($usuario);
 
-            return false;
+            return EmailTwoFactorResult::EXPIRADO;
         }
 
         if (
@@ -103,15 +100,22 @@ class EmailTwoFactorService
                 'email_2fa_attempts'
             );
 
-            return false;
+            $usuario->refresh();
+
+            if (
+                $usuario->email_2fa_attempts
+                >= self::MAX_ATTEMPTS
+            ) {
+                return EmailTwoFactorResult::LIMITE_INTENTOS;
+            }
+
+            return EmailTwoFactorResult::INCORRECTO;
         }
 
-        $this->invalidateCode(
-            $usuario
-        );
+    $this->invalidateCode($usuario);
 
-        return true;
-    }
+    return EmailTwoFactorResult::VALIDO;
+}
 
     /**
      * Invalida el código después de utilizarlo

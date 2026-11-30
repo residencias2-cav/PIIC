@@ -33,8 +33,8 @@ class PanelController extends Controller
                 'gerencia',
                 'estado'
             ]);
-
         // PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
+<<<<<<< HEAD
         if ($usuario->esCompras()) {
 
             // Compras consulta pedidos autorizados,
@@ -47,21 +47,45 @@ class PanelController extends Controller
                 EstadoSolicitudPedido::RECHAZADO->value,
             ]);
 
+=======
+        if (
+            $usuario->esAdmin()
+            || $usuario->esSubDirector()
+        ) {
+            /*
+            * ADMIN y Subdirector tienen
+            * consulta global.
+            * No se agrega filtro adicional.
+            */
+        } elseif ($usuario->esCompras()) {
+            $pedidosQuery->whereIn(
+                'estado_solicitud',
+                [
+                    EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                    EstadoSolicitudPedido::EN_PROCESO->value,
+                    EstadoSolicitudPedido::ATENDIDO->value,
+                ]
+            );
+>>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
         } elseif ($usuario->esGerente()) {
 
-            // El gerente consulta los pedidos de su gerencia
             $pedidosQuery->where(
                 'gerencia_id',
                 $usuario->gerencia_id
             );
+        } elseif ($usuario->esSupervisor()) {
 
-        } else {
-
-            // Los demás usuarios consultan sus propios pedidos
             $pedidosQuery->where(
                 'created_by',
                 $usuario->getKey()
             );
+        } else {
+
+            /*
+            * Tipos de usuario cuyo acceso a Pedidos
+            * todavía no está definido.
+            */
+            $pedidosQuery->whereRaw('1 = 0');
         }
 
         // TODOS LOS PEDIDOS VISIBLES
@@ -69,6 +93,7 @@ class PanelController extends Controller
             ->latest('created_at')
             ->get();
 
+<<<<<<< HEAD
         // PEDIDOS ACTUALES
         $pedidosActuales = (clone $pedidosQuery)
             ->whereNotIn('estado_solicitud', $estadosHistorial)
@@ -85,16 +110,39 @@ class PanelController extends Controller
         $pedidosGeneral = (clone $pedidosQuery)
             ->where('tipo_pedido_id', 1)
             ->count();
+=======
+        $pedidosGenerales = $pedidos
+            ->filter(
+                fn (Pedido $pedido) =>
+                    $pedido->tipoPedido?->nombre
+                    === 'Pedido general'
+            )
+            ->values();
+>>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
 
-        $pedidosInt = (clone $pedidosQuery)
-            ->where('tipo_pedido_id', 2)
-            ->count();
+        $pedidosInternos = $pedidos
+            ->filter(
+                fn (Pedido $pedido) =>
+                    $pedido->tipoPedido?->nombre
+                    === 'Pedido interno'
+            )
+            ->values();
 
-        $pedidosAlm = (clone $pedidosQuery)
-            ->where('tipo_pedido_id', 3)
-            ->count();
+        $pedidosAlmacen = $pedidos
+            ->filter(
+                fn (Pedido $pedido) =>
+                    $pedido->tipoPedido?->nombre
+                    === 'Pedido almacen'
+            )
+            ->values();
 
-        $totalPedidos = (clone $pedidosQuery)->count();
+        $pedidosGeneral = $pedidosGenerales->count();
+
+        $pedidosInt = $pedidosInternos->count();
+
+        $pedidosAlm = $pedidosAlmacen->count();
+
+        $totalPedidos = $pedidos->count();
 
         // CONTADORES POR ESTADO
         $pedidosPendientes = (clone $pedidosQuery)
@@ -153,17 +201,28 @@ class PanelController extends Controller
         return view('auth.panel', compact(
             'usuario',
             'pedidos',
+<<<<<<< HEAD
             'pedidosActuales',
             'pedidosHistorial',
+=======
+
+            'pedidosGenerales',
+            'pedidosInternos',
+            'pedidosAlmacen',
+
+>>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
             'pedidosGeneral',
             'pedidosAlm',
             'pedidosInt',
             'totalPedidos',
+
             'pedidosPendientes',
             'pedidosAutorizados',
             'pedidosEnProceso',
+
             'autorizaciones',
             'actividadReciente',
+
             'puedeCrearPedidos',
             'puedeAutorizarPedidos',
             'puedeProcesarPedidos'

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -104,9 +103,14 @@
                         {{ $usuario->gerencia?->nombre ?? 'Sin gerencia' }}
                     </small>
 
-                    <a href="{{ route('seguridad') }}" class="seguridad-btn">
-                        Seguridad
-                    </a>
+                    <div class="usuario-seguridad">
+                        <small>
+                            Verificación en dos pasos:
+                            <strong>
+                                {{ $usuario->email_2fa_enabled ? 'Activada' : 'Desactivada' }}
+                            </strong>
+                        </small>
+                    </div>
 
                 </div>
 
@@ -126,40 +130,39 @@
         <section id="inicio" class="inicio">
 
             {{-- ACCESOS RÁPIDOS DEL SUPERVISOR --}}
-            @if($usuario->esSupervisor())
+            @can('create', App\Models\Compras\Pedido::class)
 
                 <section class="tarjeta actividad">
-
-                    <h2>Accesos rápidos</h2>
-
+                    <h2>
+                        Accesos rápidos
+                    </h2>
                     <p>
                         Desde aquí puedes registrar nuevos documentos y solicitudes.
                     </p>
-
                     <div class="acciones-rapidas">
+                        <a
+                            href="{{ route('pedido.create') }}"
+                            class="acceso-rapido"
+                        >
+                            <span class="acceso-rapido-icono">
+                                +
+                            </span>
 
-                        <a href="{{ route('pedido.create') }}" class="menu-opcion">
-                            Crear pedido
+                            <span class="acceso-rapido-texto">
+                                <strong>
+                                    Crear pedido
+                                </strong>
+
+                                <small>
+                                    General, interno o almacén
+                                </small>
+                            </span>
                         </a>
-
-                        <a href="{{ route('epp.create') }}" class="menu-opcion">
-                            Crear solicitud de EPP
-                        </a>
-
-                        <a href="{{ route('oficios.create') }}" class="menu-opcion">
-                            Crear oficio
-                        </a>
-
+                        {{-- EPP y Oficios se ajustarán cuando
+                            sus Policies estén configuradas. --}}
                     </div>
-
-                    <p>
-                        En el formulario de pedidos podrás seleccionar el tipo:
-                        General, Interno o Almacén.
-                    </p>
-
                 </section>
-
-            @endif
+            @endcan
 
             {{-- RESUMEN DE PEDIDOS --}}
             <div class="resumen">
@@ -299,7 +302,6 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidosActuales->where('tipo_pedido_id', 1) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -360,7 +362,6 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidosHistorial->where('tipo_pedido_id', 1) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -422,7 +423,6 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidosActuales->where('tipo_pedido_id', 3) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -476,7 +476,6 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidosHistorial->where('tipo_pedido_id', 3) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -538,7 +537,6 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidosActuales->where('tipo_pedido_id', 2) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -592,7 +590,6 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidosHistorial->where('tipo_pedido_id', 2) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
