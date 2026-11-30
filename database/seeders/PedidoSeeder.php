@@ -47,7 +47,6 @@ class PedidoSeeder extends Seeder
             'En espera'
         )->firstOrFail();
 
-
         /*
         |--------------------------------------------------------------------------
         | Tipos de pedido
@@ -69,7 +68,6 @@ class PedidoSeeder extends Seeder
             'Pedido almacen'
         )->firstOrFail();
 
-
         /*
         |--------------------------------------------------------------------------
         | Tipos de compra
@@ -85,7 +83,6 @@ class PedidoSeeder extends Seeder
             'nombre',
             'Papeleria'
         )->firstOrFail();
-
 
         /*
         |--------------------------------------------------------------------------
@@ -103,10 +100,9 @@ class PedidoSeeder extends Seeder
             'GCHSO'
         )->firstOrFail();
 
-
         /*
         |--------------------------------------------------------------------------
-        | Supervisores
+        | Supervisores propietarios
         |--------------------------------------------------------------------------
         */
 
@@ -119,13 +115,6 @@ class PedidoSeeder extends Seeder
             'usuario',
             'sup_gchso'
         )->firstOrFail();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Crear pedidos
-        |--------------------------------------------------------------------------
-        */
 
         DB::transaction(function () use (
             $empresa,
@@ -142,248 +131,310 @@ class PedidoSeeder extends Seeder
             $supervisorGti,
             $supervisorGchso
         ): void {
+            /*
+            |--------------------------------------------------------------------------
+            | Pedidos generales de GTI
+            |--------------------------------------------------------------------------
+            |
+            | Un pedido por cada estado del flujo principal.
+            |
+            */
+
+            $pedidosGti = [
+                [
+                    'folio' => 'TEST-GTI-001',
+                    'estado' =>
+                        EstadoSolicitudPedido::BORRADOR,
+                    'observaciones' =>
+                        'Pedido GTI en borrador. El Supervisor puede visualizarlo, editarlo y solicitar revisión.',
+                    'monto_credito' => 0,
+                    'monto' => 1000,
+                    'dias_atras' => 8,
+                ],
+                [
+                    'folio' => 'TEST-GTI-002',
+                    'estado' =>
+                        EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+                    'observaciones' =>
+                        'Pedido GTI pendiente de revisión. El Gerente puede visualizarlo, autorizarlo o rechazarlo.',
+                    'monto_credito' => 0,
+                    'monto' => 2500,
+                    'dias_atras' => 7,
+                ],
+                [
+                    'folio' => 'TEST-GTI-003',
+                    'estado' =>
+                        EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+                    'observaciones' =>
+                        'Pedido rechazado por Gerencia. El Supervisor puede corregirlo y solicitar revisión nuevamente.',
+                    'monto_credito' => 0,
+                    'monto' => 1750,
+                    'dias_atras' => 6,
+                ],
+                [
+                    'folio' => 'TEST-GTI-004',
+                    'estado' =>
+                        EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
+                    'observaciones' =>
+                        'Pedido autorizado por Gerencia. El Supervisor puede confirmarlo para Compras.',
+                    'monto_credito' => 0,
+                    'monto' => 4000,
+                    'dias_atras' => 5,
+                ],
+                [
+                    'folio' => 'TEST-GTI-005',
+                    'estado' =>
+                        EstadoSolicitudPedido::ENVIADO_COMPRAS,
+                    'observaciones' =>
+                        'Pedido confirmado por el Supervisor y disponible para autorización de Compras.',
+                    'monto_credito' => 1000,
+                    'monto' => 5250,
+                    'dias_atras' => 4,
+                ],
+                [
+                    'folio' => 'TEST-GTI-006',
+                    'estado' =>
+                        EstadoSolicitudPedido::RECHAZADO_COMPRAS,
+                    'observaciones' =>
+                        'Pedido rechazado definitivamente por Compras. Sólo puede visualizarse.',
+                    'monto_credito' => 0,
+                    'monto' => 6800,
+                    'dias_atras' => 3,
+                ],
+                [
+                    'folio' => 'TEST-GTI-007',
+                    'estado' =>
+                        EstadoSolicitudPedido::EN_PROCESO,
+                    'observaciones' =>
+                        'Pedido autorizado por Compras y actualmente en proceso.',
+                    'monto_credito' => 2500,
+                    'monto' => 8700,
+                    'dias_atras' => 2,
+                ],
+                [
+                    'folio' => 'TEST-GTI-008',
+                    'estado' =>
+                        EstadoSolicitudPedido::ATENDIDO,
+                    'observaciones' =>
+                        'Pedido atendido y concluido para pruebas de historial.',
+                    'monto_credito' => 0,
+                    'monto' => 3200,
+                    'dias_atras' => 1,
+                ],
+            ];
+
+            foreach ($pedidosGti as $datosPedido) {
+                $this->crearPedido(
+                    folio: $datosPedido['folio'],
+                    fecha: now()
+                        ->subDays(
+                            $datosPedido['dias_atras']
+                        )
+                        ->toDateString(),
+                    tipoPedidoId: $tipoGeneral->id,
+                    gerenciaId: $gerenciaGti->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $compraGeneral->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud:
+                        $datosPedido['estado'],
+                    createdBy: $supervisorGti->id,
+                    observaciones:
+                        $datosPedido['observaciones'],
+                    montoCredito:
+                        $datosPedido['monto_credito'],
+                    monto:
+                        $datosPedido['monto']
+                );
+            }
 
             /*
             |--------------------------------------------------------------------------
-            | GTI - Borrador
+            | Pedidos generales de Capital Humano
             |--------------------------------------------------------------------------
+            |
+            | Permiten probar aislamiento entre gerencias.
+            |
             */
 
-            $this->crearPedido(
-                folio: 'TEST-GTI-001',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::BORRADOR,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Pedido GTI en borrador para probar edición.',
-                montoCredito: 0,
-                monto: 1000
-            );
+            $pedidosGchso = [
+                [
+                    'folio' => 'TEST-GCHSO-001',
+                    'estado' =>
+                        EstadoSolicitudPedido::BORRADOR,
+                    'observaciones' =>
+                        'Pedido de Capital Humano en borrador.',
+                    'monto_credito' => 0,
+                    'monto' => 1200,
+                    'dias_atras' => 6,
+                ],
+                [
+                    'folio' => 'TEST-GCHSO-002',
+                    'estado' =>
+                        EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+                    'observaciones' =>
+                        'Pedido de Capital Humano pendiente de revisión gerencial.',
+                    'monto_credito' => 0,
+                    'monto' => 3600,
+                    'dias_atras' => 5,
+                ],
+                [
+                    'folio' => 'TEST-GCHSO-003',
+                    'estado' =>
+                        EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+                    'observaciones' =>
+                        'Pedido de Capital Humano rechazado por Gerencia para corrección.',
+                    'monto_credito' => 0,
+                    'monto' => 2200,
+                    'dias_atras' => 4,
+                ],
+                [
+                    'folio' => 'TEST-GCHSO-004',
+                    'estado' =>
+                        EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
+                    'observaciones' =>
+                        'Pedido de Capital Humano autorizado por Gerencia.',
+                    'monto_credito' => 0,
+                    'monto' => 4100,
+                    'dias_atras' => 3,
+                ],
+                [
+                    'folio' => 'TEST-GCHSO-005',
+                    'estado' =>
+                        EstadoSolicitudPedido::ENVIADO_COMPRAS,
+                    'observaciones' =>
+                        'Pedido de Capital Humano disponible para autorización de Compras.',
+                    'monto_credito' => 500,
+                    'monto' => 4700,
+                    'dias_atras' => 2,
+                ],
+                [
+                    'folio' => 'TEST-GCHSO-006',
+                    'estado' =>
+                        EstadoSolicitudPedido::RECHAZADO_COMPRAS,
+                    'observaciones' =>
+                        'Pedido de Capital Humano rechazado definitivamente por Compras.',
+                    'monto_credito' => 0,
+                    'monto' => 5500,
+                    'dias_atras' => 1,
+                ],
+            ];
+
+            foreach ($pedidosGchso as $datosPedido) {
+                $this->crearPedido(
+                    folio: $datosPedido['folio'],
+                    fecha: now()
+                        ->subDays(
+                            $datosPedido['dias_atras']
+                        )
+                        ->toDateString(),
+                    tipoPedidoId: $tipoGeneral->id,
+                    gerenciaId: $gerenciaGchso->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $compraGeneral->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud:
+                        $datosPedido['estado'],
+                    createdBy: $supervisorGchso->id,
+                    observaciones:
+                        $datosPedido['observaciones'],
+                    montoCredito:
+                        $datosPedido['monto_credito'],
+                    monto:
+                        $datosPedido['monto']
+                );
+            }
 
             /*
             |--------------------------------------------------------------------------
-            | GTI - Pendiente de gerencia
+            | Pedidos internos GTI
             |--------------------------------------------------------------------------
             */
-
-            $this->crearPedido(
-                folio: 'TEST-GTI-002',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Pedido GTI pendiente de revisión gerencial.',
-                montoCredito: 0,
-                monto: 2500
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | GTI - Rechazado
-            |--------------------------------------------------------------------------
-            */
-
-            $this->crearPedido(
-                folio: 'TEST-GTI-003',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::RECHAZADO,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Pedido GTI rechazado para probar correcciones.',
-                montoCredito: 0,
-                monto: 1750
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | GTI - Autorizado
-            |--------------------------------------------------------------------------
-            */
-
-            $this->crearPedido(
-                folio: 'TEST-GTI-004',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::AUTORIZADO,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Pedido GTI autorizado por Gerencia.',
-                montoCredito: 0,
-                monto: 4000
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | GTI - Enviado a Compras
-            |--------------------------------------------------------------------------
-            */
-
-            $this->crearPedido(
-                folio: 'TEST-GTI-005',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::ENVIADO_COMPRAS,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Pedido GTI enviado al departamento de Compras.',
-                montoCredito: 0,
-                monto: 5250
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | GCHSO - Borrador
-            |--------------------------------------------------------------------------
-            */
-
-            $this->crearPedido(
-                folio: 'TEST-GCHSO-001',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGchso->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::BORRADOR,
-                createdBy: $supervisorGchso->id,
-                observaciones: 'Pedido GCHSO en borrador para prueba cruzada.',
-                montoCredito: 0,
-                monto: 1200
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | GCHSO - Pendiente de gerencia
-            |--------------------------------------------------------------------------
-            */
-
-            $this->crearPedido(
-                folio: 'TEST-GCHSO-002',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGchso->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-                createdBy: $supervisorGchso->id,
-                observaciones: 'Pedido GCHSO pendiente de Gerencia.',
-                montoCredito: 0,
-                monto: 3600
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | GCHSO - Enviado a Compras
-            |--------------------------------------------------------------------------
-            */
-
-            $this->crearPedido(
-                folio: 'TEST-GCHSO-003',
-                tipoPedidoId: $tipoGeneral->id,
-                gerenciaId: $gerenciaGchso->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::ENVIADO_COMPRAS,
-                createdBy: $supervisorGchso->id,
-                observaciones: 'Pedido GCHSO enviado a Compras.',
-                montoCredito: 0,
-                monto: 4700
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Pedido interno GTI
-            |--------------------------------------------------------------------------
-            */
-
-            $pedidoInterno = $this->crearPedido(
-                folio: 'TEST-GTI-INT-01',
-                tipoPedidoId: $tipoInterno->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraGeneral->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::BORRADOR,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Servicio interno de mantenimiento de prueba.',
-                montoCredito: 0,
-                monto: 800
-            );
 
             $tipoServicio = TipoServicio::where(
                 'nombre',
                 'Mantenimientos'
             )->firstOrFail();
 
-            DB::table('pedido_internos')->updateOrInsert(
-                [
-                    'pedido_id' => $pedidoInterno->id,
-                    'tipo_servicio_id' => $tipoServicio->id,
-                ],
-                [
-                    'descripcion' => 'Mantenimiento preventivo de equipo.',
-                    'fecha_devolucion' => now()
-                        ->addDays(7)
+            $pedidoInternoBorrador =
+                $this->crearPedido(
+                    folio: 'TEST-GTI-INT-01',
+                    fecha: now()
+                        ->subDays(3)
                         ->toDateString(),
-                    'fecha_entrega' => now()
+                    tipoPedidoId: $tipoInterno->id,
+                    gerenciaId: $gerenciaGti->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $compraGeneral->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud:
+                        EstadoSolicitudPedido::BORRADOR,
+                    createdBy: $supervisorGti->id,
+                    observaciones:
+                        'Servicio interno de mantenimiento en borrador.',
+                    montoCredito: 0,
+                    monto: 800
+                );
+
+            $this->crearPedidoInterno(
+                pedidoId: $pedidoInternoBorrador->id,
+                tipoServicioId: $tipoServicio->id,
+                descripcion:
+                    'Mantenimiento preventivo de equipo.',
+                fechaEntrega: now()
+                    ->addDays(2)
+                    ->toDateString(),
+                fechaDevolucion: now()
+                    ->addDays(7)
+                    ->toDateString()
+            );
+
+            $pedidoInternoPendiente =
+                $this->crearPedido(
+                    folio: 'TEST-GTI-INT-02',
+                    fecha: now()
+                        ->subDays(2)
                         ->toDateString(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]
+                    tipoPedidoId: $tipoInterno->id,
+                    gerenciaId: $gerenciaGti->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $compraGeneral->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud:
+                        EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+                    createdBy: $supervisorGti->id,
+                    observaciones:
+                        'Servicio interno pendiente de revisión gerencial.',
+                    montoCredito: 0,
+                    monto: 1400
+                );
+
+            $this->crearPedidoInterno(
+                pedidoId: $pedidoInternoPendiente->id,
+                tipoServicioId: $tipoServicio->id,
+                descripcion:
+                    'Revisión preventiva del equipo de red.',
+                fechaEntrega: now()
+                    ->addDays(3)
+                    ->toDateString(),
+                fechaDevolucion: now()
+                    ->addDays(10)
+                    ->toDateString()
             );
 
             /*
             |--------------------------------------------------------------------------
-            | Pedido de almacén GTI
+            | Pedidos de almacén GTI
             |--------------------------------------------------------------------------
             */
-
-            $pedidoAlmacen = $this->crearPedido(
-                folio: 'TEST-GTI-ALM-01',
-                tipoPedidoId: $tipoAlmacen->id,
-                gerenciaId: $gerenciaGti->id,
-                empresaId: $empresa->id,
-                proyectoId: $proyecto->id,
-                ubicacionId: $ubicacion->id,
-                tipoCompraId: $compraPapeleria->id,
-                estadoId: $estadoInicial->id,
-                estadoSolicitud: EstadoSolicitudPedido::BORRADOR,
-                createdBy: $supervisorGti->id,
-                observaciones: 'Pedido de almacén con partidas de prueba.',
-                montoCredito: 500,
-                monto: 1500
-            );
 
             $unidadPieza = Unidad::where(
                 'nombre',
@@ -395,30 +446,97 @@ class PedidoSeeder extends Seeder
                 'Caja'
             )->firstOrFail();
 
+            $pedidoAlmacenBorrador =
+                $this->crearPedido(
+                    folio: 'TEST-GTI-ALM-01',
+                    fecha: now()
+                        ->subDays(3)
+                        ->toDateString(),
+                    tipoPedidoId: $tipoAlmacen->id,
+                    gerenciaId: $gerenciaGti->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $compraPapeleria->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud:
+                        EstadoSolicitudPedido::BORRADOR,
+                    createdBy: $supervisorGti->id,
+                    observaciones:
+                        'Pedido de almacén en borrador con partidas de prueba.',
+                    montoCredito: 500,
+                    monto: 1500
+                );
+
             $this->crearDetalle(
-                pedidoId: $pedidoAlmacen->id,
+                pedidoId: $pedidoAlmacenBorrador->id,
                 partida: 1,
                 cantidad: 10,
                 unidadId: $unidadPieza->id,
-                descripcion: 'Carpeta tamaño carta',
-                uso: 'Uso administrativo',
+                descripcion:
+                    'Carpeta tamaño carta',
+                uso:
+                    'Uso administrativo',
                 credito: false,
                 fechaPago: now()->toDateString(),
-                codigo: 'TEST-CARP-001'
+                codigo:
+                    'TEST-CARP-001'
             );
 
             $this->crearDetalle(
-                pedidoId: $pedidoAlmacen->id,
+                pedidoId: $pedidoAlmacenBorrador->id,
                 partida: 2,
                 cantidad: 2,
                 unidadId: $unidadCaja->id,
-                descripcion: 'Papel tamaño carta',
-                uso: 'Impresiones administrativas',
+                descripcion:
+                    'Papel tamaño carta',
+                uso:
+                    'Impresiones administrativas',
                 credito: true,
                 fechaPago: now()
                     ->addDays(30)
                     ->toDateString(),
-                codigo: 'TEST-PAPEL-001'
+                codigo:
+                    'TEST-PAPEL-001'
+            );
+
+            $pedidoAlmacenCompras =
+                $this->crearPedido(
+                    folio: 'TEST-GTI-ALM-02',
+                    fecha: now()
+                        ->subDay()
+                        ->toDateString(),
+                    tipoPedidoId: $tipoAlmacen->id,
+                    gerenciaId: $gerenciaGti->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $compraPapeleria->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud:
+                        EstadoSolicitudPedido::ENVIADO_COMPRAS,
+                    createdBy: $supervisorGti->id,
+                    observaciones:
+                        'Pedido de almacén listo para autorización de Compras.',
+                    montoCredito: 1000,
+                    monto: 2800
+                );
+
+            $this->crearDetalle(
+                pedidoId: $pedidoAlmacenCompras->id,
+                partida: 1,
+                cantidad: 4,
+                unidadId: $unidadCaja->id,
+                descripcion:
+                    'Caja de tóner para impresora',
+                uso:
+                    'Impresión de documentación administrativa',
+                credito: true,
+                fechaPago: now()
+                    ->addDays(30)
+                    ->toDateString(),
+                codigo:
+                    'TEST-TONER-001'
             );
         });
 
@@ -434,6 +552,7 @@ class PedidoSeeder extends Seeder
      */
     private function crearPedido(
         string $folio,
+        string $fecha,
         int $tipoPedidoId,
         int $gerenciaId,
         int $empresaId,
@@ -452,7 +571,7 @@ class PedidoSeeder extends Seeder
                 'folio' => $folio,
             ],
             [
-                'fecha' => now()->toDateString(),
+                'fecha' => $fecha,
                 'tipo_pedido_id' => $tipoPedidoId,
                 'gerencia_id' => $gerenciaId,
                 'empresa_id' => $empresaId,
@@ -470,7 +589,42 @@ class PedidoSeeder extends Seeder
     }
 
     /**
-     * Crear o actualizar una partida de almacén.
+     * Crear o actualizar información
+     * de un pedido interno.
+     */
+    private function crearPedidoInterno(
+        int $pedidoId,
+        int $tipoServicioId,
+        string $descripcion,
+        string $fechaEntrega,
+        string $fechaDevolucion
+    ): void {
+        DB::table('pedido_internos')->updateOrInsert(
+            [
+                'pedido_id' => $pedidoId,
+            ],
+            [
+                'tipo_servicio_id' =>
+                    $tipoServicioId,
+
+                'descripcion' =>
+                    $descripcion,
+
+                'fecha_entrega' =>
+                    $fechaEntrega,
+
+                'fecha_devolucion' =>
+                    $fechaDevolucion,
+
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]
+        );
+    }
+
+    /**
+     * Crear o actualizar una partida
+     * de un pedido de almacén.
      */
     private function crearDetalle(
         int $pedidoId,

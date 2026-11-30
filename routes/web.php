@@ -495,4 +495,65 @@ Route::middleware('auth')->group(function () {
         ->name('trabajador.update');
     Route::delete('/trabajadores/{trabajador}',[TrabajadorController::class, 'destroy'])
         ->name('trabajador.destroy');
+
+    /*
+|--------------------------------------------------------------------------
+| FLUJO DE AUTORIZACIÓN DE PEDIDOS
+|--------------------------------------------------------------------------
+*/
+
+/*
+ * Supervisor:
+ * Borrador / Rechazado por Gerencia
+ * -> Pendiente de Gerencia
+ */
+    Route::patch(
+        '/pedidos/{pedido}/revision',
+        [PedidoController::class, 'enviarARevision']
+    )->name('pedido.revision');
+    /*
+    * Gerente:
+    * Pendiente de Gerencia
+    * -> Autorizado por Gerencia
+    */
+    Route::patch(
+        '/pedidos/{pedido}/gerencia/autorizar',
+        [PedidoController::class, 'autorizar']
+    )->name('pedido.gerencia.autorizar');
+    /*
+    * Gerente:
+    * Pendiente de Gerencia
+    * -> Rechazado por Gerencia
+    */
+    Route::patch(
+        '/pedidos/{pedido}/gerencia/rechazar',
+        [PedidoController::class, 'rechazar']
+    )->name('pedido.gerencia.rechazar');
+    /*
+    * Supervisor:
+    * Autorizado por Gerencia
+    * -> Enviado a Compras
+    */
+    Route::patch(
+        '/pedidos/{pedido}/compras',
+        [PedidoController::class, 'enviarACompras']
+    )->name('pedido.compras.enviar');
+    /*
+    * Compras:
+    * Enviado a Compras
+    * -> En proceso
+    */
+    Route::patch(
+        '/pedidos/{pedido}/compras/autorizar',
+        [PedidoController::class, 'autorizarCompras']
+    )->name('pedido.compras.autorizar');
+    /*
+    * Compras:
+    * Enviado a Compras
+    * -> Rechazado por Compras
+    */
+    Route::patch(
+        '/pedidos/{pedido}/compras/rechazar',
+        [PedidoController::class, 'rechazarCompras']
+    )->name('pedido.compras.rechazar');
 });

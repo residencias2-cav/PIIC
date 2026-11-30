@@ -6,13 +6,15 @@ enum EstadoSolicitudPedido: string
 {
     case BORRADOR = 'Borrador';
 
-    case RECHAZADO = 'Rechazado';
-
     case PENDIENTE_GERENCIA = 'Pendiente de gerencia';
 
-    case AUTORIZADO = 'Autorizado';
+    case RECHAZADO_GERENCIA = 'Rechazado por gerencia';
+
+    case AUTORIZADO_GERENCIA = 'Autorizado por gerencia';
 
     case ENVIADO_COMPRAS = 'Enviado a Compras';
+
+    case RECHAZADO_COMPRAS = 'Rechazado por Compras';
 
     case EN_PROCESO = 'En proceso';
 

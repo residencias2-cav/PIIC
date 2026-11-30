@@ -44,6 +44,7 @@ class PanelController extends Controller
                     EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
                     EstadoSolicitudPedido::EN_PROCESO->value,
                     EstadoSolicitudPedido::ATENDIDO->value,
+                    EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
                 ]
             );
         } elseif ($usuario->esGerente()) {
@@ -115,7 +116,7 @@ class PanelController extends Controller
         $pedidosAutorizados = (clone $pedidosQuery)
             ->where(
                 'estado_solicitud',
-                EstadoSolicitudPedido::AUTORIZADO->value
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value
             )
             ->count();
 

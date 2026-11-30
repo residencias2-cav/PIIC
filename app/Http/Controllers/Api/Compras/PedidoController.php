@@ -26,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
 
 class PedidoController extends Controller
 {
@@ -548,12 +549,215 @@ class PedidoController extends Controller
         }
 
         if ($usuario->esCompras()) {
-            return $consulta->where(
+            return $consulta->whereIn(
                 'estado_solicitud',
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+                [
+                    EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                    EstadoSolicitudPedido::EN_PROCESO->value,
+                    EstadoSolicitudPedido::ATENDIDO->value,
+                    EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+                ]
             );
         }
 
         abort(403, 'No tienes permiso para consultar pedidos.');
+    }
+
+    /**
+ * Construir la respuesta de una transición
+ * del flujo de Pedidos.
+ */
+    private function respuestaTransicion(
+        Request $request,
+        Pedido $pedido,
+        string $mensaje
+    ): JsonResponse|RedirectResponse {
+        $pedido->refresh();
+
+        $pedido->load([
+            'tipoPedido',
+            'gerencia',
+            'empresa',
+            'proyecto',
+            'ubicacion',
+            'tipoCompra',
+            'estado',
+            'pedidosInternos',
+            'detallesPedido',
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => true,
+                'message' => $mensaje,
+                'data' => $pedido,
+            ], 200);
+        }
+
+        return redirect()
+            ->route('panel')
+            ->with(
+                'success',
+                $mensaje
+            );
+    }
+    /**
+ * El Supervisor confirma que el Pedido
+ * está listo para revisión de Gerencia.
+ */
+    public function enviarARevision(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize(
+            'enviarARevision',
+            $pedido
+        );
+
+        $pedido->update([
+            'estado_solicitud' =>
+                EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+        ]);
+
+        return $this->respuestaTransicion(
+            request: $request,
+            pedido: $pedido,
+            mensaje:
+                'El pedido quedó pendiente de revisión gerencial.'
+        );
+    }
+
+    /**
+ * Autorizar el Pedido por parte del
+ * Gerente de la misma gerencia.
+ */
+    public function autorizar(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize(
+            'autorizar',
+            $pedido
+        );
+
+        $pedido->update([
+            'estado_solicitud' =>
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
+        ]);
+
+        return $this->respuestaTransicion(
+            request: $request,
+            pedido: $pedido,
+            mensaje:
+                'El pedido fue autorizado por Gerencia.'
+        );
+    }
+
+    /**
+ * Rechazar el Pedido por parte de Gerencia.
+ *
+ * El Supervisor podrá corregir el Pedido
+ * y solicitar nuevamente su revisión.
+ */
+    public function rechazar(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize(
+            'rechazar',
+            $pedido
+        );
+
+        $pedido->update([
+            'estado_solicitud' =>
+                EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+        ]);
+
+        return $this->respuestaTransicion(
+            request: $request,
+            pedido: $pedido,
+            mensaje:
+                'El pedido fue rechazado por Gerencia y quedó disponible para corrección.'
+        );
+    }
+
+    /**
+ * El Supervisor confirma el Pedido autorizado
+ * y lo habilita para revisión de Compras.
+ */
+    public function enviarACompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize(
+            'enviarACompras',
+            $pedido
+        );
+
+        $pedido->update([
+            'estado_solicitud' =>
+                EstadoSolicitudPedido::ENVIADO_COMPRAS,
+        ]);
+
+        return $this->respuestaTransicion(
+            request: $request,
+            pedido: $pedido,
+            mensaje:
+                'El pedido quedó disponible para revisión de Compras.'
+        );
+    }
+
+    /**
+ * Compras confirma que el Pedido
+ * puede realizarse.
+ */
+    public function autorizarCompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize(
+            'autorizarCompras',
+            $pedido
+        );
+
+        $pedido->update([
+            'estado_solicitud' =>
+                EstadoSolicitudPedido::EN_PROCESO,
+        ]);
+
+        return $this->respuestaTransicion(
+            request: $request,
+            pedido: $pedido,
+            mensaje:
+                'El pedido fue autorizado por Compras y quedó en proceso.'
+        );
+    }
+
+    /**
+ * Compras rechaza definitivamente el Pedido.
+ *
+ * Este Pedido permanecerá visible, pero ya
+ * no podrá editarse ni reenviarse.
+ */
+    public function rechazarCompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize(
+            'rechazarCompras',
+            $pedido
+        );
+
+        $pedido->update([
+            'estado_solicitud' =>
+                EstadoSolicitudPedido::RECHAZADO_COMPRAS,
+        ]);
+
+        return $this->respuestaTransicion(
+            request: $request,
+            pedido: $pedido,
+            mensaje:
+                'El pedido fue rechazado definitivamente por Compras.'
+        );
     }
 }
