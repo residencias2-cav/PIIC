@@ -269,6 +269,10 @@ Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
     ->name('pedido.update');
 Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
     ->name('pedido.destroy');
+Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
+    ->name('pedido.enviarGerencia');
+Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
+    ->name('pedido.confirmar');
 
 Route::get('/cotizaciones', [CotizacionController::class, 'index'])
         ->name('cotizaciones.index');

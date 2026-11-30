@@ -2,14 +2,13 @@
 
 namespace App\Models\Compras;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Usuarios\Usuario;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Compras\Pedido;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Autorizacion extends Model
 {
-    /** @use HasFactory<\Database\Factories\AutorizacionFactory> */
     use HasFactory;
 
     protected $table = 'autorizacions';
@@ -18,6 +17,8 @@ class Autorizacion extends Model
         'usuarios_id',
         'pedidos_id',
         'proceso_autorizado',
+        'tipo_autorizacion',
+        'resultado',
         'fecha_autorizacion',
         'observaciones',
     ];
@@ -25,21 +26,16 @@ class Autorizacion extends Model
     protected function casts(): array
     {
         return [
-            'proceso_autorizado'=>'boolean',
+            'proceso_autorizado' => 'boolean',
         ];
     }
 
-    protected $hidden = [
-        'updated_at',
-        'created_at',
-    ];
-
-    public function usuario()
+    public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'usuarios_id');
     }
 
-    public function pedido()
+    public function pedido(): BelongsTo
     {
         return $this->belongsTo(Pedido::class, 'pedidos_id');
     }

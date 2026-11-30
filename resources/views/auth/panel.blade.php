@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -267,7 +268,7 @@
         {{-- PANELES DE PEDIDOS --}}
         <section class="paneles">
 
-            {{-- PEDIDO GENERAL --}}
+            {{-- PEDIDO GENERAL ACTUALES --}}
             <article class="panel" id="general">
 
                 <header class="panel-header">
@@ -298,7 +299,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 1) as $pedido)
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 1) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -322,7 +323,7 @@
 
                                     <tr>
                                         <td colspan="4" class="sin-registros">
-                                            No hay pedidos generales.
+                                            No hay pedidos generales actuales.
                                         </td>
                                     </tr>
 
@@ -341,7 +342,7 @@
 
                 <header class="panel-header">
                     <h2>Historial de Pedido General</h2>
-                    <p>Consulta de pedidos generales registrados.</p>
+                    <p>Pedidos generales atendidos o rechazados.</p>
                 </header>
 
                 <div class="panel-body">
@@ -359,20 +360,24 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 1) as $pedido)
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 1) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
-                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                        <td>
+                                            <span class="estado">
+                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                            </span>
+                                        </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
                                         <td colspan="4" class="sin-registros">
-                                            No hay pedidos generales registrados.
+                                            No hay pedidos generales en el historial.
                                         </td>
                                     </tr>
 
@@ -386,7 +391,7 @@
 
             </article>
 
-            {{-- PEDIDO ALM --}}
+            {{-- PEDIDO ALM ACTUALES --}}
             <article class="panel" id="alm">
 
                 <header class="panel-header">
@@ -417,20 +422,24 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 3) as $pedido)
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 3) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
-                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                        <td>
+                                            <span class="estado">
+                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                            </span>
+                                        </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
                                         <td colspan="4" class="sin-registros">
-                                            No hay pedidos de almacén.
+                                            No hay pedidos de almacén actuales.
                                         </td>
                                     </tr>
 
@@ -449,7 +458,7 @@
 
                 <header class="panel-header">
                     <h2>Historial Pedido ALM</h2>
-                    <p>Consulta de pedidos de almacén registrados.</p>
+                    <p>Pedidos de almacén atendidos o rechazados.</p>
                 </header>
 
                 <div class="panel-body">
@@ -467,20 +476,24 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 3) as $pedido)
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 3) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
-                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                        <td>
+                                            <span class="estado">
+                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                            </span>
+                                        </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
                                         <td colspan="4" class="sin-registros">
-                                            No hay pedidos de almacén registrados.
+                                            No hay pedidos de almacén en el historial.
                                         </td>
                                     </tr>
 
@@ -494,7 +507,7 @@
 
             </article>
 
-            {{-- PEDIDO INT --}}
+            {{-- PEDIDO INT ACTUALES --}}
             <article class="panel" id="int">
 
                 <header class="panel-header">
@@ -525,20 +538,24 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 2) as $pedido)
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 2) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
-                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                        <td>
+                                            <span class="estado">
+                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                            </span>
+                                        </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
                                         <td colspan="4" class="sin-registros">
-                                            No hay pedidos internos.
+                                            No hay pedidos internos actuales.
                                         </td>
                                     </tr>
 
@@ -557,7 +574,7 @@
 
                 <header class="panel-header">
                     <h2>Historial Pedido INT</h2>
-                    <p>Consulta de pedidos internos registrados.</p>
+                    <p>Pedidos internos atendidos o rechazados.</p>
                 </header>
 
                 <div class="panel-body">
@@ -575,20 +592,24 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 2) as $pedido)
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 2) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
-                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                        <td>
+                                            <span class="estado">
+                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                            </span>
+                                        </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
                                         <td colspan="4" class="sin-registros">
-                                            No hay pedidos internos registrados.
+                                            No hay pedidos internos en el historial.
                                         </td>
                                     </tr>
 

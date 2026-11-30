@@ -9,77 +9,48 @@ use App\Models\Usuarios\Usuario;
 class PedidoPolicy
 {
     /**
-     * Determina quién puede ingresar al listado de pedidos.
-     *
-     * El filtrado de los registros visibles se realiza
-     * posteriormente desde la consulta del controlador.
+     * Consultar pedidos.
      */
     public function viewAny(Usuario $usuario): bool
     {
-        return $usuario->esSupervisor()
+        return $usuario->esAdmin()
+            || $usuario->esSubDirector()
+            || $usuario->esSupervisor()
             || $usuario->esGerente()
             || $usuario->esCompras()
-            || $usuario->esAlmacen()
-            || $usuario->esSubDirector();
+            || $usuario->esAlmacen();
     }
 
     /**
-     * Determina quién puede consultar un pedido concreto.
+     * Consultar un pedido específico.
      */
-    public function view(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
-        /*
-         * SUBDIR tiene acceso global de sólo lectura.
-         */
-        if ($usuario->esSubDirector()) {
+    public function view(Usuario $usuario, Pedido $pedido): bool
+    {
+        if ($usuario->esAdmin() || $usuario->esSubDirector()) {
             return true;
         }
 
-        /*
-         * El supervisor solamente puede consultar
-         * los pedidos que haya creado.
-         */
         if ($usuario->esSupervisor()) {
-            return (int) $pedido->created_by
-                === (int) $usuario->id;
+            return (int) $pedido->created_by === (int) $usuario->id;
         }
 
-        /*
-         * El gerente puede consultar los pedidos
-         * de todos los supervisores de su gerencia.
-         */
         if ($usuario->esGerente()) {
-            return (int) $pedido->gerencia_id
-                === (int) $usuario->gerencia_id;
+            return (int) $pedido->gerencia_id === (int) $usuario->gerencia_id;
         }
 
-        /*
-         * Compras solamente debe consultar pedidos
-         * que ya hayan sido enviados a su departamento.
-         */
         if ($usuario->esCompras()) {
-            return $pedido->estado_solicitud
-                === EstadoSolicitudPedido::ENVIADO_COMPRAS;
+            return $pedido->estado_solicitud === EstadoSolicitudPedido::ENVIADO_COMPRAS;
         }
 
-        /*
-         * Almacén consulta solicitudes de tipo Almacén.
-         *
-         * Esta condición presupone que Pedido tiene
-         * la relación tipoPedido().
-         */
         if ($usuario->esAlmacen()) {
-            return $pedido->tipoPedido?->nombre
-                === 'Almacén';
+            return $pedido->tipoPedido?->nombre === 'Almacén';
         }
 
         return false;
     }
 
     /**
-     * Los supervisores son quienes capturan pedidos.
+     * Crear pedidos.
      */
     public function create(Usuario $usuario): bool
     {
@@ -87,215 +58,155 @@ class PedidoPolicy
     }
 
     /**
-     * El supervisor puede modificar únicamente:
-     *
-     * 1. Los pedidos creados por él mismo.
-     * 2. Pedidos en borrador.
-     * 3. Pedidos rechazados por Gerencia.
+     * Modificar pedidos.
+     * Solo el supervisor propietario puede editar borradores
+     * o pedidos rechazados por Gerencia.
      */
-    public function update(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
-        if (! $usuario->esSupervisor()) {
+    public function update(Usuario $usuario, Pedido $pedido): bool
+    {
+        if (!$usuario->esSupervisor()) {
             return false;
         }
 
-        if (
-            (int) $pedido->created_by
-            !== (int) $usuario->id
-        ) {
+        if ((int) $pedido->created_by !== (int) $usuario->id) {
             return false;
         }
 
-        return in_array(
-            $pedido->estado_solicitud,
-            [
-                EstadoSolicitudPedido::BORRADOR,
-                EstadoSolicitudPedido::RECHAZADO,
-            ],
-            true
-        );
+        return in_array($pedido->estado_solicitud, [
+            EstadoSolicitudPedido::BORRADOR,
+            EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+            EstadoSolicitudPedido::RECHAZADO,
+        ], true);
     }
 
     /**
-     * El supervisor puede eliminar únicamente
-     * sus propios pedidos que todavía se encuentren
-     * en borrador o que hayan sido rechazados.
-     *
-     * Si Pedido usa SoftDeletes, esta operación
-     * solamente enviará el registro a la papelera.
+     * Eliminar pedidos.
      */
-    public function delete(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
-        if (! $usuario->esSupervisor()) {
+    public function delete(Usuario $usuario, Pedido $pedido): bool
+    {
+        if (!$usuario->esSupervisor()) {
             return false;
         }
 
-        if (
-            (int) $pedido->created_by
-            !== (int) $usuario->id
-        ) {
+        if ((int) $pedido->created_by !== (int) $usuario->id) {
             return false;
         }
 
-        return in_array(
-            $pedido->estado_solicitud,
-            [
-                EstadoSolicitudPedido::BORRADOR,
-                EstadoSolicitudPedido::RECHAZADO,
-            ],
-            true
-        );
+        return in_array($pedido->estado_solicitud, [
+            EstadoSolicitudPedido::BORRADOR,
+            EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+            EstadoSolicitudPedido::RECHAZADO,
+        ], true);
     }
 
-    /**
-     * Restaurar pedidos eliminados queda reservado
-     * al administrador.
-     *
-     * Gate::before() autoriza al ADMIN antes de
-     * evaluar este false.
-     */
-    public function restore(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
+    public function restore(Usuario $usuario, Pedido $pedido): bool
+    {
+        return false;
+    }
+
+    public function forceDelete(Usuario $usuario, Pedido $pedido): bool
+    {
         return false;
     }
 
     /**
-     * La eliminación definitiva queda reservada
-     * al administrador.
-     *
-     * Gate::before() autoriza al ADMIN antes de
-     * evaluar este false.
+     * Enviar un pedido a Gerencia.
      */
-    public function forceDelete(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
-        return false;
+    public function enviarAGerencia(Usuario $usuario, Pedido $pedido): bool
+    {
+        if (!$usuario->esSupervisor()) {
+            return false;
+        }
+
+        if ((int) $pedido->created_by !== (int) $usuario->id) {
+            return false;
+        }
+
+        return in_array($pedido->estado_solicitud, [
+            EstadoSolicitudPedido::BORRADOR,
+            EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+            EstadoSolicitudPedido::RECHAZADO,
+        ], true);
     }
 
     /**
-     * El supervisor creador puede enviar el pedido
-     * a revisión gerencial.
-     *
-     * También permite reenviar un pedido rechazado
-     * una vez que haya sido corregido.
+     * Autorizar un pedido desde Gerencia.
      */
-    public function enviarAGerencia(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
-        return $usuario->esSupervisor()
-            && (int) $pedido->created_by
-                === (int) $usuario->id
-            && in_array(
-                $pedido->estado_solicitud,
-                [
-                    EstadoSolicitudPedido::BORRADOR,
-                    EstadoSolicitudPedido::RECHAZADO,
-                ],
-                true
-            );
-    }
-
-    /**
-     * Un gerente puede autorizar únicamente pedidos:
-     *
-     * 1. De su propia gerencia.
-     * 2. Pendientes de revisión gerencial.
-     */
-    public function autorizar(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
+    public function autorizar(Usuario $usuario, Pedido $pedido): bool
+    {
         return $usuario->esGerente()
-            && (int) $usuario->gerencia_id
-                === (int) $pedido->gerencia_id
-            && $pedido->estado_solicitud
-                === EstadoSolicitudPedido::PENDIENTE_GERENCIA;
+            && (int) $usuario->gerencia_id === (int) $pedido->gerencia_id
+            && $pedido->estado_solicitud === EstadoSolicitudPedido::PENDIENTE_GERENCIA;
     }
 
     /**
-     * El gerente puede rechazar un pedido bajo
-     * las mismas condiciones necesarias para autorizarlo.
-     *
-     * La diferencia se encuentra en los datos que
-     * el controlador registra como resultado.
+     * Rechazar un pedido desde Gerencia.
      */
-    public function rechazar(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
-        return $usuario->esGerente()
-            && (int) $usuario->gerencia_id
-                === (int) $pedido->gerencia_id
-            && $pedido->estado_solicitud
-                === EstadoSolicitudPedido::PENDIENTE_GERENCIA;
+    public function rechazar(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $this->autorizar($usuario, $pedido);
     }
 
     /**
-     * Después de la autorización gerencial, el supervisor
-     * creador puede canalizar el pedido a Compras.
+     * Confirmación del supervisor después de la autorización
+     * de Gerencia y envío a Compras.
      */
-    public function enviarACompras(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
+    public function enviarACompras(Usuario $usuario, Pedido $pedido): bool
+    {
         return $usuario->esSupervisor()
-            && (int) $pedido->created_by
-                === (int) $usuario->id
-            && $pedido->estado_solicitud
-                === EstadoSolicitudPedido::AUTORIZADO;
+            && (int) $pedido->created_by === (int) $usuario->id
+            && $pedido->estado_solicitud === EstadoSolicitudPedido::AUTORIZADO;
+    }
+
+    public function confirmarSupervisor(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $this->enviarACompras($usuario, $pedido);
     }
 
     /**
-     * Compras puede comenzar el procesamiento de un pedido
-     * que haya sido canalizado correctamente a su área.
+     * Procesar un pedido desde Compras.
      */
-    public function procesar(
-        Usuario $usuario,
-        Pedido $pedido
-    ): bool {
+    public function procesar(Usuario $usuario, Pedido $pedido): bool
+    {
         return $usuario->esCompras()
-            && $pedido->estado_solicitud
-                === EstadoSolicitudPedido::ENVIADO_COMPRAS;
+            && $pedido->estado_solicitud === EstadoSolicitudPedido::ENVIADO_COMPRAS;
     }
 
     /**
-     * Compras puede modificar el estado operativo
-     * de un pedido que ya se encuentra bajo su atención.
-     *
-     * Esta autorización no cambia estado_solicitud.
-     * Permite actualizar estado_id con valores operativos
-     * como Cotizando, Recibido, Surtido Parcial o Surtido.
+     * Autorizar desde Compras.
+     */
+    public function autorizarCompras(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $this->procesar($usuario, $pedido);
+    }
+
+    /**
+     * Rechazar desde Compras.
+     */
+    public function rechazarCompras(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $this->procesar($usuario, $pedido);
+    }
+
+    /**
+     * Actualizar el estado operativo desde Compras.
      */
     public function actualizarEstadoOperativo(
         Usuario $usuario,
         Pedido $pedido
     ): bool {
-        return $usuario->esCompras()
-            && $pedido->estado_solicitud
-                === EstadoSolicitudPedido::ENVIADO_COMPRAS;
+        return $this->procesar($usuario, $pedido);
     }
 
     /**
-     * Almacén puede actualizar información operativa
-     * únicamente en solicitudes pertenecientes al flujo
-     * de pedidos de almacén.
+     * Actualizar pedidos desde Almacén.
      */
     public function actualizarAlmacen(
         Usuario $usuario,
         Pedido $pedido
     ): bool {
         return $usuario->esAlmacen()
-            && $pedido->tipoPedido?->nombre
-                === 'Almacén'
-            && $pedido->estado_solicitud
-                === EstadoSolicitudPedido::ENVIADO_COMPRAS;
+            && $pedido->tipoPedido?->nombre === 'Almacén'
+            && $pedido->estado_solicitud === EstadoSolicitudPedido::ENVIADO_COMPRAS;
     }
 }
