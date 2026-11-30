@@ -34,7 +34,6 @@ class PanelController extends Controller
                 'estado'
             ]);
         // PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
-<<<<<<< HEAD
         if ($usuario->esCompras()) {
 
             // Compras consulta pedidos autorizados,
@@ -47,7 +46,6 @@ class PanelController extends Controller
                 EstadoSolicitudPedido::RECHAZADO->value,
             ]);
 
-=======
         if (
             $usuario->esAdmin()
             || $usuario->esSubDirector()
@@ -66,7 +64,6 @@ class PanelController extends Controller
                     EstadoSolicitudPedido::ATENDIDO->value,
                 ]
             );
->>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
         } elseif ($usuario->esGerente()) {
 
             $pedidosQuery->where(
@@ -93,7 +90,6 @@ class PanelController extends Controller
             ->latest('created_at')
             ->get();
 
-<<<<<<< HEAD
         // PEDIDOS ACTUALES
         $pedidosActuales = (clone $pedidosQuery)
             ->whereNotIn('estado_solicitud', $estadosHistorial)
@@ -110,7 +106,6 @@ class PanelController extends Controller
         $pedidosGeneral = (clone $pedidosQuery)
             ->where('tipo_pedido_id', 1)
             ->count();
-=======
         $pedidosGenerales = $pedidos
             ->filter(
                 fn (Pedido $pedido) =>
@@ -118,7 +113,6 @@ class PanelController extends Controller
                     === 'Pedido general'
             )
             ->values();
->>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
 
         $pedidosInternos = $pedidos
             ->filter(
@@ -201,16 +195,13 @@ class PanelController extends Controller
         return view('auth.panel', compact(
             'usuario',
             'pedidos',
-<<<<<<< HEAD
             'pedidosActuales',
             'pedidosHistorial',
-=======
 
             'pedidosGenerales',
             'pedidosInternos',
             'pedidosAlmacen',
 
->>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
             'pedidosGeneral',
             'pedidosAlm',
             'pedidosInt',
@@ -228,4 +219,4 @@ class PanelController extends Controller
             'puedeProcesarPedidos'
         ));
     }
-}
+}}

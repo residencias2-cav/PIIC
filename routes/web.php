@@ -272,7 +272,6 @@ Route::middleware('auth')->group(function () {
     ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])
     ->name('pedido.store');
-<<<<<<< HEAD
 Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
     ->name('pedido.update');
 Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
@@ -281,12 +280,10 @@ Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'envia
     ->name('pedido.enviarGerencia');
 Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
     ->name('pedido.confirmar');
-=======
     Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
         ->name('pedido.update');
     Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
         ->name('pedido.destroy');
->>>>>>> 715c404f0e7cc78a591ed946f1f6efa37c2d6e67
 
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])
             ->name('cotizaciones.index');
