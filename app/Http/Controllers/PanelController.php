@@ -20,6 +20,12 @@ class PanelController extends Controller
         $puedeAutorizarPedidos = $usuario->esGerente();
         $puedeProcesarPedidos = $usuario->esCompras();
 
+        // Estados que pertenecen al historial
+        $estadosHistorial = [
+            EstadoSolicitudPedido::ATENDIDO->value,
+            EstadoSolicitudPedido::RECHAZADO->value,
+        ];
+
         // Consulta base de pedidos
         $pedidosQuery = Pedido::query()
             ->with([
@@ -28,6 +34,18 @@ class PanelController extends Controller
                 'estado'
             ]);
         // PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
+        if ($usuario->esCompras()) {
+
+            // Compras consulta pedidos autorizados,
+            // en atención y los que ya finalizaron.
+            $pedidosQuery->whereIn('estado_solicitud', [
+                EstadoSolicitudPedido::AUTORIZADO->value,
+                EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                EstadoSolicitudPedido::EN_PROCESO->value,
+                EstadoSolicitudPedido::ATENDIDO->value,
+                EstadoSolicitudPedido::RECHAZADO->value,
+            ]);
+
         if (
             $usuario->esAdmin()
             || $usuario->esSubDirector()
@@ -68,11 +86,27 @@ class PanelController extends Controller
             $pedidosQuery->whereRaw('1 = 0');
         }
 
-        // Obtener pedidos visibles
+        // TODOS LOS PEDIDOS VISIBLES
         $pedidos = (clone $pedidosQuery)
             ->latest('created_at')
             ->get();
 
+        // PEDIDOS ACTUALES
+        $pedidosActuales = (clone $pedidosQuery)
+            ->whereNotIn('estado_solicitud', $estadosHistorial)
+            ->latest('created_at')
+            ->get();
+
+        // HISTORIAL: ATENDIDOS Y RECHAZADOS
+        $pedidosHistorial = (clone $pedidosQuery)
+            ->whereIn('estado_solicitud', $estadosHistorial)
+            ->latest('created_at')
+            ->get();
+
+        // CONTADORES POR TIPO DE PEDIDO
+        $pedidosGeneral = (clone $pedidosQuery)
+            ->where('tipo_pedido_id', 1)
+            ->count();
         $pedidosGenerales = $pedidos
             ->filter(
                 fn (Pedido $pedido) =>
@@ -162,6 +196,8 @@ class PanelController extends Controller
         return view('auth.panel', compact(
             'usuario',
             'pedidos',
+            'pedidosActuales',
+            'pedidosHistorial',
 
             'pedidosGenerales',
             'pedidosInternos',
@@ -184,4 +220,4 @@ class PanelController extends Controller
             'puedeProcesarPedidos'
         ));
     }
-}
+}}

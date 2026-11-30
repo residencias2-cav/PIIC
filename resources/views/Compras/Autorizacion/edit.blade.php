@@ -15,7 +15,7 @@
         <div>
             <h1 class="formulario-titulo">Revisar pedido</h1>
             <p class="formulario-descripcion">
-                Consulta la información del pedido antes de autorizarlo.
+                Consulta la información del pedido antes de tomar una decisión.
             </p>
         </div>
     </header>
@@ -23,7 +23,24 @@
     @php
         $pedido = $autorizacion->pedido;
         $tipoPedido = $pedido?->tipoPedido?->nombre;
+        $tipoAutorizacion = $autorizacion->tipo_autorizacion;
     @endphp
+
+    @if(session('error'))
+        <div class="mensaje-error">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="mensaje-error">
+            <ul>
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     @if($pedido)
 
@@ -41,27 +58,37 @@
 
                 <div class="campo">
                     <label>Fecha</label>
-                    <input type="text" value="{{ $pedido->fecha?->format('d/m/Y') }}" readonly>
+                    <input type="text"
+                           value="{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}"
+                           readonly>
                 </div>
 
                 <div class="campo">
                     <label>Tipo de pedido</label>
-                    <input type="text" value="{{ $tipoPedido ?? 'Sin tipo' }}" readonly>
+                    <input type="text"
+                           value="{{ $tipoPedido ?? 'Sin tipo' }}"
+                           readonly>
                 </div>
 
                 <div class="campo">
                     <label>Gerencia</label>
-                    <input type="text" value="{{ $pedido->gerencia?->code ?? 'Sin gerencia' }}" readonly>
+                    <input type="text"
+                           value="{{ $pedido->gerencia?->code ?? 'Sin gerencia' }}"
+                           readonly>
                 </div>
 
                 <div class="campo">
                     <label>Empresa</label>
-                    <input type="text" value="{{ $pedido->empresa?->nombre ?? 'Sin empresa' }}" readonly>
+                    <input type="text"
+                           value="{{ $pedido->empresa?->nombre ?? 'Sin empresa' }}"
+                           readonly>
                 </div>
 
                 <div class="campo">
                     <label>Monto</label>
-                    <input type="text" value="{{ $pedido->monto ?? 'Sin monto' }}" readonly>
+                    <input type="text"
+                           value="{{ $pedido->monto ?? 'Sin monto' }}"
+                           readonly>
                 </div>
 
                 <div class="campo">
@@ -71,7 +98,14 @@
                                 ? $autorizacion->usuario->trabajador->nombre . ' ' .
                                   $autorizacion->usuario->trabajador->apellido_paterno . ' ' .
                                   $autorizacion->usuario->trabajador->apellido_materno
-                                : ($autorizacion->usuario?->usuario ?? 'Sin usuario') }}"
+                                : ($pedido->created_by ?? 'Sin usuario') }}"
+                           readonly>
+                </div>
+
+                <div class="campo">
+                    <label>Estado de solicitud</label>
+                    <input type="text"
+                           value="{{ $pedido->estado_solicitud?->value ?? $pedido->estado_solicitud ?? 'Sin estado' }}"
                            readonly>
                 </div>
 
@@ -83,7 +117,7 @@
             </div>
         </section>
 
-        @if($tipoPedido === 'Pedido alm')
+        @if($tipoPedido === 'Pedido almacen' || $tipoPedido === 'Pedido almacén')
 
             <section class="formulario-seccion">
                 <h2 class="formulario-seccion-titulo">
@@ -116,7 +150,7 @@
                                         <td>{{ $detalle->descripcion }}</td>
                                         <td>{{ $detalle->uso }}</td>
                                         <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
-                                        <td>{{ $detalle->fecha_pago?->format('d/m/Y') }}</td>
+                                        <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $detalle->codigo }}</td>
                                     </tr>
                                 @endforeach
@@ -131,7 +165,7 @@
                 @endif
             </section>
 
-        @elseif($tipoPedido === 'Pedido int')
+        @elseif($tipoPedido === 'Pedido interno')
 
             <section class="formulario-seccion">
                 <h2 class="formulario-seccion-titulo">
@@ -156,8 +190,8 @@
                                     <tr>
                                         <td>{{ $interno->tipoServicio?->nombre ?? 'Sin tipo de servicio' }}</td>
                                         <td>{{ $interno->descripcion }}</td>
-                                        <td>{{ $interno->fecha_entrega?->format('d/m/Y') }}</td>
-                                        <td>{{ $interno->fecha_devolucion?->format('d/m/Y') }}</td>
+                                        <td>{{ $interno->fecha_entrega?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $interno->fecha_devolucion?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -173,55 +207,100 @@
 
         @endif
 
+        <form action="{{ route('autorizacion.update', $autorizacion->id) }}"
+              method="POST">
+
+            @csrf
+            @method('PUT')
+
+            <section class="formulario-seccion">
+
+                <h2 class="formulario-seccion-titulo">
+                    Decisión de autorización
+                </h2>
+
+                <div class="formulario-grid">
+
+                    <div class="campo">
+                        <label>Tipo de autorización</label>
+                        <input type="text"
+                               value="{{ $tipoAutorizacion }}"
+                               readonly>
+                    </div>
+
+                    <div class="campo">
+                        <label for="resultado">Decisión</label>
+
+                        <select name="resultado" id="resultado" required>
+                            <option value="">Selecciona una decisión</option>
+
+                            <option value="Autorizado"
+                                {{ old('resultado') === 'Autorizado' ? 'selected' : '' }}>
+                                Autorizar pedido
+                            </option>
+
+                            <option value="Rechazado"
+                                {{ old('resultado') === 'Rechazado' ? 'selected' : '' }}>
+                                Rechazar pedido
+                            </option>
+                        </select>
+
+                        @error('resultado')
+                            <span class="mensaje-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="campo">
+                        <label for="observaciones">
+                            Observaciones de autorización
+                        </label>
+
+                        <textarea name="observaciones"
+                                  id="observaciones"
+                                  rows="4"
+                                  maxlength="150"
+                                  placeholder="Escribe las observaciones correspondientes...">{{ old('observaciones') }}</textarea>
+
+                        @error('observaciones')
+                            <span class="mensaje-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                </div>
+
+            </section>
+
+            <div class="formulario-acciones">
+
+                <a href="{{ route('autorizacion.index') }}"
+                   class="btn btn-secundario">
+                    Regresar
+                </a>
+
+                <button type="submit"
+                        class="btn btn-principal"
+                        onclick="return confirm('¿Confirmas la decisión seleccionada para este pedido?')">
+                    Registrar decisión
+                </button>
+
+            </div>
+
+        </form>
+
     @else
 
         <div class="mensaje-error">
             No se encontró la información del pedido.
         </div>
 
-    @endif
-
-    <form action="{{ route('autorizacion.update', $autorizacion->id) }}" method="POST">
-
-        @csrf
-        @method('PUT')
-
-        <section class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">
-                Autorizar pedido
-            </h2>
-
-            <div class="formulario-grid">
-                <div class="campo">
-                    <label for="observaciones">Observaciones de autorización</label>
-
-                    <textarea name="observaciones"
-                              id="observaciones"
-                              rows="4"
-                              maxlength="150">{{ old('observaciones', $autorizacion->observaciones) }}</textarea>
-
-                    @error('observaciones')
-                        <span class="mensaje-error">{{ $message }}</span>
-                    @enderror
-                </div>
-            </div>
-        </section>
-
         <div class="formulario-acciones">
-
-            <a href="{{ route('autorizacion.index') }}" class="btn btn-secundario">
+            <a href="{{ route('autorizacion.index') }}"
+               class="btn btn-secundario">
                 Regresar
             </a>
-
-            <button type="submit"
-                    class="btn btn-principal"
-                    onclick="return confirm('¿Estás seguro de autorizar este pedido?')">
-                Autorizar pedido
-            </button>
-
         </div>
 
-    </form>
+    @endif
 
 </main>
 

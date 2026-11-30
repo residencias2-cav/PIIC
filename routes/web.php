@@ -272,6 +272,14 @@ Route::middleware('auth')->group(function () {
     ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])
     ->name('pedido.store');
+Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
+    ->name('pedido.update');
+Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
+    ->name('pedido.destroy');
+Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
+    ->name('pedido.enviarGerencia');
+Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
+    ->name('pedido.confirmar');
     Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
         ->name('pedido.update');
     Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
