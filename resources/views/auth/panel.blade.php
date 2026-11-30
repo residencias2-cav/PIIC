@@ -142,9 +142,21 @@
                     <div class="acciones-rapidas">
                         <a
                             href="{{ route('pedido.create') }}"
-                            class="menu-opcion"
+                            class="acceso-rapido"
                         >
-                            Crear pedido
+                            <span class="acceso-rapido-icono">
+                                +
+                            </span>
+
+                            <span class="acceso-rapido-texto">
+                                <strong>
+                                    Crear pedido
+                                </strong>
+
+                                <small>
+                                    General, interno o almacén
+                                </small>
+                            </span>
                         </a>
                         {{-- EPP y Oficios se ajustarán cuando
                             sus Policies estén configuradas. --}}
@@ -290,7 +302,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 1) as $pedido)
+                                @forelse($pedidosGenerales as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -351,7 +363,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 1) as $pedido)
+                                @forelse($pedidosGenerales as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -409,7 +421,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 3) as $pedido)
+                                @forelse($pedidosAlmacen as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -459,7 +471,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 3) as $pedido)
+                                @forelse($pedidosAlmacen as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -517,7 +529,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 2) as $pedido)
+                                @forelse($pedidosInternos as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
@@ -567,7 +579,7 @@
                             </thead>
 
                             <tbody>
-                                @forelse($pedidos->where('tipo_pedido_id', 2) as $pedido)
+                                @forelse($pedidosInternos as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
