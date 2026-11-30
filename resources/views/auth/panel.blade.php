@@ -1,443 +1,714 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Verificación de acceso | Grupo CAVI</title>
-
-    <link
-        rel="stylesheet"
-        href="{{ asset('css/login.css') }}"
-    >
-
-    <style>
-        /*
-        |--------------------------------------------------------------------------
-        | Ajustes exclusivos de la vista 2FA
-        |--------------------------------------------------------------------------
-        |
-        | Se reutiliza completamente el diseño original del login.
-        | Estas reglas solamente adaptan el campo del código y las
-        | acciones secundarias.
-        |
-        */
-
-        .codigo-verificacion {
-            text-align: center;
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: 8px;
-        }
-
-        .two-factor-descripcion {
-            margin: 0 auto 24px;
-            max-width: 340px;
-
-            text-align: center;
-
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        .two-factor-ayuda {
-            margin: 18px 0 0;
-
-            text-align: center;
-
-            font-size: 13px;
-            line-height: 1.5;
-
-            opacity: 0.75;
-        }
-
-        .two-factor-acciones {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-
-            margin-top: 20px;
-        }
-
-        .two-factor-secondary {
-            width: 100%;
-
-            padding: 11px 16px;
-
-            border: 1px solid currentColor;
-            border-radius: 8px;
-
-            background: transparent;
-
-            font: inherit;
-            font-size: 14px;
-            font-weight: 600;
-
-            cursor: pointer;
-
-            opacity: 0.85;
-
-            transition:
-                opacity 0.2s ease,
-                background-color 0.2s ease;
-        }
-
-        .two-factor-secondary:hover {
-            opacity: 1;
-        }
-
-        .two-factor-cancel {
-            display: block;
-
-            width: 100%;
-
-            padding: 8px;
-
-            border: none;
-
-            background: transparent;
-
-            font: inherit;
-            font-size: 13px;
-
-            cursor: pointer;
-
-            opacity: 0.65;
-        }
-
-        .two-factor-cancel:hover {
-            opacity: 1;
-            text-decoration: underline;
-        }
-
-        .two-factor-status {
-            margin-bottom: 20px;
-
-            padding: 14px 16px;
-
-            border: 1px solid #bbf7d0;
-            border-radius: 8px;
-
-            background: #f0fdf4;
-
-            color: #166534;
-
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        @media (max-width: 480px) {
-            .codigo-verificacion {
-                font-size: 19px;
-                letter-spacing: 6px;
-            }
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Pedidos | Grupo CAVI</title>
+    <link rel="stylesheet" href="{{ asset('css/panel.css') }}">
 </head>
-
 <body>
 
-    <div class="login-page">
+<div class="app">
 
-        {{-- =====================================================
-             DECORACIÓN DEL FONDO
-             ===================================================== --}}
+    {{-- MENÚ LATERAL --}}
+    <aside class="sidebar">
 
-        <div
-            class="decoracion decoracion-superior"
-            aria-hidden="true"
-        ></div>
+        <div class="marca">
+            <strong>GRUPO CAVI</strong>
+            <p>Sistema de Pedidos</p>
+        </div>
 
-        <div
-            class="decoracion decoracion-inferior"
-            aria-hidden="true"
-        ></div>
+        <button type="button" class="menu-opcion activo" data-panel="inicio">
+            Inicio
+        </button>
 
-        <div
-            class="linea-diagonal linea-superior-1"
-            aria-hidden="true"
-        ></div>
+        <div class="menu-titulo">PEDIDOS</div>
 
-        <div
-            class="linea-diagonal linea-superior-2"
-            aria-hidden="true"
-        ></div>
+        <button type="button" class="menu-opcion" data-panel="general">
+            Pedido General
+        </button>
 
-        <div
-            class="linea-diagonal linea-inferior-1"
-            aria-hidden="true"
-        ></div>
+        <div class="submenu">
+            <button type="button" class="menu-opcion" data-panel="general">
+                Actuales
+            </button>
+            <button type="button" class="menu-opcion" data-panel="historial-general">
+                Historial
+            </button>
+        </div>
 
-        <div
-            class="linea-diagonal linea-inferior-2"
-            aria-hidden="true"
-        ></div>
+        <button type="button" class="menu-opcion" data-panel="alm">
+            Pedido ALM
+        </button>
 
+        <div class="submenu">
+            <button type="button" class="menu-opcion" data-panel="alm">
+                Actuales
+            </button>
+            <button type="button" class="menu-opcion" data-panel="historial-alm">
+                Historial
+            </button>
+        </div>
 
-        {{-- =====================================================
-             TARJETA 2FA
-             ===================================================== --}}
+        <button type="button" class="menu-opcion" data-panel="int">
+            Pedido INT
+        </button>
 
-        <main class="login-card">
+        <div class="submenu">
+            <button type="button" class="menu-opcion" data-panel="int">
+                Actuales
+            </button>
+            <button type="button" class="menu-opcion" data-panel="historial-int">
+                Historial
+            </button>
+        </div>
 
-            <div class="login-acento"></div>
+        <div class="menu-titulo">OFICIOS</div>
 
+        <button type="button" class="menu-opcion" data-panel="oficios-recibidos">
+            Recibidos
+        </button>
 
-            {{-- Logo / identidad --}}
+        <button type="button" class="menu-opcion" data-panel="oficios-enviados">
+            Enviados
+        </button>
 
-            <div class="login-logo">
+        <button type="button" class="menu-opcion" data-panel="historial-oficios">
+            Historial
+        </button>
 
-                <span>
-                    GRUPO CAVI
-                </span>
+    </aside>
+
+    {{-- CONTENIDO PRINCIPAL --}}
+    <main class="contenido">
+
+        <header class="topbar">
+
+            <div class="titulo-panel">
+                <h1>Panel de trabajo</h1>
+                <p>Consulta y administra la información del sistema.</p>
+            </div>
+
+            <div class="usuario">
+
+                <div class="usuario-info">
+
+                    <strong>
+                        {{ $usuario->trabajador?->nombre ?? 'Usuario' }}
+                        {{ $usuario->trabajador?->apellido_paterno ?? '' }}
+                        {{ $usuario->trabajador?->apellido_materno ?? '' }}
+                    </strong>
+
+                    <small>
+                        {{ $usuario->gerencia?->nombre ?? 'Sin gerencia' }}
+                    </small>
+
+                    <div class="usuario-seguridad">
+                        <small>
+                            Verificación en dos pasos:
+                            <strong>
+                                {{ $usuario->email_2fa_enabled ? 'Activada' : 'Desactivada' }}
+                            </strong>
+                        </small>
+                    </div>
+
+                </div>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+
+                    <button type="submit" class="logout-btn">
+                        Cerrar sesión
+                    </button>
+                </form>
 
             </div>
 
+        </header>
 
-            {{-- Encabezado --}}
+        {{-- INICIO --}}
+        <section id="inicio" class="inicio">
 
-            <header class="login-header">
+            {{-- ACCESOS RÁPIDOS DEL SUPERVISOR --}}
+            @can('create', App\Models\Compras\Pedido::class)
 
-                <h1>
-                    Verificación de acceso
-                </h1>
-
-                <p class="login-sistema">
-                    SISTEMA DE PEDIDOS
-                </p>
-
-                <div class="login-linea"></div>
-
-            </header>
-
-
-            {{-- Descripción --}}
-
-            <p class="two-factor-descripcion">
-                Ingresa el código de seis dígitos
-                enviado al correo asociado con tu cuenta.
-            </p>
-
-
-            {{-- =================================================
-                 ERRORES
-                 ================================================= --}}
-
-            @if ($errors->any())
-
-                <div
-                    style="
-                        margin-bottom: 20px;
-                        padding: 14px 16px;
-                        background: #fef2f2;
-                        border: 1px solid #fecaca;
-                        border-radius: 8px;
-                        color: #991b1b;
-                        font-size: 14px;
-                    "
-                >
-
-                    @foreach ($errors->all() as $error)
-
-                        <div>
-                            {{ $error }}
-                        </div>
-
-                    @endforeach
-
-                </div>
-
-            @endif
-
-
-            {{-- =================================================
-                 MENSAJE DE REENVÍO
-                 ================================================= --}}
-
-            @if (session('status'))
-
-                <div class="two-factor-status">
-                    {{ session('status') }}
-                </div>
-
-            @endif
-
-
-            {{-- =================================================
-                 FORMULARIO DE VERIFICACIÓN
-                 ================================================= --}}
-
-            <form
-                method="POST"
-                action="{{ route('email-2fa.verify') }}"
-                class="login-form"
-            >
-
-                @csrf
-
-
-                <div class="login-campo">
-
-                    <label for="codigo">
-                        Código de verificación
-                    </label>
-
-                    <div class="login-input-wrapper">
-
-                        {{-- Icono de seguridad --}}
-
-                        <svg
-                            class="login-input-icon"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            aria-hidden="true"
+                <section class="tarjeta actividad">
+                    <h2>
+                        Accesos rápidos
+                    </h2>
+                    <p>
+                        Desde aquí puedes registrar nuevos documentos y solicitudes.
+                    </p>
+                    <div class="acciones-rapidas">
+                        <a
+                            href="{{ route('pedido.create') }}"
+                            class="menu-opcion"
                         >
+                            Crear pedido
+                        </a>
+                        {{-- EPP y Oficios se ajustarán cuando
+                            sus Policies estén configuradas. --}}
+                    </div>
+                </section>
+            @endcan
 
-                            <rect
-                                x="5"
-                                y="10"
-                                width="14"
-                                height="10"
-                                rx="2"
-                                stroke-width="1.8"
-                            />
+            {{-- RESUMEN DE PEDIDOS --}}
+            <div class="resumen">
 
-                            <path
-                                stroke-linecap="round"
-                                stroke-width="1.8"
-                                d="M8 10V7a4 4 0 0 1 8 0v3"
-                            />
+                <article class="tarjeta roja">
+                    <span class="etiqueta">Pedido General</span>
+                    <div class="numero">{{ $pedidosGeneral }}</div>
+                    <small>Pedidos registrados</small>
+                </article>
 
-                        </svg>
+                <article class="tarjeta roja">
+                    <span class="etiqueta">Pedido ALM</span>
+                    <div class="numero">{{ $pedidosAlm }}</div>
+                    <small>Pedidos registrados</small>
+                </article>
 
-                        <input
-                            type="text"
-                            id="codigo"
-                            name="codigo"
+                <article class="tarjeta roja">
+                    <span class="etiqueta">Pedido INT</span>
+                    <div class="numero">{{ $pedidosInt }}</div>
+                    <small>Pedidos registrados</small>
+                </article>
 
-                            class="codigo-verificacion"
+                <article class="tarjeta roja">
+                    <span class="etiqueta">Total de pedidos</span>
+                    <div class="numero">{{ $totalPedidos }}</div>
+                    <small>Pedidos visibles</small>
+                </article>
 
-                            value="{{ old('codigo') }}"
+            </div>
 
-                            placeholder="000000"
+            {{-- ACTIVIDAD RECIENTE --}}
+            <section class="tarjeta actividad">
 
-                            inputmode="numeric"
+                <h2>Actividad reciente</h2>
 
-                            pattern="[0-9]{6}"
+                @forelse($actividadReciente as $pedido)
 
-                            maxlength="6"
+                    <div class="actividad-item">
 
-                            autocomplete="one-time-code"
+                        <strong>
+                            {{ $pedido->tipoPedido?->nombre ?? 'Pedido' }}
+                        </strong>
 
-                            required
-                            autofocus
-                        >
+                        <span>{{ $pedido->folio }}</span>
+
+                        <span class="estado">
+                            {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                        </span>
 
                     </div>
 
-                    @error('codigo')
+                @empty
 
-                        <p class="login-error">
-                            {{ $message }}
-                        </p>
+                    <div class="estado-vacio">
+                        No hay pedidos registrados.
+                    </div>
 
-                    @enderror
+                @endforelse
+
+            </section>
+
+            {{-- NOTIFICACIONES DE AUTORIZACIÓN --}}
+            @if($usuario->esGerente())
+
+                <section class="tarjeta actividad">
+
+                    <h2>Autorizaciones pendientes</h2>
+
+                    @forelse($autorizaciones as $autorizacion)
+
+                        <div class="notificacion">
+
+                            <div>
+                                <strong>
+                                    Pedido:
+                                    {{ $autorizacion->pedido?->folio ?? 'Sin folio' }}
+                                </strong>
+
+                                <p>
+                                    {{ $autorizacion->pedido?->tipoPedido?->nombre ?? 'Pedido' }}
+                                    -
+                                    {{ $autorizacion->pedido?->gerencia?->nombre ?? 'Sin gerencia' }}
+                                </p>
+                            </div>
+
+                            <span class="estado">
+                                Pendiente
+                            </span>
+
+                        </div>
+
+                    @empty
+
+                        <div class="estado-vacio">
+                            No hay autorizaciones pendientes.
+                        </div>
+
+                    @endforelse
+
+                </section>
+
+            @endif
+
+        </section>
+
+        {{-- PANELES DE PEDIDOS --}}
+        <section class="paneles">
+
+            {{-- PEDIDO GENERAL --}}
+            <article class="panel" id="general">
+
+                <header class="panel-header">
+                    <h2>Pedido General</h2>
+                    <p>Pedidos generales registrados.</p>
+                </header>
+
+                <div class="panel-body">
+
+                    <div class="filtros">
+                        <input
+                            type="search"
+                            placeholder="Buscar pedido..."
+                            data-busqueda="tabla-general"
+                        >
+                    </div>
+
+                    <div class="tabla-responsive">
+                        <table id="tabla-general">
+
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Gerencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($pedidos->where('tipo_pedido_id', 1) as $pedido)
+
+                                    <tr>
+                                        <td>{{ $pedido->folio }}</td>
+
+                                        <td>
+                                            {{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}
+                                        </td>
+
+                                        <td>
+                                            {{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}
+                                        </td>
+
+                                        <td>
+                                            <span class="estado">
+                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+
+                                @empty
+
+                                    <tr>
+                                        <td colspan="4" class="sin-registros">
+                                            No hay pedidos generales.
+                                        </td>
+                                    </tr>
+
+                                @endforelse
+                            </tbody>
+
+                        </table>
+                    </div>
 
                 </div>
 
+            </article>
 
-                <button
-                    type="submit"
-                    class="login-submit"
-                >
+            {{-- HISTORIAL GENERAL --}}
+            <article class="panel" id="historial-general">
 
-                    <span>
-                        Verificar código
-                    </span>
+                <header class="panel-header">
+                    <h2>Historial de Pedido General</h2>
+                    <p>Consulta de pedidos generales registrados.</p>
+                </header>
 
-                    <span
-                        class="login-submit-arrow"
-                        aria-hidden="true"
-                    >
-                        →
-                    </span>
+                <div class="panel-body">
 
-                </button>
+                    <div class="tabla-responsive">
+                        <table>
 
-            </form>
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Gerencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
 
+                            <tbody>
+                                @forelse($pedidos->where('tipo_pedido_id', 1) as $pedido)
 
-            {{-- Información adicional --}}
+                                    <tr>
+                                        <td>{{ $pedido->folio }}</td>
+                                        <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
+                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                    </tr>
 
-            <p class="two-factor-ayuda">
-                El código tiene una vigencia de 5 minutos.
-                Si solicitas un código nuevo, el anterior
-                dejará de ser válido.
-            </p>
+                                @empty
 
+                                    <tr>
+                                        <td colspan="4" class="sin-registros">
+                                            No hay pedidos generales registrados.
+                                        </td>
+                                    </tr>
 
-            {{-- =================================================
-                 ACCIONES SECUNDARIAS
-                 ================================================= --}}
+                                @endforelse
+                            </tbody>
 
-            <div class="two-factor-acciones">
+                        </table>
+                    </div>
 
-                {{-- Reenviar código --}}
+                </div>
 
-                <form
-                    method="POST"
-                    action="{{ route('email-2fa.resend') }}"
-                >
+            </article>
 
-                    @csrf
+            {{-- PEDIDO ALM --}}
+            <article class="panel" id="alm">
 
-                    <button
-                        type="submit"
-                        class="two-factor-secondary"
-                    >
-                        Reenviar código
-                    </button>
+                <header class="panel-header">
+                    <h2>Pedido ALM</h2>
+                    <p>Pedidos de almacén registrados.</p>
+                </header>
 
-                </form>
+                <div class="panel-body">
 
+                    <div class="filtros">
+                        <input
+                            type="search"
+                            placeholder="Buscar pedido..."
+                            data-busqueda="tabla-alm"
+                        >
+                    </div>
 
-                {{-- Cancelar challenge --}}
+                    <div class="tabla-responsive">
+                        <table id="tabla-alm">
 
-                <form
-                    method="POST"
-                    action="{{ route('email-2fa.cancel') }}"
-                >
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Gerencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
 
-                    @csrf
+                            <tbody>
+                                @forelse($pedidos->where('tipo_pedido_id', 3) as $pedido)
 
-                    <button
-                        type="submit"
-                        class="two-factor-cancel"
-                    >
-                        Cancelar y volver al inicio de sesión
-                    </button>
+                                    <tr>
+                                        <td>{{ $pedido->folio }}</td>
+                                        <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
+                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                    </tr>
 
-                </form>
+                                @empty
 
-            </div>
+                                    <tr>
+                                        <td colspan="4" class="sin-registros">
+                                            No hay pedidos de almacén.
+                                        </td>
+                                    </tr>
 
+                                @endforelse
+                            </tbody>
 
-            {{-- Pie --}}
+                        </table>
+                    </div>
 
-            <footer class="login-footer">
-                Verificación de seguridad
-            </footer>
+                </div>
 
-        </main>
+            </article>
 
-    </div>
+            {{-- HISTORIAL ALM --}}
+            <article class="panel" id="historial-alm">
+
+                <header class="panel-header">
+                    <h2>Historial Pedido ALM</h2>
+                    <p>Consulta de pedidos de almacén registrados.</p>
+                </header>
+
+                <div class="panel-body">
+
+                    <div class="tabla-responsive">
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Gerencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($pedidos->where('tipo_pedido_id', 3) as $pedido)
+
+                                    <tr>
+                                        <td>{{ $pedido->folio }}</td>
+                                        <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
+                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                    </tr>
+
+                                @empty
+
+                                    <tr>
+                                        <td colspan="4" class="sin-registros">
+                                            No hay pedidos de almacén registrados.
+                                        </td>
+                                    </tr>
+
+                                @endforelse
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </div>
+
+            </article>
+
+            {{-- PEDIDO INT --}}
+            <article class="panel" id="int">
+
+                <header class="panel-header">
+                    <h2>Pedido INT</h2>
+                    <p>Pedidos internos registrados.</p>
+                </header>
+
+                <div class="panel-body">
+
+                    <div class="filtros">
+                        <input
+                            type="search"
+                            placeholder="Buscar pedido..."
+                            data-busqueda="tabla-int"
+                        >
+                    </div>
+
+                    <div class="tabla-responsive">
+                        <table id="tabla-int">
+
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Gerencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($pedidos->where('tipo_pedido_id', 2) as $pedido)
+
+                                    <tr>
+                                        <td>{{ $pedido->folio }}</td>
+                                        <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
+                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                    </tr>
+
+                                @empty
+
+                                    <tr>
+                                        <td colspan="4" class="sin-registros">
+                                            No hay pedidos internos.
+                                        </td>
+                                    </tr>
+
+                                @endforelse
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </div>
+
+            </article>
+
+            {{-- HISTORIAL INT --}}
+            <article class="panel" id="historial-int">
+
+                <header class="panel-header">
+                    <h2>Historial Pedido INT</h2>
+                    <p>Consulta de pedidos internos registrados.</p>
+                </header>
+
+                <div class="panel-body">
+
+                    <div class="tabla-responsive">
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Gerencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($pedidos->where('tipo_pedido_id', 2) as $pedido)
+
+                                    <tr>
+                                        <td>{{ $pedido->folio }}</td>
+                                        <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
+                                        <td>{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</td>
+                                    </tr>
+
+                                @empty
+
+                                    <tr>
+                                        <td colspan="4" class="sin-registros">
+                                            No hay pedidos internos registrados.
+                                        </td>
+                                    </tr>
+
+                                @endforelse
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </div>
+
+            </article>
+
+            {{-- OFICIOS RECIBIDOS --}}
+            <article class="panel" id="oficios-recibidos">
+
+                <header class="panel-header">
+                    <h2>Oficios recibidos</h2>
+                    <p>Consulta de oficios recibidos.</p>
+                </header>
+
+                <div class="panel-body">
+                    <div class="estado-vacio">
+                        La información de oficios se conectará con su módulo correspondiente.
+                    </div>
+                </div>
+
+            </article>
+
+            {{-- OFICIOS ENVIADOS --}}
+            <article class="panel" id="oficios-enviados">
+
+                <header class="panel-header">
+                    <h2>Oficios enviados</h2>
+                    <p>Consulta de oficios enviados.</p>
+                </header>
+
+                <div class="panel-body">
+                    <div class="estado-vacio">
+                        La información de oficios se conectará con su módulo correspondiente.
+                    </div>
+                </div>
+
+            </article>
+
+            {{-- HISTORIAL DE OFICIOS --}}
+            <article class="panel" id="historial-oficios">
+
+                <header class="panel-header">
+                    <h2>Historial de Oficios</h2>
+                    <p>Consulta de oficios registrados.</p>
+                </header>
+
+                <div class="panel-body">
+                    <div class="estado-vacio">
+                        El historial se conectará con el módulo de oficios.
+                    </div>
+                </div>
+
+            </article>
+
+        </section>
+
+    </main>
+
+</div>
+
+{{-- FUNCIONAMIENTO DEL MENÚ Y BÚSQUEDAS --}}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const botones = document.querySelectorAll('[data-panel]');
+    const inicio = document.getElementById('inicio');
+    const paneles = document.querySelectorAll('.panel');
+
+    function mostrarPanel(panelId) {
+
+        inicio.style.display = panelId === 'inicio' ? 'block' : 'none';
+
+        paneles.forEach(function (panel) {
+            panel.classList.toggle('visible', panel.id === panelId);
+        });
+
+        botones.forEach(function (boton) {
+            boton.classList.toggle('activo', boton.dataset.panel === panelId);
+        });
+
+    }
+
+    botones.forEach(function (boton) {
+
+        boton.addEventListener('click', function () {
+            mostrarPanel(boton.dataset.panel);
+        });
+
+    });
+
+    // Búsqueda de registros en las tablas
+    document.querySelectorAll('[data-busqueda]').forEach(function (input) {
+
+        input.addEventListener('input', function () {
+
+            const tablaId = input.dataset.busqueda;
+            const tabla = document.getElementById(tablaId);
+
+            if (!tabla) {
+                return;
+            }
+
+            const texto = input.value.toLowerCase().trim();
+
+            tabla.querySelectorAll('tbody tr').forEach(function (fila) {
+
+                fila.style.display = fila.textContent.toLowerCase().includes(texto)
+                    ? ''
+                    : 'none';
+
+            });
+
+        });
+
+    });
+
+    // Mostrar Inicio al entrar al panel
+    mostrarPanel('inicio');
+
+});
+</script>
 
 </body>
-
 </html>
