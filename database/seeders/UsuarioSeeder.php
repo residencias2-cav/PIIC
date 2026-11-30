@@ -27,7 +27,7 @@ class UsuarioSeeder extends Seeder
             usuario: 'uMarco2026',
             nt: 'TEST-MARCO-01',
             gerenciaCode: 'GTI',
-            tipoUsuario: 'Supervisor',
+            tipoUsuario: 'ADMIN',
             correo: 'amadorantonio169@gmail.com',
             password: $password
         );
