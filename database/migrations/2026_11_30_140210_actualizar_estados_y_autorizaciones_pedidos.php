@@ -11,14 +11,13 @@ return new class extends Migration
             ALTER TABLE pedidos
             MODIFY estado_solicitud ENUM(
                 'Borrador',
-                'Rechazado',
                 'Pendiente de gerencia',
-                'Autorizado',
-                'Enviado a Compras',
-                'En proceso',
-                'Atendido',
                 'Rechazado por Gerencia',
-                'Rechazado por Compras'
+                'Autorizado por gerencia',
+                'Enviado a Compras',
+                'Rechazado por Compras',
+                'En proceso',
+                'Atendido'
             ) NOT NULL
         ");
 
@@ -37,10 +36,11 @@ return new class extends Migration
             ALTER TABLE pedidos
             MODIFY estado_solicitud ENUM(
                 'Borrador',
-                'Rechazado',
                 'Pendiente de gerencia',
-                'Autorizado',
+                'Rechazado por Gerencia',
+                'Autorizado por gerencia',
                 'Enviado a Compras',
+                'Rechazado por Compras',
                 'En proceso',
                 'Atendido'
             ) NOT NULL

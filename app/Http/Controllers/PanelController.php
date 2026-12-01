@@ -55,6 +55,7 @@ class PanelController extends Controller
                 EstadoSolicitudPedido::ATENDIDO->value,
                 'Rechazado por Compras',
             ]);
+        }
 
         } elseif ($usuario->esGerente()) {
 

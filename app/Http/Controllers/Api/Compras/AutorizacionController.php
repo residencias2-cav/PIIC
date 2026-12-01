@@ -117,7 +117,7 @@ class AutorizacionController extends Controller
             );
 
             $nuevoEstado = $resultado === 'Autorizado'
-                ? EstadoSolicitudPedido::AUTORIZADO
+                ? EstadoSolicitudPedido::AUTORIZADO_GERENCIA
                 : EstadoSolicitudPedido::RECHAZADO_GERENCIA;
         } elseif ($autorizacion->tipo_autorizacion === 'Compras') {
             Gate::authorize(

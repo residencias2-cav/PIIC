@@ -57,6 +57,12 @@ class PedidoPolicy
                     $pedido,
                     EstadoSolicitudPedido::EN_PROCESO
                 );
+            return in_array($pedido->estado_solicitud, [
+                EstadoSolicitudPedido::ENVIADO_COMPRAS,
+                EstadoSolicitudPedido::EN_PROCESO,
+                EstadoSolicitudPedido::ATENDIDO,
+                EstadoSolicitudPedido::RECHAZADO_COMPRAS,
+            ], true);
         }
 
         return false;
@@ -69,7 +75,6 @@ class PedidoPolicy
     {
         return $usuario->esSupervisor();
     }
-
     /**
      * Editar pedidos propios en Borrador
      * o rechazados por Gerencia.
