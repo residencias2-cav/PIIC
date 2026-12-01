@@ -303,6 +303,14 @@
 
                             <tbody>
 
+                                @forelse(
+                                    $pedidosActuales->filter(
+                                        fn ($pedido) =>
+                                            $pedido->tipoPedido?->nombre
+                                            === 'Pedido general'
+                                    )
+                                    as $pedido
+                                )
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
 
@@ -363,6 +371,14 @@
 
                             <tbody>
 
+                                @forelse(
+                                    $pedidosHistorial->filter(
+                                        fn ($pedido) =>
+                                            $pedido->tipoPedido?->nombre
+                                            === 'Pedido general'
+                                    )
+                                    as $pedido
+                                )
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
@@ -424,6 +440,14 @@
 
                             <tbody>
 
+                                @forelse(
+                                    $pedidosActuales->filter(
+                                        fn ($pedido) =>
+                                            $pedido->tipoPedido?->nombre
+                                            === 'Pedido almacen'
+                                    )
+                                    as $pedido
+                                )
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
@@ -477,6 +501,14 @@
 
                             <tbody>
 
+                                @forelse(
+                                    $pedidosHistorial->filter(
+                                        fn ($pedido) =>
+                                            $pedido->tipoPedido?->nombre
+                                            === 'Pedido almacen'
+                                    )
+                                    as $pedido
+                                )
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
@@ -538,6 +570,14 @@
 
                             <tbody>
 
+                                @forelse(
+                                    $pedidosActuales->filter(
+                                        fn ($pedido) =>
+                                            $pedido->tipoPedido?->nombre
+                                            === 'Pedido interno'
+                                    )
+                                    as $pedido
+                                )
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
@@ -591,6 +631,14 @@
 
                             <tbody>
 
+                                @forelse(
+                                    $pedidosHistorial->filter(
+                                        fn ($pedido) =>
+                                            $pedido->tipoPedido?->nombre
+                                            === 'Pedido interno'
+                                    )
+                                    as $pedido
+                                )
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>

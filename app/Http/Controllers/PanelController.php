@@ -23,7 +23,7 @@ class PanelController extends Controller
         // Estados que pertenecen al historial
         $estadosHistorial = [
             EstadoSolicitudPedido::ATENDIDO->value,
-            EstadoSolicitudPedido::RECHAZADO->value,
+            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
         ];
 
         // Consulta base de pedidos
@@ -39,12 +39,13 @@ class PanelController extends Controller
             // Compras consulta pedidos autorizados,
             // en atención y los que ya finalizaron.
             $pedidosQuery->whereIn('estado_solicitud', [
-                EstadoSolicitudPedido::AUTORIZADO->value,
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
                 EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
                 EstadoSolicitudPedido::EN_PROCESO->value,
                 EstadoSolicitudPedido::ATENDIDO->value,
-                EstadoSolicitudPedido::RECHAZADO->value,
+                EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
             ]);
+        }
 
         if (
             $usuario->esAdmin()
@@ -220,4 +221,4 @@ class PanelController extends Controller
             'puedeProcesarPedidos'
         ));
     }
-}}
+}

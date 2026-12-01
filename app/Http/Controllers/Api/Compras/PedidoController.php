@@ -566,11 +566,10 @@ class PedidoController extends Controller
         abort(403, 'No tienes permiso para consultar pedidos.');
     }
 
-<<<<<<< HEAD
     /**
- * Construir la respuesta de una transición
- * del flujo de Pedidos.
- */
+     * Construir la respuesta de una transición
+     * del flujo de Pedidos.
+     */
     private function respuestaTransicion(
         Request $request,
         Pedido $pedido,
@@ -606,9 +605,9 @@ class PedidoController extends Controller
             );
     }
     /**
- * El Supervisor confirma que el Pedido
- * está listo para revisión de Gerencia.
- */
+     * El Supervisor confirma que el Pedido
+     * está listo para revisión de Gerencia.
+     */
     public function enviarARevision(
         Request $request,
         Pedido $pedido
@@ -632,9 +631,9 @@ class PedidoController extends Controller
     }
 
     /**
- * Autorizar el Pedido por parte del
- * Gerente de la misma gerencia.
- */
+     * Autorizar el Pedido por parte del
+     * Gerente de la misma gerencia.
+     */
     public function autorizar(
         Request $request,
         Pedido $pedido
@@ -658,11 +657,11 @@ class PedidoController extends Controller
     }
 
     /**
- * Rechazar el Pedido por parte de Gerencia.
- *
- * El Supervisor podrá corregir el Pedido
- * y solicitar nuevamente su revisión.
- */
+     * Rechazar el Pedido por parte de Gerencia.
+     *
+     * El Supervisor podrá corregir el Pedido
+     * y solicitar nuevamente su revisión.
+     */
     public function rechazar(
         Request $request,
         Pedido $pedido
@@ -686,9 +685,9 @@ class PedidoController extends Controller
     }
 
     /**
- * El Supervisor confirma el Pedido autorizado
- * y lo habilita para revisión de Compras.
- */
+     * El Supervisor confirma el Pedido autorizado
+     * y lo habilita para revisión de Compras.
+     */
     public function enviarACompras(
         Request $request,
         Pedido $pedido
@@ -712,9 +711,9 @@ class PedidoController extends Controller
     }
 
     /**
- * Compras confirma que el Pedido
- * puede realizarse.
- */
+     * Compras confirma que el Pedido
+     * puede realizarse.
+     */
     public function autorizarCompras(
         Request $request,
         Pedido $pedido
@@ -738,11 +737,11 @@ class PedidoController extends Controller
     }
 
     /**
- * Compras rechaza definitivamente el Pedido.
- *
- * Este Pedido permanecerá visible, pero ya
- * no podrá editarse ni reenviarse.
- */
+     * Compras rechaza definitivamente el Pedido.
+     *
+     * Este Pedido permanecerá visible, pero ya
+     * no podrá editarse ni reenviarse.
+     */
     public function rechazarCompras(
         Request $request,
         Pedido $pedido
@@ -763,99 +762,5 @@ class PedidoController extends Controller
             mensaje:
                 'El pedido fue rechazado definitivamente por Compras.'
         );
-=======
-    public function enviarAGerencia(Pedido $pedido)
-    {
-        Gate::authorize('enviarAGerencia', $pedido);
-
-        $gerente = Usuario::where('gerencia_id', $pedido->gerencia_id)
-            ->whereHas('tipoUsuario', function ($query) {
-                $query->where('nombre', 'Gerente');
-            })
-            ->first();
-
-        if (!$gerente) {
-            throw ValidationException::withMessages([
-                'gerencia' => 'No se encontró un gerente responsable para esta gerencia.',
-            ]);
-        }
-
-        DB::transaction(function () use ($pedido, $gerente) {
-            $pendiente = Autorizacion::where('pedidos_id', $pedido->id)
-                ->where('tipo_autorizacion', 'Gerencia')
-                ->where('resultado', 'Pendiente')
-                ->exists();
-
-            if ($pendiente) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'Este pedido ya tiene una autorización pendiente de Gerencia.',
-                ]);
-            }
-
-            Autorizacion::create([
-                'usuarios_id' => $gerente->id,
-                'pedidos_id' => $pedido->id,
-                'proceso_autorizado' => false,
-                'tipo_autorizacion' => 'Gerencia',
-                'resultado' => 'Pendiente',
-                'fecha_autorizacion' => '',
-                'observaciones' => '',
-            ]);
-
-            $pedido->update([
-                'estado_solicitud' => EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-            ]);
-        });
-
-        return redirect()
-            ->route('pedido.index')
-            ->with('success', 'El pedido fue enviado al gerente responsable.');
-    }
-
-    public function confirmarPedido(Pedido $pedido)
-    {
-        Gate::authorize('confirmarSupervisor', $pedido);
-
-        $compras = Usuario::whereHas('tipoUsuario', function ($query) {
-            $query->where('nombre', 'Compras');
-        })->first();
-
-        if (!$compras) {
-            throw ValidationException::withMessages([
-                'compras' => 'No se encontró al responsable de Compras.',
-            ]);
-        }
-
-        DB::transaction(function () use ($pedido, $compras) {
-            $pendiente = Autorizacion::where('pedidos_id', $pedido->id)
-                ->where('tipo_autorizacion', 'Compras')
-                ->where('resultado', 'Pendiente')
-                ->exists();
-
-            if ($pendiente) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'Este pedido ya fue enviado a Compras.',
-                ]);
-            }
-
-            Autorizacion::create([
-                'usuarios_id' => $compras->id,
-                'pedidos_id' => $pedido->id,
-                'proceso_autorizado' => false,
-                'tipo_autorizacion' => 'Compras',
-                'resultado' => 'Pendiente',
-                'fecha_autorizacion' => '',
-                'observaciones' => '',
-            ]);
-
-            $pedido->update([
-                'estado_solicitud' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
-            ]);
-        });
-
-        return redirect()
-            ->route('pedido.index')
-            ->with('success', 'El pedido fue confirmado y enviado a Compras.');
->>>>>>> 128721a46f4cae22c54fdeac9c0c3c40b1aacb47
     }
 }
