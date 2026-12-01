@@ -268,6 +268,8 @@ Route::middleware('auth')->group(function () {
         ->name('pedido.index');
     Route::get('/pedidos/create',[PedidoController::class, 'vistaCreate'])
         ->name('pedido.create');
+    Route::get('/pedidos/{pedido}', [PedidoController::class, 'vistaShow'])
+        ->name('pedido.show');
     Route::get('/pedidos/{pedido}/edit',[PedidoController::class, 'vistaEdit'])
     ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])

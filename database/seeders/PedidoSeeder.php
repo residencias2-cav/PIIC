@@ -538,6 +538,108 @@ class PedidoSeeder extends Seeder
                 codigo:
                     'TEST-TONER-001'
             );
+
+            $gerenciasPrueba = [
+                [
+                    'gerencia' => $gerenciaGti,
+                    'supervisor' => $supervisorGti,
+                ],
+                [
+                    'gerencia' => $gerenciaGchso,
+                    'supervisor' => $supervisorGchso,
+                ],
+            ];
+
+            $estadosFlujo = [
+                EstadoSolicitudPedido::BORRADOR,
+                EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+                EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
+                EstadoSolicitudPedido::ENVIADO_COMPRAS,
+                EstadoSolicitudPedido::EN_PROCESO,
+                EstadoSolicitudPedido::RECHAZADO_COMPRAS,
+                EstadoSolicitudPedido::ATENDIDO,
+            ];
+
+            for ($numero = 1; $numero <= 32; $numero++) {
+                $indice = $numero - 1;
+                $contexto = $gerenciasPrueba[$indice % 2];
+                $estadoSolicitud = $estadosFlujo[
+                    intdiv($indice, 2) % count($estadosFlujo)
+                ];
+                $tipoIndex = $indice % 3;
+
+                if ($tipoIndex === 0) {
+                    $tipoPedidoId = $tipoGeneral->id;
+                } elseif ($tipoIndex === 1) {
+                    $tipoPedidoId = $tipoInterno->id;
+                } else {
+                    $tipoPedidoId = $tipoAlmacen->id;
+                }
+
+                $consecutivo = str_pad(
+                    (string) $numero,
+                    3,
+                    '0',
+                    STR_PAD_LEFT
+                );
+
+                $pedidoLote = $this->crearPedido(
+                    folio: 'TEST-POBLADO-'.$consecutivo,
+                    fecha: now()
+                        ->subDays(10 + $numero)
+                        ->toDateString(),
+                    tipoPedidoId: $tipoPedidoId,
+                    gerenciaId: $contexto['gerencia']->id,
+                    empresaId: $empresa->id,
+                    proyectoId: $proyecto->id,
+                    ubicacionId: $ubicacion->id,
+                    tipoCompraId: $tipoIndex === 2
+                        ? $compraPapeleria->id
+                        : $compraGeneral->id,
+                    estadoId: $estadoInicial->id,
+                    estadoSolicitud: $estadoSolicitud,
+                    createdBy: $contexto['supervisor']->id,
+                    observaciones:
+                        'Pedido de prueba de lote '.$consecutivo
+                        .' para revisar busquedas y filtros.',
+                    montoCredito: $numero % 4 === 0 ? 500 : 0,
+                    monto: 750 + ($numero * 275)
+                );
+
+                if ($tipoIndex === 1) {
+                    $this->crearPedidoInterno(
+                        pedidoId: $pedidoLote->id,
+                        tipoServicioId: $tipoServicio->id,
+                        descripcion:
+                            'Servicio de prueba de lote '.$consecutivo,
+                        fechaEntrega: now()
+                            ->addDays(2 + ($numero % 6))
+                            ->toDateString(),
+                        fechaDevolucion: now()
+                            ->addDays(7 + ($numero % 8))
+                            ->toDateString()
+                    );
+                } elseif ($tipoIndex === 2) {
+                    $this->crearDetalle(
+                        pedidoId: $pedidoLote->id,
+                        partida: 1,
+                        cantidad: 2 + ($numero % 8),
+                        unidadId: $numero % 2 === 0
+                            ? $unidadPieza->id
+                            : $unidadCaja->id,
+                        descripcion:
+                            'Material de prueba de lote '.$consecutivo,
+                        uso:
+                            'Prueba de filtros por tipo, estado y gerencia.',
+                        credito: $numero % 3 === 0,
+                        fechaPago: now()
+                            ->addDays(10 + ($numero % 20))
+                            ->toDateString(),
+                        codigo: 'LOTE-'.$consecutivo
+                    );
+                }
+            }
         });
 
         if ($this->command) {

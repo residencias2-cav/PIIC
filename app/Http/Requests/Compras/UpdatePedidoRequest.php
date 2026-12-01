@@ -1,6 +1,8 @@
 <?php
 namespace App\Http\Requests\Compras;
 
+use App\Models\Catalogos\TipoPedido;
+use App\Models\Compras\Pedido;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,8 +22,13 @@ class UpdatePedidoRequest extends FormRequest
     public function rules(): array
     {
         $pedido = $this->route('pedido');
+        $pedidoId = $pedido instanceof Pedido
+            ? $pedido->getKey()
+            : null;
+        $tipoPedido = TipoPedido::find($this->input('tipo_pedido_id'));
+        $esAlmacen = strtolower(trim($tipoPedido?->nombre ?? '')) === 'pedido almacen';
 
-        return [
+        $rules = [
             'fecha' => [
                 'required',
                 'date'
@@ -93,7 +100,81 @@ class UpdatePedidoRequest extends FormRequest
                 'integer',
                 'min:0'
             ],
+
+            'enviar_a_gerencia' => [
+                'sometimes',
+                'boolean',
+            ],
         ];
+
+        if ($esAlmacen) {
+            $rules = array_merge($rules, [
+                'detalles' => [
+                    'required',
+                    'array',
+                    'min:1',
+                ],
+
+                'detalles.*.id' => [
+                    'nullable',
+                    'integer',
+                    'distinct',
+                    Rule::exists('detalle_pedidos', 'id')->where(
+                        fn ($query) => $query
+                            ->where('pedido_id', $pedidoId)
+                            ->whereNull('deleted_at')
+                    ),
+                ],
+
+                'detalles.*.partida' => [
+                    'required',
+                    'integer',
+                    'min:1',
+                ],
+
+                'detalles.*.cantidad' => [
+                    'required',
+                    'integer',
+                    'min:1',
+                ],
+
+                'detalles.*.unidad_id' => [
+                    'required',
+                    'integer',
+                    'exists:unidads,id',
+                ],
+
+                'detalles.*.descripcion' => [
+                    'required',
+                    'string',
+                    'max:100',
+                ],
+
+                'detalles.*.uso' => [
+                    'required',
+                    'string',
+                ],
+
+                'detalles.*.credito' => [
+                    'required',
+                    'boolean',
+                ],
+
+                'detalles.*.fecha_pago' => [
+                    'required',
+                    'date',
+                ],
+
+                'detalles.*.codigo' => [
+                    'required',
+                    'string',
+                ],
+            ]);
+        } else {
+            $rules['detalles'] = ['prohibited'];
+        }
+
+        return $rules;
     }
 
     /**

@@ -46,8 +46,16 @@ class PedidoController extends Controller
             Pedido::class
         );
 
-        $pedidos = $this
-            ->consultaPedidosPermitidos()
+        $consulta = $this->consultaPedidosPermitidos();
+
+        if (Auth::user()->esGerente()) {
+            $consulta->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+            );
+        }
+
+        $pedidos = $consulta
             ->with([
                 'tipoPedido',
                 'gerencia',
@@ -237,6 +245,28 @@ class PedidoController extends Controller
                 'unidades',
                 'tiposServicio'
             )
+        );
+    }
+
+    public function vistaShow(Pedido $pedido)
+    {
+        Gate::authorize('view', $pedido);
+
+        $pedido->load([
+            'tipoPedido',
+            'gerencia',
+            'empresa',
+            'proyecto',
+            'ubicacion',
+            'tipoCompra',
+            'estado',
+            'pedidosInternos.tipoServicio',
+            'detallesPedido.unidad',
+        ]);
+
+        return view(
+            'Compras.Pedido.show',
+            compact('pedido')
         );
     }
 
@@ -465,6 +495,8 @@ class PedidoController extends Controller
         );
 
         $datos = $request->validated();
+        $detalles = $datos['detalles'] ?? null;
+        $enviarARevision = $request->boolean('enviar_a_gerencia');
 
         /*
         * No se permite modificar estos campos
@@ -473,25 +505,81 @@ class PedidoController extends Controller
         unset(
             $datos['created_by'],
             $datos['gerencia_id'],
-            $datos['estado_solicitud']
+            $datos['estado_solicitud'],
+            $datos['detalles'],
+            $datos['enviar_a_gerencia']
         );
 
-        $pedido->update($datos);
+        if ($enviarARevision) {
+            Gate::authorize('enviarARevision', $pedido);
+        }
+
+        DB::transaction(function () use (
+            $pedido,
+            $datos,
+            $detalles,
+            $enviarARevision
+        ) {
+            $pedido->update($datos);
+
+            if ($detalles !== null) {
+                $existentes = $pedido->detallesPedido()
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($detalles as $detalle) {
+                    $detalleId = $detalle['id'] ?? null;
+                    unset($detalle['id']);
+
+                    if ($detalleId !== null) {
+                        $detalleExistente = $existentes->pull($detalleId);
+
+                        if ($detalleExistente === null) {
+                            throw ValidationException::withMessages([
+                                'detalles' => 'Una de las partidas ya no está disponible para actualizar.',
+                            ]);
+                        }
+
+                        $detalleExistente->update($detalle);
+                        continue;
+                    }
+
+                    $pedido->detallesPedido()->create($detalle);
+                }
+
+                $existentes->each->delete();
+            }
+
+            if ($enviarARevision) {
+                $pedido->update([
+                    'estado_solicitud' =>
+                        EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+                ]);
+            }
+        });
 
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => true,
-                'message' =>
-                    'Pedido actualizado correctamente.',
+                'message' => $enviarARevision
+                    ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
+                    : 'Pedido actualizado correctamente.',
                 'data' => $pedido->fresh(),
             ], 200);
         }
 
+        $ruta = $enviarARevision ? 'panel' : 'pedido.edit';
+        $parametrosRuta = $enviarARevision
+            ? []
+            : ['pedido' => $pedido];
+
         return redirect()
-            ->route('pedido.index')
+            ->route($ruta, $parametrosRuta)
             ->with(
                 'success',
-                'Pedido actualizado correctamente.'
+                $enviarARevision
+                    ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
+                    : 'Pedido actualizado correctamente.'
             );
     }
 

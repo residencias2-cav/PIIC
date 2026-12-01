@@ -126,6 +126,12 @@
 
         </header>
 
+        @if (session('success'))
+            <div class="mensaje-exito" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+
         {{-- INICIO --}}
         <section id="inicio" class="inicio">
 
@@ -193,12 +199,12 @@
 
             </div>
 
-            {{-- ACTIVIDAD RECIENTE --}}
+            {{-- ACTIVIDAD PENDIENTE --}}
             <section class="tarjeta actividad">
 
-                <h2>Actividad reciente</h2>
+                <h2>Actividad pendiente</h2>
 
-                @forelse($actividadReciente as $pedido)
+                @forelse($pedidosPendientesAccion as $pedido)
 
                     <div class="actividad-item">
 
@@ -208,63 +214,26 @@
 
                         <span>{{ $pedido->folio }}</span>
 
-                        <span class="estado">
+                        <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                             {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                         </span>
+
+                        @include('Compras.Pedido.partials.acciones', [
+                            'pedido' => $pedido,
+                            'mostrarVer' => $usuario->esGerente(),
+                        ])
 
                     </div>
 
                 @empty
 
                     <div class="estado-vacio">
-                        No hay pedidos registrados.
+                        No tienes actividad pendiente.
                     </div>
 
                 @endforelse
 
             </section>
-
-            {{-- NOTIFICACIONES DE AUTORIZACIÓN --}}
-            @if($usuario->esGerente())
-
-                <section class="tarjeta actividad">
-
-                    <h2>Autorizaciones pendientes</h2>
-
-                    @forelse($autorizaciones as $autorizacion)
-
-                        <div class="notificacion">
-
-                            <div>
-                                <strong>
-                                    Pedido:
-                                    {{ $autorizacion->pedido?->folio ?? 'Sin folio' }}
-                                </strong>
-
-                                <p>
-                                    {{ $autorizacion->pedido?->tipoPedido?->nombre ?? 'Pedido' }}
-                                    -
-                                    {{ $autorizacion->pedido?->gerencia?->nombre ?? 'Sin gerencia' }}
-                                </p>
-                            </div>
-
-                            <span class="estado">
-                                Pendiente
-                            </span>
-
-                        </div>
-
-                    @empty
-
-                        <div class="estado-vacio">
-                            No hay autorizaciones pendientes.
-                        </div>
-
-                    @endforelse
-
-                </section>
-
-            @endif
 
         </section>
 
@@ -298,6 +267,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -323,16 +293,19 @@
                                         </td>
 
                                         <td>
-                                            <span class="estado">
+                                            <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos generales actuales.
                                         </td>
                                     </tr>
@@ -366,6 +339,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -384,16 +358,19 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
+                                            <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos generales en el historial.
                                         </td>
                                     </tr>
@@ -435,6 +412,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -453,16 +431,19 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
+                                            <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos de almacén actuales.
                                         </td>
                                     </tr>
@@ -496,6 +477,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -514,16 +496,19 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
+                                            <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos de almacén en el historial.
                                         </td>
                                     </tr>
@@ -565,6 +550,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -583,16 +569,19 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
+                                            <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos internos actuales.
                                         </td>
                                     </tr>
@@ -626,6 +615,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -644,16 +634,19 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
+                                            <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos internos en el historial.
                                         </td>
                                     </tr>
@@ -729,9 +722,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const botones = document.querySelectorAll('[data-panel]');
     const inicio = document.getElementById('inicio');
     const paneles = document.querySelectorAll('.panel');
+    const contenido = document.querySelector('.contenido');
 
     function mostrarPanel(panelId) {
 
+        contenido.scrollTop = 0;
         inicio.style.display = panelId === 'inicio' ? 'block' : 'none';
 
         paneles.forEach(function (panel) {

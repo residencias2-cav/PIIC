@@ -29,7 +29,9 @@ class PedidoPolicy
         }
 
         if ($usuario->esGerente()) {
-            return (int) $pedido->gerencia_id === (int) $usuario->gerencia_id;
+            return (int) $pedido->gerencia_id === (int) $usuario->gerencia_id
+                && $pedido->estado_solicitud
+                    === EstadoSolicitudPedido::PENDIENTE_GERENCIA;
         }
 
         if ($usuario->esCompras()) {

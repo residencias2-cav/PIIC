@@ -145,6 +145,129 @@ body {
     border-bottom: none;
 }
 
+.pedido-detalle-card {
+    margin-bottom: 20px;
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.04);
+}
+
+.pedido-detalle-card h2 {
+    margin: 0 0 18px;
+    color: #0f172a;
+    font-size: 18px;
+}
+
+.estado {
+    display: inline-block;
+    width: fit-content;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.pedido-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.pedido-acciones form {
+    margin: 0;
+}
+
+.icono-accion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid #991b1b;
+    border-radius: 8px;
+    background: #991b1b;
+    color: #ffffff;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.icono-accion:hover {
+    border-color: #7f1d1d;
+    background: #7f1d1d;
+}
+
+.icono-accion:focus-visible {
+    outline: 3px solid #fecaca;
+    outline-offset: 2px;
+}
+
+.icono-accion svg {
+    display: block;
+}
+
+.pedido-detalle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.pedido-detalle-grid > div {
+    min-width: 0;
+}
+
+.pedido-detalle-grid dt {
+    margin-bottom: 6px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.pedido-detalle-grid dd {
+    margin: 0;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
+
+.pedido-detalle-completo {
+    grid-column: 1 / -1;
+}
+
+.estado-autorizado-gerencia {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.estado-autorizado-compras,
+.estado-atendido {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.estado-rechazado-compras {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.estado-pendiente,
+.estado-pendiente-compras {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.estado-borrador {
+    background: #e2e8f0;
+    color: #334155;
+}
+
 
 /* =========================================================
    BOTONES

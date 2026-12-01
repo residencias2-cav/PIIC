@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\EstadoSolicitudPedido;
 use App\Models\Compras\Pedido;
-use App\Models\Compras\Autorizacion;
 use App\Models\Usuarios\Usuario;
 use Illuminate\Support\Facades\Auth;
 
@@ -87,6 +86,41 @@ class PanelController extends Controller
             $pedidosQuery->whereRaw('1 = 0');
         }
 
+        $pedidosPendientesAccionQuery = Pedido::query()
+            ->with([
+                'tipoPedido',
+                'gerencia',
+                'estado',
+            ]);
+
+        if ($usuario->esSupervisor()) {
+            $pedidosPendientesAccionQuery
+                ->where('created_by', $usuario->getKey())
+                ->whereIn('estado_solicitud', [
+                    EstadoSolicitudPedido::BORRADOR->value,
+                    EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
+                    EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
+                ]);
+        } elseif ($usuario->esGerente()) {
+            $pedidosPendientesAccionQuery
+                ->where('gerencia_id', $usuario->gerencia_id)
+                ->where(
+                    'estado_solicitud',
+                    EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+                );
+        } elseif ($usuario->esCompras()) {
+            $pedidosPendientesAccionQuery->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+            );
+        } else {
+            $pedidosPendientesAccionQuery->whereRaw('1 = 0');
+        }
+
+        $pedidosPendientesAccion = $pedidosPendientesAccionQuery
+            ->latest('created_at')
+            ->get();
+
         // TODOS LOS PEDIDOS VISIBLES
         $pedidos = (clone $pedidosQuery)
             ->latest('created_at')
@@ -162,43 +196,12 @@ class PanelController extends Controller
             )
             ->count();
 
-        // AUTORIZACIONES PENDIENTES PARA GERENCIA
-        $autorizaciones = collect();
-
-        if ($usuario->esGerente()) {
-
-            $autorizaciones = Autorizacion::query()
-                ->with([
-                    'pedido.tipoPedido',
-                    'pedido.gerencia'
-                ])
-                ->where('proceso_autorizado', false)
-                ->whereHas('pedido', function ($query) use ($usuario) {
-
-                    $query->where(
-                        'gerencia_id',
-                        $usuario->gerencia_id
-                    )->where(
-                        'estado_solicitud',
-                        EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-                    );
-
-                })
-                ->latest('created_at')
-                ->get();
-        }
-
-        // ACTIVIDAD RECIENTE
-        $actividadReciente = (clone $pedidosQuery)
-            ->latest('created_at')
-            ->limit(5)
-            ->get();
-
         return view('auth.panel', compact(
             'usuario',
             'pedidos',
             'pedidosActuales',
             'pedidosHistorial',
+            'pedidosPendientesAccion',
 
             'pedidosGenerales',
             'pedidosInternos',
@@ -212,9 +215,6 @@ class PanelController extends Controller
             'pedidosPendientes',
             'pedidosAutorizados',
             'pedidosEnProceso',
-
-            'autorizaciones',
-            'actividadReciente',
 
             'puedeCrearPedidos',
             'puedeAutorizarPedidos',
