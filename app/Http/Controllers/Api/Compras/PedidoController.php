@@ -571,170 +571,17 @@ class PedidoController extends Controller
     public function enviarARevision(
         Request $request,
         Pedido $pedido
-<<<<<<< HEAD
     ): RedirectResponse {
         return $this->enviarAGerencia($pedido);
     }
 
     /**
      * Alias para conservar compatibilidad con rutas anteriores.
-=======
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize(
-            'enviarARevision',
-            $pedido
-        );
-
-        $pedido->update([
-            'estado_solicitud' =>
-                EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-        ]);
-
-        return $this->respuestaTransicion(
-            request: $request,
-            pedido: $pedido,
-            mensaje:
-                'El pedido quedó pendiente de revisión gerencial.'
-        );
-    }
-
-    /**
-     * Autorizar el Pedido por parte del
-     * Gerente de la misma gerencia.
-     */
-    public function autorizar(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize(
-            'autorizar',
-            $pedido
-        );
-
-        $pedido->update([
-            'estado_solicitud' =>
-                EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
-        ]);
-
-        return $this->respuestaTransicion(
-            request: $request,
-            pedido: $pedido,
-            mensaje:
-                'El pedido fue autorizado por Gerencia.'
-        );
-    }
-
-    /**
-     * Rechazar el Pedido por parte de Gerencia.
-     *
-     * El Supervisor podrá corregir el Pedido
-     * y solicitar nuevamente su revisión.
-     */
-    public function rechazar(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize(
-            'rechazar',
-            $pedido
-        );
-
-        $pedido->update([
-            'estado_solicitud' =>
-                EstadoSolicitudPedido::RECHAZADO_GERENCIA,
-        ]);
-
-        return $this->respuestaTransicion(
-            request: $request,
-            pedido: $pedido,
-            mensaje:
-                'El pedido fue rechazado por Gerencia y quedó disponible para corrección.'
-        );
-    }
-
-    /**
-     * El Supervisor confirma el Pedido autorizado
-     * y lo habilita para revisión de Compras.
->>>>>>> f90bb59a64f9cd1aa57a49db083631a051ee6bd8
      */
     public function enviarACompras(
         Request $request,
         Pedido $pedido
-<<<<<<< HEAD
     ): RedirectResponse {
         return $this->confirmarPedido($pedido);
-=======
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize(
-            'enviarACompras',
-            $pedido
-        );
-
-        $pedido->update([
-            'estado_solicitud' =>
-                EstadoSolicitudPedido::ENVIADO_COMPRAS,
-        ]);
-
-        return $this->respuestaTransicion(
-            request: $request,
-            pedido: $pedido,
-            mensaje:
-                'El pedido quedó disponible para revisión de Compras.'
-        );
-    }
-
-    /**
-     * Compras confirma que el Pedido
-     * puede realizarse.
-     */
-    public function autorizarCompras(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize(
-            'autorizarCompras',
-            $pedido
-        );
-
-        $pedido->update([
-            'estado_solicitud' =>
-                EstadoSolicitudPedido::EN_PROCESO,
-        ]);
-
-        return $this->respuestaTransicion(
-            request: $request,
-            pedido: $pedido,
-            mensaje:
-                'El pedido fue autorizado por Compras y quedó en proceso.'
-        );
-    }
-
-    /**
-     * Compras rechaza definitivamente el Pedido.
-     *
-     * Este Pedido permanecerá visible, pero ya
-     * no podrá editarse ni reenviarse.
-     */
-    public function rechazarCompras(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize(
-            'rechazarCompras',
-            $pedido
-        );
-
-        $pedido->update([
-            'estado_solicitud' =>
-                EstadoSolicitudPedido::RECHAZADO_COMPRAS,
-        ]);
-
-        return $this->respuestaTransicion(
-            request: $request,
-            pedido: $pedido,
-            mensaje:
-                'El pedido fue rechazado definitivamente por Compras.'
-        );
->>>>>>> f90bb59a64f9cd1aa57a49db083631a051ee6bd8
     }
 }
