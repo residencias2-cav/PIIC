@@ -105,7 +105,7 @@
                 <div class="campo">
                     <label>Estado de solicitud</label>
                     <input type="text"
-                           value="{{ $pedido->estado_solicitud?->value ?? $pedido->estado_solicitud ?? 'Sin estado' }}"
+                           value="{{ \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud'))?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}"
                            readonly>
                 </div>
 

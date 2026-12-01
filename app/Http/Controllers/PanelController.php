@@ -23,10 +23,7 @@ class PanelController extends Controller
         // Estados que pertenecen al historial
         $estadosHistorial = [
             EstadoSolicitudPedido::ATENDIDO->value,
-            EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
             EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-            'Rechazado por Gerencia',
-            'Rechazado por Compras',
         ];
 
         // Consulta base
@@ -53,7 +50,7 @@ class PanelController extends Controller
                 EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
                 EstadoSolicitudPedido::EN_PROCESO->value,
                 EstadoSolicitudPedido::ATENDIDO->value,
-                'Rechazado por Compras',
+                EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
             ]);
 
         } elseif ($usuario->esGerente()) {
@@ -78,9 +75,84 @@ class PanelController extends Controller
             $pedidosQuery->whereRaw('1 = 0');
         }
 
-        /*
-         * TODOS LOS PEDIDOS VISIBLES
-         */
+        $pedidosPendientesAccionQuery = Pedido::query()
+            ->with([
+                'tipoPedido',
+                'gerencia',
+                'estado',
+            ]);
+
+        if ($usuario->esSupervisor()) {
+            $pedidosPendientesAccionQuery
+                ->where('created_by', $usuario->getKey())
+                ->whereIn('estado_solicitud', [
+                    EstadoSolicitudPedido::BORRADOR->value,
+                    EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
+                    EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
+                ]);
+        } elseif ($usuario->esGerente()) {
+            $pedidosPendientesAccionQuery
+                ->where('gerencia_id', $usuario->gerencia_id)
+                ->where(
+                    'estado_solicitud',
+                    EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+                );
+        } elseif ($usuario->esCompras()) {
+            $pedidosPendientesAccionQuery->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+            );
+        } else {
+            $pedidosPendientesAccionQuery->whereRaw('1 = 0');
+        }
+
+        $pedidosPendientesAccion = $pedidosPendientesAccionQuery
+            ->latest('created_at')
+            ->get();
+
+        $autorizaciones = collect();
+
+        if ($usuario->esGerente() || $usuario->esCompras()) {
+            $tipoAutorizacion = $usuario->esGerente()
+                ? 'Gerencia'
+                : 'Compras';
+            $estadoPendiente = $usuario->esGerente()
+                ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
+                : EstadoSolicitudPedido::ENVIADO_COMPRAS;
+
+            $consultaAutorizacionesPendientes = Autorizacion::query()
+                ->where('tipo_autorizacion', $tipoAutorizacion)
+                ->where('resultado', 'Pendiente')
+                ->where('proceso_autorizado', false)
+                ->whereHas('pedido', function ($query) use ($estadoPendiente) {
+                    $query->where(
+                        'estado_solicitud',
+                        $estadoPendiente->value
+                    );
+                });
+
+            $autorizaciones = (clone $consultaAutorizacionesPendientes)
+                ->with([
+                    'pedido.tipoPedido',
+                    'pedido.gerencia',
+                ])
+                ->where('usuarios_id', $usuario->getKey())
+                ->latest('created_at')
+                ->get();
+
+            $idsConAutorizacionPendiente = $consultaAutorizacionesPendientes
+                ->pluck('pedidos_id')
+                ->map(fn ($id) => (int) $id)
+                ->flip();
+
+            $pedidosPendientesAccion = $pedidosPendientesAccion
+                ->reject(
+                    fn (Pedido $pedido) =>
+                        isset($idsConAutorizacionPendiente[$pedido->getKey()])
+                )
+                ->values();
+        }
+
         $pedidos = (clone $pedidosQuery)
             ->latest('created_at')
             ->get();
@@ -139,7 +211,10 @@ class PanelController extends Controller
             ->count();
 
         $pedidosAutorizados = (clone $pedidosQuery)
-            ->where('estado_solicitud', 'Autorizado')
+            ->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value
+            )
             ->count();
 
         $pedidosEnProceso = (clone $pedidosQuery)
@@ -149,47 +224,13 @@ class PanelController extends Controller
             )
             ->count();
 
-        /*
-         * AUTORIZACIONES PENDIENTES
-         *
-         * Se muestran únicamente las asignadas al usuario
-         * que inició sesión, tanto para Gerencia como Compras.
-         */
-        $autorizaciones = collect();
-
-        if ($usuario->esGerente() || $usuario->esCompras()) {
-
-            $tipoAutorizacion = $usuario->esGerente()
-                ? 'Gerencia'
-                : 'Compras';
-
-            $autorizaciones = Autorizacion::query()
-                ->with([
-                    'pedido.tipoPedido',
-                    'pedido.gerencia',
-                ])
-                ->where('usuarios_id', $usuario->getKey())
-                ->where('tipo_autorizacion', $tipoAutorizacion)
-                ->where('resultado', 'Pendiente')
-                ->where('proceso_autorizado', false)
-                ->latest('created_at')
-                ->get();
-        }
-
-        /*
-         * ACTIVIDAD RECIENTE
-         */
-        $actividadReciente = (clone $pedidosQuery)
-            ->latest('created_at')
-            ->limit(5)
-            ->get();
-
         return view('auth.panel', compact(
             'usuario',
 
             'pedidos',
             'pedidosActuales',
             'pedidosHistorial',
+            'pedidosPendientesAccion',
 
             'pedidosGenerales',
             'pedidosInternos',
@@ -203,9 +244,7 @@ class PanelController extends Controller
             'pedidosPendientes',
             'pedidosAutorizados',
             'pedidosEnProceso',
-
             'autorizaciones',
-            'actividadReciente',
 
             'puedeCrearPedidos',
             'puedeAutorizarPedidos',

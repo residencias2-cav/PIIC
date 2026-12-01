@@ -125,6 +125,12 @@
 
         </header>
 
+        @if (session('success'))
+            <div class="mensaje-exito" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+
         {{-- INICIO --}}
         <section id="inicio" class="inicio">
 
@@ -187,86 +193,51 @@
 
             </div>
 
-            {{-- ACTIVIDAD RECIENTE --}}
+            {{-- ACTIVIDAD PENDIENTE --}}
             <section class="tarjeta actividad">
 
-                <h2>Actividad reciente</h2>
+                <h2>Actividad pendiente</h2>
 
-                @forelse($actividadReciente as $pedido)
-
-                    <div class="actividad-item">
-
-                        <strong>
-                            {{ $pedido->tipoPedido?->nombre ?? 'Pedido' }}
-                        </strong>
-
-                        <span>{{ $pedido->folio }}</span>
-
-                        <span class="estado">
-                            {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
-                        </span>
-
-                    </div>
-
-                @empty
-
+                @if($pedidosPendientesAccion->isEmpty() && $autorizaciones->isEmpty())
                     <div class="estado-vacio">
-                        No hay pedidos registrados.
+                        No tienes actividad pendiente.
                     </div>
+                @else
+                    @foreach($pedidosPendientesAccion as $pedido)
+                        <div class="actividad-item">
+                            <strong>{{ $pedido->tipoPedido?->nombre ?? 'Pedido' }}</strong>
+                            <span>{{ $pedido->folio }}</span>
+                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                            </span>
+                            @include('Compras.Pedido.partials.acciones', [
+                                'pedido' => $pedido,
+                                'mostrarVer' => $usuario->esGerente(),
+                            ])
+                        </div>
+                    @endforeach
 
-                @endforelse
+                    @foreach($autorizaciones as $autorizacion)
+                        <div class="actividad-item">
+                            <strong>{{ $autorizacion->pedido?->tipoPedido?->nombre ?? 'Pedido' }}</strong>
+                            <span>{{ $autorizacion->pedido?->folio ?? 'Sin folio' }}</span>
+                            <span class="estado estado-pendiente">
+                                Autorización pendiente
+                            </span>
+                            <a
+                                href="{{ route('autorizacion.edit', $autorizacion) }}"
+                                class="icono-accion"
+                                title="Revisar pedido"
+                                aria-label="Revisar pedido"
+                            >
+                                @include('Compras.Pedido.partials.icono', ['icono' => 'ver'])
+                            </a>
+                        </div>
+                    @endforeach
+                @endif
 
             </section>
-
-            {{-- AUTORIZACIONES PENDIENTES --}}
-            @if($puedeAutorizarPedidos || $puedeProcesarPedidos)
-
-                <section class="tarjeta actividad">
-
-                    <h2>
-                        {{ $puedeAutorizarPedidos ? 'Autorizaciones pendientes de Gerencia' : 'Pedidos pendientes de Compras' }}
-                    </h2>
-
-                    @forelse($autorizaciones as $autorizacion)
-
-                        <div class="notificacion">
-
-                            <div>
-
-                                <strong>
-                                    Pedido:
-                                    {{ $autorizacion->pedido?->folio ?? 'Sin folio' }}
-                                </strong>
-
-                                <p>
-                                    {{ $autorizacion->pedido?->tipoPedido?->nombre ?? 'Pedido' }}
-                                    -
-                                    {{ $autorizacion->pedido?->gerencia?->nombre ?? 'Sin gerencia' }}
-                                </p>
-
-                            </div>
-
-                            <div>
-                                <span class="estado">Pendiente</span>
-
-                                <a href="{{ route('autorizacion.edit', $autorizacion->id) }}">
-                                    Revisar
-                                </a>
-                            </div>
-
-                        </div>
-
-                    @empty
-
-                        <div class="estado-vacio">
-                            No tienes autorizaciones pendientes.
-                        </div>
-
-                    @endforelse
-
-                </section>
-
-            @endif
 
         </section>
 
@@ -296,6 +267,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -308,16 +280,20 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
-                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos generales actuales.
                                         </td>
                                     </tr>
@@ -350,6 +326,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -362,16 +339,20 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
-                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos generales en el historial.
                                         </td>
                                     </tr>
@@ -408,6 +389,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -420,16 +402,20 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
-                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos de almacén actuales.
                                         </td>
                                     </tr>
@@ -462,6 +448,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -474,16 +461,20 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
-                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos de almacén en el historial.
                                         </td>
                                     </tr>
@@ -520,6 +511,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -532,16 +524,20 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
-                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos internos actuales.
                                         </td>
                                     </tr>
@@ -574,6 +570,7 @@
                                     <th>Fecha</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
@@ -586,16 +583,20 @@
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
-                                            <span class="estado">
-                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                            <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                                {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
                                         </td>
                                     </tr>
 
                                 @empty
 
                                     <tr>
-                                        <td colspan="4" class="sin-registros">
+                                        <td colspan="5" class="sin-registros">
                                             No hay pedidos internos en el historial.
                                         </td>
                                     </tr>
@@ -670,9 +671,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const botones = document.querySelectorAll('[data-panel]');
     const inicio = document.getElementById('inicio');
     const paneles = document.querySelectorAll('.panel');
+    const contenido = document.querySelector('.contenido');
 
     function mostrarPanel(panelId) {
 
+        contenido.scrollTop = 0;
         inicio.style.display = panelId === 'inicio' ? 'block' : 'none';
 
         paneles.forEach(function (panel) {

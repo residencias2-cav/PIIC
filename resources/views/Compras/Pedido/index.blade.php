@@ -120,7 +120,10 @@
                             </td>
 
                             <td>
-                                {{ $pedido->estado?->nombre_estado ?? 'Sin estado' }}
+                                @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                    {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
+                                </span>
                             </td>
 
                             <td>
@@ -129,34 +132,7 @@
 
                             <td>
 
-                                <div class="acciones">
-
-                                    <a
-                                        href="{{ route('pedido.edit', $pedido) }}"
-                                        class="btn btn-editar"
-                                    >
-                                        Editar
-                                    </a>
-
-                                    <form
-                                        action="{{ route('pedido.destroy', $pedido) }}"
-                                        method="POST"
-                                        onsubmit="return confirm('¿Deseas eliminar este pedido?');"
-                                    >
-
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-eliminar"
-                                        >
-                                            Eliminar
-                                        </button>
-
-                                    </form>
-
-                                </div>
+                                @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
 
                             </td>
 

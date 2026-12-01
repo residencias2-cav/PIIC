@@ -35,7 +35,11 @@ class PedidoPolicy
         }
 
         if ($usuario->esGerente()) {
-            return (int) $pedido->gerencia_id === (int) $usuario->gerencia_id;
+            return (int) $pedido->gerencia_id === (int) $usuario->gerencia_id
+                && $this->estadoEs(
+                    $pedido,
+                    EstadoSolicitudPedido::PENDIENTE_GERENCIA
+                );
         }
 
         if ($usuario->esCompras()) {
@@ -57,12 +61,6 @@ class PedidoPolicy
                     $pedido,
                     EstadoSolicitudPedido::EN_PROCESO
                 );
-            return in_array($pedido->estado_solicitud, [
-                EstadoSolicitudPedido::ENVIADO_COMPRAS,
-                EstadoSolicitudPedido::EN_PROCESO,
-                EstadoSolicitudPedido::ATENDIDO,
-                EstadoSolicitudPedido::RECHAZADO_COMPRAS,
-            ], true);
         }
 
         return false;
@@ -195,7 +193,7 @@ class PedidoPolicy
             && (int) $pedido->created_by === (int) $usuario->id
             && $this->estadoEs(
                 $pedido,
-                EstadoSolicitudPedido::AUTORIZADO
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA
             );
     }
 
@@ -275,7 +273,7 @@ class PedidoPolicy
         Pedido $pedido,
         EstadoSolicitudPedido $estado
     ): bool {
-        return $pedido->getRawOriginal('estado_solicitud')
+        return ($pedido->getAttributes()['estado_solicitud'] ?? null)
             === $estado->value;
     }
 

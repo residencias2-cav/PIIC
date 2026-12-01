@@ -40,7 +40,16 @@ class PedidoController extends Controller
     {
         Gate::authorize('viewAny', Pedido::class);
 
-        $pedidos = $this->consultaPedidosPermitidos()
+        $consulta = $this->consultaPedidosPermitidos();
+
+        if (Auth::user()->esGerente()) {
+            $consulta->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+            );
+        }
+
+        $pedidos = $consulta
             ->with([
                 'tipoPedido',
                 'gerencia',
@@ -193,6 +202,28 @@ class PedidoController extends Controller
                 'unidades',
                 'tiposServicio'
             )
+        );
+    }
+
+    public function vistaShow(Pedido $pedido)
+    {
+        Gate::authorize('view', $pedido);
+
+        $pedido->load([
+            'tipoPedido',
+            'gerencia',
+            'empresa',
+            'proyecto',
+            'ubicacion',
+            'tipoCompra',
+            'estado',
+            'pedidosInternos.tipoServicio',
+            'detallesPedido.unidad',
+        ]);
+
+        return view(
+            'Compras.Pedido.show',
+            compact('pedido')
         );
     }
 
@@ -356,26 +387,94 @@ class PedidoController extends Controller
         Gate::authorize('update', $pedido);
 
         $datos = $request->validated();
+        $detalles = $datos['detalles'] ?? null;
+        $enviarARevision = $request->boolean('enviar_a_gerencia');
 
         unset(
             $datos['created_by'],
             $datos['gerencia_id'],
-            $datos['estado_solicitud']
+            $datos['estado_solicitud'],
+            $datos['detalles'],
+            $datos['enviar_a_gerencia']
         );
 
-        $pedido->update($datos);
+        if ($enviarARevision) {
+            Gate::authorize('enviarARevision', $pedido);
+        }
+
+        DB::transaction(function () use (
+            $pedido,
+            $datos,
+            $detalles,
+            $enviarARevision
+        ) {
+            $pedidoBloqueado = Pedido::whereKey($pedido->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::authorize('update', $pedidoBloqueado);
+            if ($enviarARevision) {
+                Gate::authorize('enviarAGerencia', $pedidoBloqueado);
+            }
+
+            $pedidoBloqueado->update($datos);
+
+            if ($detalles !== null) {
+                $existentes = $pedidoBloqueado->detallesPedido()
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($detalles as $detalle) {
+                    $detalleId = $detalle['id'] ?? null;
+                    unset($detalle['id']);
+
+                    if ($detalleId !== null) {
+                        $detalleExistente = $existentes->pull($detalleId);
+
+                        if ($detalleExistente === null) {
+                            throw ValidationException::withMessages([
+                                'detalles' => 'Una de las partidas ya no está disponible para actualizar.',
+                            ]);
+                        }
+
+                        $detalleExistente->update($detalle);
+                        continue;
+                    }
+
+                    $pedidoBloqueado->detallesPedido()->create($detalle);
+                }
+
+                $existentes->each->delete();
+            }
+
+            if ($enviarARevision) {
+                $this->crearAutorizacionGerencia($pedidoBloqueado);
+            }
+        });
 
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => true,
-                'message' => 'Pedido actualizado correctamente.',
+                'message' => $enviarARevision
+                    ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
+                    : 'Pedido actualizado correctamente.',
                 'data' => $pedido->fresh(),
             ], 200);
         }
 
+        $ruta = $enviarARevision ? 'panel' : 'pedido.edit';
+        $parametrosRuta = $enviarARevision
+            ? []
+            : ['pedido' => $pedido];
+
         return redirect()
-            ->route('pedido.index')
-            ->with('success', 'Pedido actualizado correctamente.');
+            ->route($ruta, $parametrosRuta)
+            ->with(
+                'success',
+                $enviarARevision
+                    ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
+                    : 'Pedido actualizado correctamente.'
+            );
     }
 
     /**
@@ -439,9 +538,192 @@ class PedidoController extends Controller
     /**
      * Enviar un pedido a autorización de Gerencia.
      */
-    public function enviarAGerencia(Pedido $pedido): RedirectResponse
+    public function enviarAGerencia(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        DB::transaction(function () use ($pedido) {
+            $pedidoBloqueado = Pedido::whereKey($pedido->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::authorize('enviarAGerencia', $pedidoBloqueado);
+            $this->crearAutorizacionGerencia($pedidoBloqueado);
+        });
+
+        return $this->respuestaTransicion(
+            $request,
+            $pedido,
+            'El pedido quedó pendiente de revisión gerencial.'
+        );
+    }
+
+    /**
+     * Alias para conservar compatibilidad con rutas anteriores.
+     */
+    public function enviarARevision(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        return $this->enviarAGerencia($request, $pedido);
+    }
+
+    /**
+     * El Supervisor confirma un pedido autorizado
+     * para enviarlo al responsable de Compras.
+     */
+    public function confirmarPedido(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        DB::transaction(function () use ($pedido) {
+            $pedidoBloqueado = Pedido::whereKey($pedido->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::authorize('confirmarSupervisor', $pedidoBloqueado);
+            $this->crearAutorizacionCompras($pedidoBloqueado);
+        });
+
+        return $this->respuestaTransicion(
+            $request,
+            $pedido,
+            'El pedido fue confirmado y enviado a Compras.'
+        );
+    }
+
+    /**
+     * Alias para conservar compatibilidad con rutas anteriores.
+     */
+    public function enviarACompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        return $this->confirmarPedido($request, $pedido);
+    }
+
+    /**
+     * Autorizar el pedido desde Gerencia.
+     */
+    public function autorizar(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        return $this->ejecutarTransicion(
+            $request,
+            $pedido,
+            'autorizar',
+            EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
+            'Gerencia',
+            'Autorizado',
+            'El pedido fue autorizado por Gerencia.'
+        );
+    }
+
+    /**
+     * Rechazar por Gerencia y permitir que el Supervisor lo corrija.
+     */
+    public function rechazar(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        return $this->ejecutarTransicion(
+            $request,
+            $pedido,
+            'rechazar',
+            EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+            'Gerencia',
+            'Rechazado',
+            'El pedido fue rechazado por Gerencia y quedó disponible para corrección.'
+        );
+    }
+
+    /**
+     * Autorizar el pedido desde Compras.
+     */
+    public function autorizarCompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        return $this->ejecutarTransicion(
+            $request,
+            $pedido,
+            'autorizarCompras',
+            EstadoSolicitudPedido::EN_PROCESO,
+            'Compras',
+            'Autorizado',
+            'El pedido fue autorizado por Compras y quedó en proceso.'
+        );
+    }
+
+    /**
+     * Rechazar definitivamente por Compras.
+     */
+    public function rechazarCompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        return $this->ejecutarTransicion(
+            $request,
+            $pedido,
+            'rechazarCompras',
+            EstadoSolicitudPedido::RECHAZADO_COMPRAS,
+            'Compras',
+            'Rechazado',
+            'El pedido fue rechazado definitivamente por Compras.'
+        );
+    }
+
+    private function ejecutarTransicion(
+        Request $request,
+        Pedido $pedido,
+        string $habilidad,
+        EstadoSolicitudPedido $nuevoEstado,
+        string $tipoAutorizacion,
+        string $resultado,
+        string $mensaje
+    ): JsonResponse|RedirectResponse {
+        DB::transaction(function () use (
+            $pedido,
+            $habilidad,
+            $nuevoEstado,
+            $tipoAutorizacion,
+            $resultado
+        ) {
+            $pedidoBloqueado = Pedido::whereKey($pedido->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::authorize($habilidad, $pedidoBloqueado);
+            $pedidoBloqueado->update([
+                'estado_solicitud' => $nuevoEstado,
+            ]);
+            $this->resolverAutorizacionesPendientes(
+                $pedidoBloqueado,
+                $tipoAutorizacion,
+                $resultado
+            );
+        });
+
+        return $this->respuestaTransicion($request, $pedido, $mensaje);
+    }
+
+    private function crearAutorizacionGerencia(Pedido $pedido): void
     {
-        Gate::authorize('enviarAGerencia', $pedido);
+        if (
+            !in_array(
+                $pedido->getRawOriginal('estado_solicitud'),
+                [
+                    EstadoSolicitudPedido::BORRADOR->value,
+                    EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
+                ],
+                true
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'pedido' => 'El pedido no se encuentra disponible para enviarse a Gerencia.',
+            ]);
+        }
 
         $gerente = Usuario::where('gerencia_id', $pedido->gerencia_id)
             ->whereHas('tipoUsuario', function ($query) {
@@ -455,60 +737,26 @@ class PedidoController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($pedido, $gerente) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (
-                $pedidoBloqueado->estado_solicitud
-                !== EstadoSolicitudPedido::BORRADOR
-                && $pedidoBloqueado->estado_solicitud
-                !== EstadoSolicitudPedido::RECHAZADO_GERENCIA
-            ) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'El pedido no se encuentra disponible para enviarse a Gerencia.',
-                ]);
-            }
-
-            $pendiente = Autorizacion::where('pedidos_id', $pedido->id)
-                ->where('tipo_autorizacion', 'Gerencia')
-                ->where('resultado', 'Pendiente')
-                ->exists();
-
-            if ($pendiente) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'Este pedido ya tiene una autorización pendiente de Gerencia.',
-                ]);
-            }
-
-            Autorizacion::create([
-                'usuarios_id' => $gerente->id,
-                'pedidos_id' => $pedido->id,
-                'proceso_autorizado' => false,
-                'tipo_autorizacion' => 'Gerencia',
-                'resultado' => 'Pendiente',
-                'fecha_autorizacion' => '',
-                'observaciones' => '',
-            ]);
-
-            $pedidoBloqueado->update([
-                'estado_solicitud' => EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-            ]);
-        });
-
-        return redirect()
-            ->route('panel')
-            ->with('success', 'El pedido fue enviado al gerente responsable.');
+        $this->registrarAutorizacionPendiente(
+            $pedido,
+            $gerente,
+            'Gerencia'
+        );
+        $pedido->update([
+            'estado_solicitud' => EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+        ]);
     }
 
-    /**
-     * El Supervisor confirma un pedido autorizado
-     * para enviarlo al responsable de Compras.
-     */
-    public function confirmarPedido(Pedido $pedido): RedirectResponse
+    private function crearAutorizacionCompras(Pedido $pedido): void
     {
-        Gate::authorize('confirmarSupervisor', $pedido);
+        if (
+            $pedido->getRawOriginal('estado_solicitud')
+            !== EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value
+        ) {
+            throw ValidationException::withMessages([
+                'pedido' => 'El pedido no está autorizado por Gerencia o ya fue enviado a Compras.',
+            ]);
+        }
 
         $compras = Usuario::whereHas('tipoUsuario', function ($query) {
             $query->where('nombre', 'Compras');
@@ -520,68 +768,92 @@ class PedidoController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($pedido, $compras) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        $this->registrarAutorizacionPendiente(
+            $pedido,
+            $compras,
+            'Compras'
+        );
+        $pedido->update([
+            'estado_solicitud' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
+        ]);
+    }
 
-            if (
-                $pedidoBloqueado->estado_solicitud
-                !== EstadoSolicitudPedido::AUTORIZADO
-            ) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'El pedido no está autorizado por Gerencia o ya fue enviado a Compras.',
-                ]);
-            }
+    private function registrarAutorizacionPendiente(
+        Pedido $pedido,
+        Usuario $responsable,
+        string $tipoAutorizacion
+    ): void {
+        $pendiente = Autorizacion::where('pedidos_id', $pedido->id)
+            ->where('tipo_autorizacion', $tipoAutorizacion)
+            ->where('resultado', 'Pendiente')
+            ->lockForUpdate()
+            ->exists();
 
-            $pendiente = Autorizacion::where('pedidos_id', $pedido->id)
-                ->where('tipo_autorizacion', 'Compras')
-                ->where('resultado', 'Pendiente')
-                ->exists();
-
-            if ($pendiente) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'Este pedido ya fue enviado a Compras.',
-                ]);
-            }
-
-            Autorizacion::create([
-                'usuarios_id' => $compras->id,
-                'pedidos_id' => $pedido->id,
-                'proceso_autorizado' => false,
-                'tipo_autorizacion' => 'Compras',
-                'resultado' => 'Pendiente',
-                'fecha_autorizacion' => '',
-                'observaciones' => '',
+        if ($pendiente) {
+            throw ValidationException::withMessages([
+                'pedido' => "Este pedido ya tiene una autorización pendiente de {$tipoAutorizacion}.",
             ]);
+        }
 
-            $pedidoBloqueado->update([
-                'estado_solicitud' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
+        Autorizacion::create([
+            'usuarios_id' => $responsable->id,
+            'pedidos_id' => $pedido->id,
+            'proceso_autorizado' => false,
+            'tipo_autorizacion' => $tipoAutorizacion,
+            'resultado' => 'Pendiente',
+            'fecha_autorizacion' => '',
+            'observaciones' => '',
+        ]);
+    }
+
+    private function resolverAutorizacionesPendientes(
+        Pedido $pedido,
+        string $tipoAutorizacion,
+        string $resultado
+    ): void {
+        $autorizaciones = Autorizacion::where('pedidos_id', $pedido->id)
+            ->where('tipo_autorizacion', $tipoAutorizacion)
+            ->where('resultado', 'Pendiente')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($autorizaciones as $autorizacion) {
+            $autorizacion->update([
+                'proceso_autorizado' => true,
+                'resultado' => $resultado,
+                'fecha_autorizacion' => now()->format('d/m/Y H:i'),
             ]);
-        });
+        }
+    }
+
+    private function respuestaTransicion(
+        Request $request,
+        Pedido $pedido,
+        string $mensaje
+    ): JsonResponse|RedirectResponse {
+        $pedido->refresh();
+        $pedido->load([
+            'tipoPedido',
+            'gerencia',
+            'empresa',
+            'proyecto',
+            'ubicacion',
+            'tipoCompra',
+            'estado',
+            'pedidosInternos',
+            'detallesPedido',
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => true,
+                'message' => $mensaje,
+                'data' => $pedido,
+            ], 200);
+        }
 
         return redirect()
             ->route('panel')
-            ->with('success', 'El pedido fue confirmado y enviado a Compras.');
-    }
-
-    /**
-     * Alias para conservar compatibilidad con rutas anteriores.
-     */
-    public function enviarARevision(
-        Request $request,
-        Pedido $pedido
-    ): RedirectResponse {
-        return $this->enviarAGerencia($pedido);
-    }
-
-    /**
-     * Alias para conservar compatibilidad con rutas anteriores.
-     */
-    public function enviarACompras(
-        Request $request,
-        Pedido $pedido
-    ): RedirectResponse {
-        return $this->confirmarPedido($pedido);
+            ->with('success', $mensaje);
     }
 }
