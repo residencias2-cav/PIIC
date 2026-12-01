@@ -116,7 +116,6 @@
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-
                     <button type="submit" class="logout-btn">
                         Cerrar sesión
                     </button>
@@ -129,42 +128,37 @@
         {{-- INICIO --}}
         <section id="inicio" class="inicio">
 
-            {{-- ACCESOS RÁPIDOS DEL SUPERVISOR --}}
-            @can('create', App\Models\Compras\Pedido::class)
+            {{-- ACCESOS RÁPIDOS: SOLO SUPERVISOR --}}
+            @if($puedeCrearPedidos)
 
                 <section class="tarjeta actividad">
-                    <h2>
-                        Accesos rápidos
-                    </h2>
+
+                    <h2>Accesos rápidos</h2>
+
                     <p>
-                        Desde aquí puedes registrar nuevos documentos y solicitudes.
+                        Desde aquí puedes registrar nuevas solicitudes.
                     </p>
+
                     <div class="acciones-rapidas">
-                        <a
-                            href="{{ route('pedido.create') }}"
-                            class="acceso-rapido"
-                        >
-                            <span class="acceso-rapido-icono">
-                                +
-                            </span>
+
+                        <a href="{{ route('pedido.create') }}" class="acceso-rapido">
+
+                            <span class="acceso-rapido-icono">+</span>
 
                             <span class="acceso-rapido-texto">
-                                <strong>
-                                    Crear pedido
-                                </strong>
-
-                                <small>
-                                    General, interno o almacén
-                                </small>
+                                <strong>Crear pedido</strong>
+                                <small>General, interno o almacén</small>
                             </span>
-                        </a>
-                        {{-- EPP y Oficios se ajustarán cuando
-                            sus Policies estén configuradas. --}}
-                    </div>
-                </section>
-            @endcan
 
-            {{-- RESUMEN DE PEDIDOS --}}
+                        </a>
+
+                    </div>
+
+                </section>
+
+            @endif
+
+            {{-- RESUMEN --}}
             <div class="resumen">
 
                 <article class="tarjeta roja">
@@ -209,7 +203,7 @@
                         <span>{{ $pedido->folio }}</span>
 
                         <span class="estado">
-                            {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                            {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                         </span>
 
                     </div>
@@ -224,18 +218,21 @@
 
             </section>
 
-            {{-- NOTIFICACIONES DE AUTORIZACIÓN --}}
-            @if($usuario->esGerente())
+            {{-- AUTORIZACIONES PENDIENTES --}}
+            @if($puedeAutorizarPedidos || $puedeProcesarPedidos)
 
                 <section class="tarjeta actividad">
 
-                    <h2>Autorizaciones pendientes</h2>
+                    <h2>
+                        {{ $puedeAutorizarPedidos ? 'Autorizaciones pendientes de Gerencia' : 'Pedidos pendientes de Compras' }}
+                    </h2>
 
                     @forelse($autorizaciones as $autorizacion)
 
                         <div class="notificacion">
 
                             <div>
+
                                 <strong>
                                     Pedido:
                                     {{ $autorizacion->pedido?->folio ?? 'Sin folio' }}
@@ -246,18 +243,23 @@
                                     -
                                     {{ $autorizacion->pedido?->gerencia?->nombre ?? 'Sin gerencia' }}
                                 </p>
+
                             </div>
 
-                            <span class="estado">
-                                Pendiente
-                            </span>
+                            <div>
+                                <span class="estado">Pendiente</span>
+
+                                <a href="{{ route('autorizacion.edit', $autorizacion->id) }}">
+                                    Revisar
+                                </a>
+                            </div>
 
                         </div>
 
                     @empty
 
                         <div class="estado-vacio">
-                            No hay autorizaciones pendientes.
+                            No tienes autorizaciones pendientes.
                         </div>
 
                     @endforelse
@@ -271,7 +273,7 @@
         {{-- PANELES DE PEDIDOS --}}
         <section class="paneles">
 
-            {{-- PEDIDO GENERAL ACTUALES --}}
+            {{-- PEDIDO GENERAL ACTUAL --}}
             <article class="panel" id="general">
 
                 <header class="panel-header">
@@ -282,11 +284,7 @@
                 <div class="panel-body">
 
                     <div class="filtros">
-                        <input
-                            type="search"
-                            placeholder="Buscar pedido..."
-                            data-busqueda="tabla-general"
-                        >
+                        <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-general">
                     </div>
 
                     <div class="tabla-responsive">
@@ -303,20 +301,15 @@
 
                             <tbody>
 
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 1) as $pedido)
+
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
-
-                                        <td>
-                                            {{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}
-                                        </td>
-
-                                        <td>
-                                            {{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}
-                                        </td>
-
+                                        <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             <span class="estado">
-                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
                                         </td>
                                     </tr>
@@ -330,13 +323,12 @@
                                     </tr>
 
                                 @endforelse
-                            </tbody>
 
+                            </tbody>
                         </table>
                     </div>
 
                 </div>
-
             </article>
 
             {{-- HISTORIAL GENERAL --}}
@@ -363,13 +355,15 @@
 
                             <tbody>
 
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 1) as $pedido)
+
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             <span class="estado">
-                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
                                         </td>
                                     </tr>
@@ -383,16 +377,15 @@
                                     </tr>
 
                                 @endforelse
-                            </tbody>
 
+                            </tbody>
                         </table>
                     </div>
 
                 </div>
-
             </article>
 
-            {{-- PEDIDO ALM ACTUALES --}}
+            {{-- PEDIDO ALM ACTUAL --}}
             <article class="panel" id="alm">
 
                 <header class="panel-header">
@@ -403,11 +396,7 @@
                 <div class="panel-body">
 
                     <div class="filtros">
-                        <input
-                            type="search"
-                            placeholder="Buscar pedido..."
-                            data-busqueda="tabla-alm"
-                        >
+                        <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-alm">
                     </div>
 
                     <div class="tabla-responsive">
@@ -424,13 +413,15 @@
 
                             <tbody>
 
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 3) as $pedido)
+
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             <span class="estado">
-                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
                                         </td>
                                     </tr>
@@ -444,13 +435,12 @@
                                     </tr>
 
                                 @endforelse
-                            </tbody>
 
+                            </tbody>
                         </table>
                     </div>
 
                 </div>
-
             </article>
 
             {{-- HISTORIAL ALM --}}
@@ -477,13 +467,15 @@
 
                             <tbody>
 
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 3) as $pedido)
+
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             <span class="estado">
-                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
                                         </td>
                                     </tr>
@@ -497,16 +489,15 @@
                                     </tr>
 
                                 @endforelse
-                            </tbody>
 
+                            </tbody>
                         </table>
                     </div>
 
                 </div>
-
             </article>
 
-            {{-- PEDIDO INT ACTUALES --}}
+            {{-- PEDIDO INT ACTUAL --}}
             <article class="panel" id="int">
 
                 <header class="panel-header">
@@ -517,11 +508,7 @@
                 <div class="panel-body">
 
                     <div class="filtros">
-                        <input
-                            type="search"
-                            placeholder="Buscar pedido..."
-                            data-busqueda="tabla-int"
-                        >
+                        <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-int">
                     </div>
 
                     <div class="tabla-responsive">
@@ -538,13 +525,15 @@
 
                             <tbody>
 
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 2) as $pedido)
+
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             <span class="estado">
-                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
                                         </td>
                                     </tr>
@@ -558,13 +547,12 @@
                                     </tr>
 
                                 @endforelse
-                            </tbody>
 
+                            </tbody>
                         </table>
                     </div>
 
                 </div>
-
             </article>
 
             {{-- HISTORIAL INT --}}
@@ -591,13 +579,15 @@
 
                             <tbody>
 
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 2) as $pedido)
+
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             <span class="estado">
-                                                {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                                {{ $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
                                         </td>
                                     </tr>
@@ -611,13 +601,12 @@
                                     </tr>
 
                                 @endforelse
-                            </tbody>
 
+                            </tbody>
                         </table>
                     </div>
 
                 </div>
-
             </article>
 
             {{-- OFICIOS RECIBIDOS --}}
@@ -704,7 +693,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-    // Búsqueda de registros en las tablas
+    // Búsqueda dentro de las tablas
     document.querySelectorAll('[data-busqueda]').forEach(function (input) {
 
         input.addEventListener('input', function () {
@@ -730,7 +719,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-    // Mostrar Inicio al entrar al panel
+    // Al entrar al panel se muestra Inicio
     mostrarPanel('inicio');
 
 });

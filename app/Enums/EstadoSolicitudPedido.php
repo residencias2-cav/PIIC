@@ -20,8 +20,4 @@ enum EstadoSolicitudPedido: string
 
     case ATENDIDO = 'Atendido';
 
-    // para distinguir quién rechazó.
-    case RECHAZADO_GERENCIA = 'Rechazado por Gerencia';
-
-    case RECHAZADO_COMPRAS = 'Rechazado por Compras';
 }
