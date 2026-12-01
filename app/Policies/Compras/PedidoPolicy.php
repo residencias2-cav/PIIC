@@ -8,6 +8,9 @@ use App\Models\Usuarios\Usuario;
 
 class PedidoPolicy
 {
+    /**
+     * Determinar quién puede consultar el listado.
+     */
     public function viewAny(Usuario $usuario): bool
     {
         return $usuario->esAdmin()
@@ -15,9 +18,12 @@ class PedidoPolicy
             || $usuario->esSupervisor()
             || $usuario->esGerente()
             || $usuario->esCompras()
-            || $usuario->esAlmacen();
+            || $this->esAlmacen($usuario);
     }
 
+    /**
+     * Consultar un pedido específico.
+     */
     public function view(Usuario $usuario, Pedido $pedido): bool
     {
         if ($usuario->esAdmin() || $usuario->esSubDirector()) {
@@ -30,104 +36,263 @@ class PedidoPolicy
 
         if ($usuario->esGerente()) {
             return (int) $pedido->gerencia_id === (int) $usuario->gerencia_id
-                && $pedido->estado_solicitud
-                    === EstadoSolicitudPedido::PENDIENTE_GERENCIA;
+                && $this->estadoEs(
+                    $pedido,
+                    EstadoSolicitudPedido::PENDIENTE_GERENCIA
+                );
         }
 
         if ($usuario->esCompras()) {
-            return in_array($pedido->estado_solicitud, [
-                EstadoSolicitudPedido::ENVIADO_COMPRAS,
-                EstadoSolicitudPedido::EN_PROCESO,
-                EstadoSolicitudPedido::ATENDIDO,
-                EstadoSolicitudPedido::RECHAZADO_COMPRAS,
-            ], true);
+            return in_array(
+                $pedido->getRawOriginal('estado_solicitud'),
+                [
+                    EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                    EstadoSolicitudPedido::EN_PROCESO->value,
+                    EstadoSolicitudPedido::ATENDIDO->value,
+                    EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+                ],
+                true
+            );
+        }
+
+        if ($this->esAlmacen($usuario)) {
+            return $pedido->tipoPedido?->nombre === 'Pedido almacen'
+                && $this->estadoEs(
+                    $pedido,
+                    EstadoSolicitudPedido::EN_PROCESO
+                );
         }
 
         return false;
     }
 
+    /**
+     * Solamente los Supervisores pueden crear pedidos.
+     */
     public function create(Usuario $usuario): bool
     {
         return $usuario->esSupervisor();
     }
-
+    /**
+     * Editar pedidos propios en Borrador
+     * o rechazados por Gerencia.
+     */
     public function update(Usuario $usuario, Pedido $pedido): bool
     {
         return $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
-            && in_array($pedido->estado_solicitud, [
-                EstadoSolicitudPedido::BORRADOR,
-                EstadoSolicitudPedido::RECHAZADO_GERENCIA,
-            ], true);
+            && (
+                $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
+                || $this->estadoEs($pedido, EstadoSolicitudPedido::RECHAZADO_GERENCIA)
+            );
     }
 
+    /**
+     * Eliminar únicamente pedidos propios en Borrador.
+     */
     public function delete(Usuario $usuario, Pedido $pedido): bool
     {
         return $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
-            && $pedido->estado_solicitud === EstadoSolicitudPedido::BORRADOR;
+            && $this->estadoEs(
+                $pedido,
+                EstadoSolicitudPedido::BORRADOR
+            );
     }
 
+    /**
+     * La restauración queda reservada al ADMIN.
+     */
     public function restore(Usuario $usuario, Pedido $pedido): bool
     {
         return false;
     }
 
+    /**
+     * La eliminación definitiva queda reservada al ADMIN.
+     */
     public function forceDelete(Usuario $usuario, Pedido $pedido): bool
     {
         return false;
     }
 
-    public function enviarARevision(Usuario $usuario, Pedido $pedido): bool
-    {
+    /**
+     * Enviar un pedido a Gerencia.
+     *
+     * Permite reenviar pedidos rechazados por Gerencia
+     * después de que el Supervisor los corrija.
+     */
+    public function enviarAGerencia(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
         return $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
-            && in_array($pedido->estado_solicitud, [
-                EstadoSolicitudPedido::BORRADOR,
-                EstadoSolicitudPedido::RECHAZADO_GERENCIA,
-            ], true);
+            && (
+                $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
+                || $this->estadoEs($pedido, EstadoSolicitudPedido::RECHAZADO_GERENCIA)
+            );
     }
 
-    public function autorizar(Usuario $usuario, Pedido $pedido): bool
-    {
+    /**
+     * Compatibilidad con el nombre anterior de la acción.
+     */
+    public function enviarARevision(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $this->enviarAGerencia($usuario, $pedido);
+    }
+
+    /**
+     * Gerencia puede autorizar pedidos de su propia gerencia
+     * que estén pendientes de autorización.
+     */
+    public function autorizar(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
         return $usuario->esGerente()
             && (int) $usuario->gerencia_id === (int) $pedido->gerencia_id
-            && $pedido->estado_solicitud === EstadoSolicitudPedido::PENDIENTE_GERENCIA;
+            && $this->estadoEs(
+                $pedido,
+                EstadoSolicitudPedido::PENDIENTE_GERENCIA
+            );
     }
 
-    public function rechazar(Usuario $usuario, Pedido $pedido): bool
-    {
+    /**
+     * Gerencia puede rechazar bajo las mismas condiciones
+     * que se requieren para autorizar.
+     */
+    public function rechazar(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
         return $this->autorizar($usuario, $pedido);
     }
 
-    public function enviarACompras(Usuario $usuario, Pedido $pedido): bool
-    {
+    /**
+     * El Supervisor confirma el pedido autorizado
+     * para enviarlo a Compras.
+     */
+    public function confirmarSupervisor(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $this->enviarACompras($usuario, $pedido);
+    }
+
+    /**
+     * Enviar a Compras después de la autorización gerencial.
+     */
+    public function enviarACompras(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
         return $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
-            && $pedido->estado_solicitud === EstadoSolicitudPedido::AUTORIZADO_GERENCIA;
+            && $this->estadoEs(
+                $pedido,
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA
+            );
     }
 
-    public function autorizarCompras(Usuario $usuario, Pedido $pedido): bool
-    {
+    /**
+     * Compras puede procesar pedidos enviados a su etapa.
+     */
+    public function procesar(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
         return $usuario->esCompras()
-            && $pedido->estado_solicitud === EstadoSolicitudPedido::ENVIADO_COMPRAS;
+            && $this->estadoEs(
+                $pedido,
+                EstadoSolicitudPedido::ENVIADO_COMPRAS
+            );
     }
 
-    public function rechazarCompras(Usuario $usuario, Pedido $pedido): bool
-    {
-        return $this->autorizarCompras($usuario, $pedido);
+    /**
+     * Autorizar un pedido desde Compras.
+     */
+    public function autorizarCompras(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $this->procesar($usuario, $pedido);
     }
 
-    public function actualizarEstadoOperativo(Usuario $usuario, Pedido $pedido): bool
-    {
+    /**
+     * Rechazar un pedido desde Compras.
+     */
+    public function rechazarCompras(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $this->procesar($usuario, $pedido);
+    }
+
+    /**
+     * Compras puede actualizar el estado operativo
+     * cuando el pedido ya está en proceso.
+     */
+    public function actualizarEstadoOperativo(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
         return $usuario->esCompras()
-            && $pedido->estado_solicitud === EstadoSolicitudPedido::EN_PROCESO;
+            && $this->estadoEs(
+                $pedido,
+                EstadoSolicitudPedido::EN_PROCESO
+            );
     }
 
-    public function actualizarAlmacen(Usuario $usuario, Pedido $pedido): bool
-    {
-        return $usuario->esAlmacen()
+    /**
+     * Almacén puede actualizar pedidos de tipo almacén
+     * que ya se encuentran en proceso.
+     */
+    public function actualizarAlmacen(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $this->esAlmacen($usuario)
             && $pedido->tipoPedido?->nombre === 'Pedido almacen'
-            && $pedido->estado_solicitud === EstadoSolicitudPedido::EN_PROCESO;
+            && $this->estadoEs(
+                $pedido,
+                EstadoSolicitudPedido::EN_PROCESO
+            );
+    }
+
+    /**
+     * Comparar el estado directamente con su valor almacenado.
+     *
+     * Se utiliza getRawOriginal para evitar que los registros
+     * antiguos con estados que ya no existen en el enum
+     * provoquen un ValueError.
+     */
+    private function estadoEs(
+        Pedido $pedido,
+        EstadoSolicitudPedido $estado
+    ): bool {
+        return ($pedido->getAttributes()['estado_solicitud'] ?? null)
+            === $estado->value;
+    }
+
+    /**
+     * Comprobar el rol de Almacén.
+     *
+     * También funciona si Usuario no tiene implementado
+     * el método esAlmacen().
+     */
+    private function esAlmacen(Usuario $usuario): bool
+    {
+        if (method_exists($usuario, 'esAlmacen')) {
+            return $usuario->esAlmacen();
+        }
+
+        $nombre = mb_strtolower(
+            trim((string) $usuario->tipoUsuario?->nombre)
+        );
+
+        return in_array($nombre, ['almacen', 'almacén'], true);
     }
 }

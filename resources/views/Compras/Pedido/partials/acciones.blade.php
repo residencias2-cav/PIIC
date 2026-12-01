@@ -3,10 +3,10 @@
     $soloEditar = $usuarioActual?->esSupervisor()
         && (int) $pedido->created_by === (int) $usuarioActual->id
         && in_array(
-            $pedido->estado_solicitud,
+            $pedido->getRawOriginal('estado_solicitud'),
             [
-                \App\Enums\EstadoSolicitudPedido::BORRADOR,
-                \App\Enums\EstadoSolicitudPedido::RECHAZADO_GERENCIA,
+                \App\Enums\EstadoSolicitudPedido::BORRADOR->value,
+                \App\Enums\EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
             ],
             true
         );

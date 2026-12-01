@@ -32,7 +32,8 @@
     <section class="pedido-detalle-card">
         <h2>Información general</h2>
         <dl class="pedido-detalle-grid">
-            <div><dt>Estado del proceso</dt><dd><span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">{{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}</span></dd></div>
+            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+            <div><dt>Estado del proceso</dt><dd><span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">{{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}</span></dd></div>
             <div><dt>Gerencia</dt><dd>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</dd></div>
             <div><dt>Empresa</dt><dd>{{ $pedido->empresa?->nombre ?? 'Sin empresa' }}</dd></div>
             <div><dt>Proyecto</dt><dd>{{ $pedido->proyecto?->nombre ?? 'Sin proyecto' }}</dd></div>

@@ -120,8 +120,9 @@
                             </td>
 
                             <td>
-                                <span class="estado estado-{{ $pedido->estado_solicitud?->claseCss() ?? 'sin-estado' }}">
-                                    {{ $pedido->estado_solicitud?->value ?? 'Sin estado' }}
+                                @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+                                <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
+                                    {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                 </span>
                             </td>
 

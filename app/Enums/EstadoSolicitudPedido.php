@@ -33,4 +33,5 @@ enum EstadoSolicitudPedido: string
             self::ATENDIDO => 'atendido',
         };
     }
+
 }

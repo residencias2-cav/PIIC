@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EstadoSolicitudPedido;
 use App\Models\Compras\Pedido;
+use App\Models\Compras\Autorizacion;
 use App\Models\Usuarios\Usuario;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,7 +15,7 @@ class PanelController extends Controller
         /** @var Usuario $usuario */
         $usuario = Auth::user();
 
-        // Permisos para mostrar las opciones del panel
+        // Permisos del usuario
         $puedeCrearPedidos = $usuario->esSupervisor();
         $puedeAutorizarPedidos = $usuario->esGerente();
         $puedeProcesarPedidos = $usuario->esCompras();
@@ -25,64 +26,52 @@ class PanelController extends Controller
             EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
         ];
 
-        // Consulta base de pedidos
+        // Consulta base
         $pedidosQuery = Pedido::query()
             ->with([
                 'tipoPedido',
                 'gerencia',
-                'estado'
+                'estado',
             ]);
-        // PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
-        if ($usuario->esCompras()) {
 
-            // Compras consulta pedidos autorizados,
-            // en atención y los que ya finalizaron.
+        /*
+         * PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
+         */
+
+        if ($usuario->esAdmin() || $usuario->esSubDirector()) {
+
+            // Administrador y Subdirector: consulta global.
+
+        } elseif ($usuario->esCompras()) {
+
+            // Compras: pedidos enviados para su procesamiento
+            // y pedidos que ya están en proceso o finalizaron.
             $pedidosQuery->whereIn('estado_solicitud', [
-                EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
                 EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
                 EstadoSolicitudPedido::EN_PROCESO->value,
                 EstadoSolicitudPedido::ATENDIDO->value,
                 EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
             ]);
-        }
 
-        if (
-            $usuario->esAdmin()
-            || $usuario->esSubDirector()
-        ) {
-            /*
-            * ADMIN y Subdirector tienen
-            * consulta global.
-            * No se agrega filtro adicional.
-            */
-        } elseif ($usuario->esCompras()) {
-            $pedidosQuery->whereIn(
-                'estado_solicitud',
-                [
-                    EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                    EstadoSolicitudPedido::EN_PROCESO->value,
-                    EstadoSolicitudPedido::ATENDIDO->value,
-                    EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-                ]
-            );
         } elseif ($usuario->esGerente()) {
 
+            // Gerente: pedidos correspondientes a su gerencia.
             $pedidosQuery->where(
                 'gerencia_id',
                 $usuario->gerencia_id
             );
+
         } elseif ($usuario->esSupervisor()) {
 
+            // Supervisor: solamente sus propios pedidos.
             $pedidosQuery->where(
                 'created_by',
                 $usuario->getKey()
             );
+
         } else {
 
-            /*
-            * Tipos de usuario cuyo acceso a Pedidos
-            * todavía no está definido.
-            */
+            // Los demás usuarios no tienen acceso a pedidos.
             $pedidosQuery->whereRaw('1 = 0');
         }
 
@@ -121,60 +110,99 @@ class PanelController extends Controller
             ->latest('created_at')
             ->get();
 
-        // TODOS LOS PEDIDOS VISIBLES
+        $autorizaciones = collect();
+
+        if ($usuario->esGerente() || $usuario->esCompras()) {
+            $tipoAutorizacion = $usuario->esGerente()
+                ? 'Gerencia'
+                : 'Compras';
+            $estadoPendiente = $usuario->esGerente()
+                ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
+                : EstadoSolicitudPedido::ENVIADO_COMPRAS;
+
+            $consultaAutorizacionesPendientes = Autorizacion::query()
+                ->where('tipo_autorizacion', $tipoAutorizacion)
+                ->where('resultado', 'Pendiente')
+                ->where('proceso_autorizado', false)
+                ->whereHas('pedido', function ($query) use ($estadoPendiente) {
+                    $query->where(
+                        'estado_solicitud',
+                        $estadoPendiente->value
+                    );
+                });
+
+            $autorizaciones = (clone $consultaAutorizacionesPendientes)
+                ->with([
+                    'pedido.tipoPedido',
+                    'pedido.gerencia',
+                ])
+                ->where('usuarios_id', $usuario->getKey())
+                ->latest('created_at')
+                ->get();
+
+            $idsConAutorizacionPendiente = $consultaAutorizacionesPendientes
+                ->pluck('pedidos_id')
+                ->map(fn ($id) => (int) $id)
+                ->flip();
+
+            $pedidosPendientesAccion = $pedidosPendientesAccion
+                ->reject(
+                    fn (Pedido $pedido) =>
+                        isset($idsConAutorizacionPendiente[$pedido->getKey()])
+                )
+                ->values();
+        }
+
         $pedidos = (clone $pedidosQuery)
             ->latest('created_at')
             ->get();
 
-        // PEDIDOS ACTUALES
+        /*
+         * PEDIDOS ACTUALES
+         */
         $pedidosActuales = (clone $pedidosQuery)
             ->whereNotIn('estado_solicitud', $estadosHistorial)
             ->latest('created_at')
             ->get();
 
-        // HISTORIAL: ATENDIDOS Y RECHAZADOS
+        /*
+         * HISTORIAL DE PEDIDOS
+         */
         $pedidosHistorial = (clone $pedidosQuery)
             ->whereIn('estado_solicitud', $estadosHistorial)
             ->latest('created_at')
             ->get();
 
-        // CONTADORES POR TIPO DE PEDIDO
-        $pedidosGeneral = (clone $pedidosQuery)
-            ->where('tipo_pedido_id', 1)
-            ->count();
+        /*
+         * SEPARACIÓN POR TIPO DE PEDIDO
+         *
+         * 1 = Pedido general
+         * 2 = Pedido interno
+         * 3 = Pedido almacén
+         */
         $pedidosGenerales = $pedidos
-            ->filter(
-                fn (Pedido $pedido) =>
-                    $pedido->tipoPedido?->nombre
-                    === 'Pedido general'
-            )
+            ->where('tipo_pedido_id', 1)
             ->values();
 
         $pedidosInternos = $pedidos
-            ->filter(
-                fn (Pedido $pedido) =>
-                    $pedido->tipoPedido?->nombre
-                    === 'Pedido interno'
-            )
+            ->where('tipo_pedido_id', 2)
             ->values();
 
         $pedidosAlmacen = $pedidos
-            ->filter(
-                fn (Pedido $pedido) =>
-                    $pedido->tipoPedido?->nombre
-                    === 'Pedido almacen'
-            )
+            ->where('tipo_pedido_id', 3)
             ->values();
 
+        /*
+         * CONTADORES
+         */
         $pedidosGeneral = $pedidosGenerales->count();
-
         $pedidosInt = $pedidosInternos->count();
-
         $pedidosAlm = $pedidosAlmacen->count();
-
         $totalPedidos = $pedidos->count();
 
-        // CONTADORES POR ESTADO
+        /*
+         * CONTADORES POR ESTADO
+         */
         $pedidosPendientes = (clone $pedidosQuery)
             ->where(
                 'estado_solicitud',
@@ -198,6 +226,7 @@ class PanelController extends Controller
 
         return view('auth.panel', compact(
             'usuario',
+
             'pedidos',
             'pedidosActuales',
             'pedidosHistorial',
@@ -215,6 +244,7 @@ class PanelController extends Controller
             'pedidosPendientes',
             'pedidosAutorizados',
             'pedidosEnProceso',
+            'autorizaciones',
 
             'puedeCrearPedidos',
             'puedeAutorizarPedidos',
