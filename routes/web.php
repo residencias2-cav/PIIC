@@ -44,6 +44,7 @@ use App\Http\Controllers\PanelController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\EmailTwoFactorController;
 use App\Http\Controllers\Admin\SeguridadUsuarioController;
+use App\Http\Controllers\Api\Usuarios\UsuarioController;
     /*
     |--------------
     | PAGINA PRINCIPAL
@@ -116,6 +117,27 @@ Route::middleware('auth')->group(function () {
     Route::get('/seguridad', function () {
         return view('auth.seguridad');
     })->name('seguridad');
+
+
+//ADMINISTRACIÓN DE USUARIOS
+Route::prefix('admin/usuarios')
+    ->name('admin.usuarios.')
+    ->middleware('can:administrar-usuarios')
+    ->group(function () {
+        Route::get('/', [UsuarioController::class, 'vistaIndex'])
+            ->name('index');
+        Route::get('/crear', [UsuarioController::class, 'vistaCreate'])
+            ->name('create');
+        Route::post('/', [UsuarioController::class, 'guardarWeb'])
+            ->name('store');
+        Route::get('/{usuario}/editar', [UsuarioController::class, 'vistaEdit'])
+            ->name('edit');
+        Route::put('/{usuario}', [UsuarioController::class, 'actualizarWeb'])
+            ->name('update');
+        Route::get('/{usuario}', [UsuarioController::class, 'vistaShow'])
+            ->name('show');
+    });
+
 
     /*
     |--------------
@@ -275,8 +297,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'vistaShow'])
         ->name('pedido.show');
     Route::get('/pedidos/{pedido}/edit',[PedidoController::class, 'vistaEdit'])
-    ->name('pedido.edit');
+        ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])
+<<<<<<< HEAD
     ->name('pedido.store');
 Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
     ->name('pedido.update');
@@ -290,9 +313,20 @@ Route::patch('/pedidos/{pedido}/seguimiento', [PedidoController::class, 'actuali
     ->name('pedido.seguimiento');
 Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'confirmarSurtido'])
     ->name('pedido.confirmarSurtido');
+=======
+        ->name('pedido.store');
+    Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
+        ->name('pedido.update');
+    Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
+        ->name('pedido.destroy');
+    Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
+        ->name('pedido.enviarGerencia');
+    Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
+        ->name('pedido.confirmar');
+>>>>>>> d5576bcce13f03795dcec2c46b812b668d6680cd
 
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])
-            ->name('cotizaciones.index');
+        ->name('cotizaciones.index');
     Route::get('/cotizaciones/create', [CotizacionController::class, 'create'])
         ->name('cotizaciones.create');
     Route::post('/cotizaciones', [CotizacionController::class, 'store'])
