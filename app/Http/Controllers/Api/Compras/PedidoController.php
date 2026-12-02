@@ -315,7 +315,7 @@ class PedidoController extends Controller
     /**
      * Registrar un pedido.
      *
-     * Todos los tipos crean al menos una partida en detalle_pedidos.
+     * Las partidas son opcionales y se guardan en detalle_pedidos cuando se envían.
      * Pedido interno además registra sus datos de servicio en pedido_internos.
      */
     public function store(StorePedidoRequest $request)
@@ -490,7 +490,9 @@ class PedidoController extends Controller
         Gate::authorize('update', $pedido);
 
         $datos = $request->validated();
-        $detalles = $datos['detalles'] ?? null;
+        $detalles = array_key_exists('detalles_presente', $datos)
+            ? ($datos['detalles'] ?? [])
+            : ($datos['detalles'] ?? null);
         $enviarARevision = $request->boolean('enviar_a_gerencia');
 
         unset(
@@ -499,6 +501,7 @@ class PedidoController extends Controller
             $datos['folio'],
             $datos['estado_solicitud'],
             $datos['detalles'],
+            $datos['detalles_presente'],
             $datos['enviar_a_gerencia']
         );
 

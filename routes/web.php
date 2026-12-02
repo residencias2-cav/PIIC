@@ -299,7 +299,6 @@ Route::prefix('admin/usuarios')
     Route::get('/pedidos/{pedido}/edit',[PedidoController::class, 'vistaEdit'])
         ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])
-<<<<<<< HEAD
     ->name('pedido.store');
 Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
     ->name('pedido.update');
@@ -313,17 +312,6 @@ Route::patch('/pedidos/{pedido}/seguimiento', [PedidoController::class, 'actuali
     ->name('pedido.seguimiento');
 Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'confirmarSurtido'])
     ->name('pedido.confirmarSurtido');
-=======
-        ->name('pedido.store');
-    Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
-        ->name('pedido.update');
-    Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
-        ->name('pedido.destroy');
-    Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
-        ->name('pedido.enviarGerencia');
-    Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
-        ->name('pedido.confirmar');
->>>>>>> d5576bcce13f03795dcec2c46b812b668d6680cd
 
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])
         ->name('cotizaciones.index');

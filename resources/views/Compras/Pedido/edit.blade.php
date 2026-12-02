@@ -122,6 +122,7 @@
 
         @csrf
         @method('PUT')
+        <input type="hidden" name="detalles_presente" value="1">
 
 
         {{-- IDENTIFICACIÓN --}}
@@ -441,6 +442,9 @@
                 <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
                     {{ $tituloPartidas }}
                 </h2>
+                <p class="formulario-descripcion">
+                    Las partidas son opcionales. Puedes guardar o enviar el pedido con solo la información general.
+                </p>
 
                 <div id="contenedor-partidas">
                     @foreach ($partidasPedido as $indice => $detalle)
@@ -697,11 +701,6 @@
 
         contenedorPartidas.addEventListener('click', (evento) => {
             if (!evento.target.classList.contains('eliminar-partida')) {
-                return;
-            }
-
-            if (contenedorPartidas.querySelectorAll('.partida-pedido').length <= 1) {
-                window.systemDialogs.notice('El pedido debe tener al menos una partida.');
                 return;
             }
 

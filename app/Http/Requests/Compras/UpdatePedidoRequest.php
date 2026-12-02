@@ -93,14 +93,18 @@ class UpdatePedidoRequest extends FormRequest
                 'sometimes',
                 'boolean',
             ],
+
+            'detalles_presente' => [
+                'sometimes',
+                'boolean',
+            ],
         ];
 
         if ($requierePartidas) {
             $rules = array_merge($rules, [
                 'detalles' => [
-                    'required',
+                    'sometimes',
                     'array',
-                    'min:1',
                 ],
 
                 'detalles.*.id' => [

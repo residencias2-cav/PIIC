@@ -374,11 +374,14 @@
             <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
                 Detalle de partidas del pedido
             </h2>
+            <p class="formulario-descripcion">
+                Las partidas son opcionales. Puedes enviar el pedido con solo la información general.
+            </p>
 
             <div id="contenedor-partidas">
 
                 @php
-                    $partidasAnteriores = old('detalles', [[]]);
+                    $partidasAnteriores = old('detalles', []);
                 @endphp
 
                 @foreach ($partidasAnteriores as $indice => $detalle)
@@ -712,16 +715,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const partidas = contenedor.querySelectorAll('.partida-pedido');
 
-            if (partidas.length > 1) {
-
-                evento.target.closest('.partida-pedido').remove();
-
-                actualizarNumerosPartidas();
-
-            } else {
-
-                window.systemDialogs.notice('El pedido debe tener al menos una partida.');
-            }
+            evento.target.closest('.partida-pedido').remove();
+            actualizarNumerosPartidas();
         }
     });
 

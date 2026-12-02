@@ -146,18 +146,15 @@ class StorePedidoRequest extends FormRequest
         }
 
 
-        // ==========================================
-        // Todos los pedidos requieren al menos una partida.
-        // ==========================================
+        // Las partidas son opcionales; las enviadas deben estar completas.
 
         if ($requierePartidas) {
 
             $rules = array_merge($rules, [
 
                 'detalles' => [
-                    'required',
+                    'sometimes',
                     'array',
-                    'min:1',
                 ],
 
                 'detalles.*.cantidad' => [
@@ -270,9 +267,7 @@ class StorePedidoRequest extends FormRequest
 
 
             // PARTIDAS
-            'detalles.required' => 'Debes agregar al menos una partida al pedido.',
             'detalles.array' => 'Las partidas deben tener un formato válido.',
-            'detalles.min' => 'Debes agregar al menos una partida.',
 
             'detalles.*.cantidad.required' => 'La cantidad es requerida.',
             'detalles.*.cantidad.integer' => 'La cantidad debe ser un número entero.',
