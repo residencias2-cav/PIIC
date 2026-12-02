@@ -73,6 +73,7 @@ class AutorizacionController extends Controller
             'pedido.ubicacion',
             'pedido.tipoCompra',
             'pedido.estado',
+            'pedido.creador.trabajador',
             'pedido.detallesPedido.unidad',
             'pedido.pedidosInternos.tipoServicio',
         ]);

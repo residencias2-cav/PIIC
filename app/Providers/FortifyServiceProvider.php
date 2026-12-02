@@ -169,10 +169,16 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::authenticateUsing(
             function (Request $request) {
-                $usuario = Usuario::where(
-                    'usuario',
-                    $request->input('usuario')
-                )->first();
+                $usuarioIngresado = Str::lower(
+                    (string) $request->input('usuario')
+                );
+
+                $usuario = Usuario::query()
+                    ->whereRaw(
+                        'LOWER(usuario) = ?',
+                        [$usuarioIngresado]
+                    )
+                    ->first();
 
                 if (
                     $usuario

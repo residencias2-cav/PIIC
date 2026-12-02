@@ -85,21 +85,60 @@
                 </div>
 
                 <div class="campo">
+                    <label>Proyecto</label>
+                    <input type="text"
+                           value="{{ $pedido->proyecto?->nombre ?? 'Sin proyecto' }}"
+                           readonly>
+                </div>
+
+                <div class="campo">
+                    <label>Ubicación</label>
+                    <input type="text"
+                           value="{{ $pedido->ubicacion?->nombre ?? 'Sin ubicación' }}"
+                           readonly>
+                </div>
+
+                <div class="campo">
+                    <label>Tipo de compra</label>
+                    <input type="text"
+                           value="{{ $pedido->tipoCompra?->nombre ?? 'Sin tipo' }}"
+                           readonly>
+                </div>
+
+                <div class="campo">
+                    <label>Estado operativo</label>
+                    <input type="text"
+                           value="{{ $pedido->estado?->nombre_estado ?? 'Sin estado' }}"
+                           readonly>
+                </div>
+
+                <div class="campo">
                     <label>Monto</label>
                     <input type="text"
-                           value="{{ $pedido->monto ?? 'Sin monto' }}"
+                           value="${{ number_format($pedido->monto ?? 0, 2) }}"
+                           readonly>
+                </div>
+
+                <div class="campo">
+                    <label>Monto de crédito</label>
+                    <input type="text"
+                           value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
                            readonly>
                 </div>
 
                 <div class="campo">
                     <label>Usuario solicitante</label>
-                    <input type="text"
-                           value="{{ $autorizacion->usuario?->trabajador
-                                ? $autorizacion->usuario->trabajador->nombre . ' ' .
-                                  $autorizacion->usuario->trabajador->apellido_paterno . ' ' .
-                                  $autorizacion->usuario->trabajador->apellido_materno
-                                : ($pedido->created_by ?? 'Sin usuario') }}"
-                           readonly>
+                    <input
+                        type="text"
+                        value="{{ $pedido->creador?->trabajador
+                            ? trim(
+                                $pedido->creador->trabajador->nombre . ' ' .
+                                $pedido->creador->trabajador->apellido_paterno . ' ' .
+                                $pedido->creador->trabajador->apellido_materno
+                            )
+                            : ($pedido->creador?->usuario ?? 'Sin usuario') }}"
+                        readonly
+                    >
                 </div>
 
                 <div class="campo">
