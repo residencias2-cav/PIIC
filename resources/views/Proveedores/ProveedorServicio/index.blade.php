@@ -78,7 +78,7 @@
                                         $proveedorServicio->producto_servicio_id
                                     ]) }}"
                                           method="POST"
-                                          onsubmit="return confirm('¿Estás segura de eliminar esta relación?')">
+                                          data-system-confirm="¿Estás segura de eliminar esta relación?">
 
                                         @csrf
                                         @method('DELETE')
@@ -117,6 +117,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

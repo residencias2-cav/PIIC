@@ -97,7 +97,7 @@
                                         <form
                                             action="{{ route('proyecto.destroy', $proyecto) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar este proyecto?');"
+                                            data-system-confirm="¿Deseas eliminar este proyecto?"
                                         >
 
                                             @csrf
@@ -150,6 +150,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

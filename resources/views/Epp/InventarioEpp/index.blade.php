@@ -131,9 +131,7 @@
                                                 $inventario
                                             ) }}"
                                             method="POST"
-                                            onsubmit="return confirm(
-                                                '¿Deseas eliminar este registro del inventario?'
-                                            );"
+                                            data-system-confirm="¿Deseas eliminar este registro del inventario?"
                                         >
 
                                             @csrf
@@ -186,6 +184,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

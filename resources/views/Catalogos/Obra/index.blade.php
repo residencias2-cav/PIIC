@@ -97,7 +97,7 @@
                                         <form
                                             action="{{ route('obra.destroy', $obra) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar esta obra?');"
+                                            data-system-confirm="¿Deseas eliminar esta obra?"
                                         >
 
                                             @csrf
@@ -150,6 +150,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

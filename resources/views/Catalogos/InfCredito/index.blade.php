@@ -101,7 +101,7 @@
                                         <form
                                             action="{{ route('inf_credito.destroy', $infCredito) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar este crédito?');"
+                                            data-system-confirm="¿Deseas eliminar este crédito?"
                                         >
 
                                             @csrf
@@ -154,6 +154,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

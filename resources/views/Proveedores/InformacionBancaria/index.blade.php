@@ -69,7 +69,7 @@
 
                                     <form action="{{ route('informacion_bancaria.destroy', $informacion->id) }}"
                                           method="POST"
-                                          onsubmit="return confirm('¿Estás seguro de eliminar esta información bancaria?')">
+                                          data-system-confirm="¿Estás seguro de eliminar esta información bancaria?">
                                         @csrf
                                         @method('DELETE')
 
@@ -103,6 +103,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

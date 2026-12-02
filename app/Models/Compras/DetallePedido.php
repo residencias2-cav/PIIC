@@ -3,6 +3,7 @@
 namespace App\Models\Compras;
 
 use App\Models\Catalogos\Unidad;
+use App\Enums\EstadoSurtidoPartida;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -24,6 +25,8 @@ class DetallePedido extends Model
         'credito',
         'fecha_pago',
         'codigo',
+        'estado_surtido',
+        'cantidad_surtida',
     ];
 
     protected function casts(): array
@@ -33,6 +36,8 @@ class DetallePedido extends Model
             'cantidad' => 'integer',
             'credito' => 'boolean',
             'fecha_pago' => 'date',
+            'estado_surtido' => EstadoSurtidoPartida::class,
+            'cantidad_surtida' => 'integer',
         ];
     }
 
@@ -50,5 +55,10 @@ class DetallePedido extends Model
     public function unidad()
     {
         return $this->belongsTo(Unidad::class);
+    }
+
+    public function eventos()
+    {
+        return $this->hasMany(PedidoEvento::class, 'detalle_pedido_id');
     }
 }

@@ -134,9 +134,7 @@
                                             $oficio
                                         ) }}"
                                         method="POST"
-                                        onsubmit="return confirm(
-                                            '¿Deseas eliminar este oficio?'
-                                        );"
+                                        data-system-confirm="¿Deseas eliminar este oficio?"
                                     >
 
                                         @csrf
@@ -189,6 +187,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

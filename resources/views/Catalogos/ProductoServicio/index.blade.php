@@ -93,7 +93,7 @@
                                         <form
                                             action="{{ route('producto_servicio.destroy', $productoServicio) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar este producto o servicio?');"
+                                            data-system-confirm="¿Deseas eliminar este producto o servicio?"
                                         >
                                             @csrf
                                             @method('DELETE')
@@ -143,6 +143,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

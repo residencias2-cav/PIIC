@@ -27,3 +27,5 @@
     class="linea-diagonal linea-inferior-2"
     aria-hidden="true"
 ></div>
+
+@include('Components.system-dialogs')

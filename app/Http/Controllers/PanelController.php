@@ -80,6 +80,7 @@ class PanelController extends Controller
                 'tipoPedido',
                 'gerencia',
                 'estado',
+                'autorizaciones',
             ]);
 
         if ($usuario->esSupervisor()) {
@@ -88,6 +89,7 @@ class PanelController extends Controller
                 ->whereIn('estado_solicitud', [
                     EstadoSolicitudPedido::BORRADOR->value,
                     EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
+                    EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
                     EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
                 ]);
         } elseif ($usuario->esGerente()) {
@@ -153,52 +155,53 @@ class PanelController extends Controller
                 ->values();
         }
 
-        $pedidos = (clone $pedidosQuery)
-            ->latest('created_at')
-            ->get();
-
         /*
          * PEDIDOS ACTUALES
          */
-        $pedidosActuales = (clone $pedidosQuery)
-            ->whereNotIn('estado_solicitud', $estadosHistorial)
-            ->latest('created_at')
-            ->get();
+        $pedidosActuales = collect();
+        $pedidosHistorial = collect();
+        $relacionesPedidoPanel = [
+            'tipoPedido',
+            'gerencia',
+            'estado',
+            'autorizaciones',
+        ];
 
-        /*
-         * HISTORIAL DE PEDIDOS
-         */
-        $pedidosHistorial = (clone $pedidosQuery)
-            ->whereIn('estado_solicitud', $estadosHistorial)
-            ->latest('created_at')
-            ->get();
+        foreach ([1, 2, 3] as $tipoPedidoId) {
+            $pedidosActuales = $pedidosActuales->concat(
+                (clone $pedidosQuery)
+                    ->with($relacionesPedidoPanel)
+                    ->where('tipo_pedido_id', $tipoPedidoId)
+                    ->whereNotIn('estado_solicitud', $estadosHistorial)
+                    ->latest('created_at')
+                    ->limit(8)
+                    ->get()
+            );
 
-        /*
-         * SEPARACIÓN POR TIPO DE PEDIDO
-         *
-         * 1 = Pedido general
-         * 2 = Pedido interno
-         * 3 = Pedido almacén
-         */
-        $pedidosGenerales = $pedidos
-            ->where('tipo_pedido_id', 1)
-            ->values();
-
-        $pedidosInternos = $pedidos
-            ->where('tipo_pedido_id', 2)
-            ->values();
-
-        $pedidosAlmacen = $pedidos
-            ->where('tipo_pedido_id', 3)
-            ->values();
+            $pedidosHistorial = $pedidosHistorial->concat(
+                (clone $pedidosQuery)
+                    ->with($relacionesPedidoPanel)
+                    ->where('tipo_pedido_id', $tipoPedidoId)
+                    ->whereIn('estado_solicitud', $estadosHistorial)
+                    ->latest('created_at')
+                    ->limit(8)
+                    ->get()
+            );
+        }
 
         /*
          * CONTADORES
          */
-        $pedidosGeneral = $pedidosGenerales->count();
-        $pedidosInt = $pedidosInternos->count();
-        $pedidosAlm = $pedidosAlmacen->count();
-        $totalPedidos = $pedidos->count();
+        $pedidosGeneral = (clone $pedidosQuery)
+            ->where('tipo_pedido_id', 1)
+            ->count();
+        $pedidosInt = (clone $pedidosQuery)
+            ->where('tipo_pedido_id', 2)
+            ->count();
+        $pedidosAlm = (clone $pedidosQuery)
+            ->where('tipo_pedido_id', 3)
+            ->count();
+        $totalPedidos = (clone $pedidosQuery)->count();
 
         /*
          * CONTADORES POR ESTADO
@@ -227,14 +230,9 @@ class PanelController extends Controller
         return view('auth.panel', compact(
             'usuario',
 
-            'pedidos',
             'pedidosActuales',
             'pedidosHistorial',
             'pedidosPendientesAccion',
-
-            'pedidosGenerales',
-            'pedidosInternos',
-            'pedidosAlmacen',
 
             'pedidosGeneral',
             'pedidosAlm',

@@ -268,6 +268,10 @@ Route::middleware('auth')->group(function () {
         ->name('pedido.index');
     Route::get('/pedidos/create',[PedidoController::class, 'vistaCreate'])
         ->name('pedido.create');
+    Route::get('/pedidos/create/tabular', [PedidoController::class, 'vistaCreateTabular'])
+        ->name('pedido.create.tabular');
+    Route::get('/pedidos/{pedido}/edit/tabular', [PedidoController::class, 'vistaEditTabular'])
+        ->name('pedido.edit.tabular');
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'vistaShow'])
         ->name('pedido.show');
     Route::get('/pedidos/{pedido}/edit',[PedidoController::class, 'vistaEdit'])
@@ -282,6 +286,10 @@ Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'envia
     ->name('pedido.enviarGerencia');
 Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
     ->name('pedido.confirmar');
+Route::patch('/pedidos/{pedido}/seguimiento', [PedidoController::class, 'actualizarSeguimiento'])
+    ->name('pedido.seguimiento');
+Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'confirmarSurtido'])
+    ->name('pedido.confirmarSurtido');
 
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])
             ->name('cotizaciones.index');

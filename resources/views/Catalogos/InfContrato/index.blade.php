@@ -102,7 +102,7 @@
                                         <form
                                             action="{{ route('inf_contrato.destroy', $infContrato) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar este contrato?');"
+                                            data-system-confirm="¿Deseas eliminar este contrato?"
                                         >
 
                                             @csrf
@@ -155,6 +155,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

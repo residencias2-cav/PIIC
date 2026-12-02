@@ -32,6 +32,19 @@
                         </div>
                     </header>
 
+                    @if (session('success'))
+                        <div class="mensaje-exito">{{ session('success') }}</div>
+                    @endif
+                    @if ($errors->any())
+                        <div class="mensaje-error">
+                            <ul>
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     <section class="pedido-detalle-card">
                         <h2>Información general</h2>
                         <dl class="pedido-detalle-grid">
@@ -44,6 +57,7 @@
                             <div><dt>Ubicación</dt><dd>{{ $pedido->ubicacion?->nombre ?? 'Sin ubicación' }}</dd></div>
                             <div><dt>Tipo de compra</dt><dd>{{ $pedido->tipoCompra?->nombre ?? 'Sin tipo' }}</dd></div>
                             <div><dt>Estado operativo</dt><dd>{{ $pedido->estado?->nombre_estado ?? 'Sin estado' }}</dd></div>
+                            <div><dt>Referencia de Compras</dt><dd>{{ $pedido->folioCompras?->folio ?? 'Pendiente de recepción' }}</dd></div>
                             <div><dt>Monto</dt><dd>${{ number_format($pedido->monto ?? 0, 2) }}</dd></div>
                             <div><dt>Monto de crédito</dt><dd>${{ number_format($pedido->monto_credito ?? 0, 2) }}</dd></div>
                             <div class="pedido-detalle-completo"><dt>Observaciones</dt><dd>{{ $pedido->observaciones ?: 'Sin observaciones' }}</dd></div>
@@ -56,7 +70,7 @@
                             <div class="tabla-responsive">
                                 <table class="catalogo-tabla">
                                     <thead>
-                                        <tr><th>Partida</th><th>Cantidad</th><th>Unidad</th><th>Descripción</th><th>Uso</th><th>Crédito</th><th>Fecha de pago</th><th>Código</th></tr>
+                                        <tr><th>Partida</th><th>Cantidad</th><th>Unidad</th><th>Descripción</th><th>Uso</th><th>Crédito</th><th>Fecha de pago</th><th>Código</th><th>Estado de surtido</th><th>Surtido</th></tr>
                                     </thead>
                                     <tbody>
                                         @foreach ($pedido->detallesPedido as $detalle)
@@ -69,11 +83,82 @@
                                                 <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
                                                 <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? '—' }}</td>
                                                 <td>{{ $detalle->codigo }}</td>
+                                                <td>
+                                                    @can('actualizarEstadoOperativo', $pedido)
+                                                        <select name="detalles[{{ $detalle->id }}][estado_surtido]" form="formulario-seguimiento">
+                                                            @foreach (\App\Enums\EstadoSurtidoPartida::cases() as $estadoSurtido)
+                                                                <option
+                                                                    value="{{ $estadoSurtido->value }}"
+                                                                    @selected(($detalle->estado_surtido?->value ?? 'Pendiente') === $estadoSurtido->value)
+                                                                >
+                                                                    {{ $estadoSurtido->value }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    @else
+                                                        {{ $detalle->estado_surtido?->value ?? 'Pendiente' }}
+                                                    @endcan
+                                                </td>
+                                                <td>
+                                                    @can('actualizarEstadoOperativo', $pedido)
+                                                        <input
+                                                            type="number"
+                                                            name="detalles[{{ $detalle->id }}][cantidad_surtida]"
+                                                            form="formulario-seguimiento"
+                                                            min="0"
+                                                            max="{{ $detalle->cantidad }}"
+                                                            value="{{ $detalle->cantidad_surtida ?? 0 }}"
+                                                        >
+                                                    @else
+                                                        {{ $detalle->cantidad_surtida ?? 0 }} / {{ $detalle->cantidad }}
+                                                    @endcan
+                                                    @can('actualizarEstadoOperativo', $pedido)
+                                                        <input
+                                                            type="hidden"
+                                                            name="detalles[{{ $detalle->id }}][id]"
+                                                            value="{{ $detalle->id }}"
+                                                            form="formulario-seguimiento"
+                                                        >
+                                                    @endcan
+                                                </td>
                                             </tr>
                                         @endforeach
                                     </tbody>
                                 </table>
                             </div>
+                            @can('actualizarEstadoOperativo', $pedido)
+                                <form
+                                    id="formulario-seguimiento"
+                                    action="{{ route('pedido.seguimiento', $pedido) }}"
+                                    method="POST"
+                                    class="pedido-seguimiento-form"
+                                >
+                                    @csrf
+                                    @method('PATCH')
+                                    <label for="estado_id">Avance de Compras</label>
+                                    <select id="estado_id" name="estado_id" required>
+                                        <option value="">Selecciona el avance</option>
+                                        @foreach ($estadosSeguimiento as $estadoSeguimiento)
+                                            <option
+                                                value="{{ $estadoSeguimiento->id }}"
+                                                @selected($pedido->estado_id === $estadoSeguimiento->id)
+                                            >
+                                                {{ $estadoSeguimiento->nombre_estado }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <label for="observaciones-seguimiento">Nota para el supervisor</label>
+                                    <textarea
+                                        id="observaciones-seguimiento"
+                                        name="observaciones"
+                                        rows="3"
+                                        maxlength="1000"
+                                    ></textarea>
+                                    <button type="submit" class="btn btn-principal">
+                                        Guardar seguimiento
+                                    </button>
+                                </form>
+                            @endcan
                         </section>
                     @endif
 
@@ -102,6 +187,54 @@
                             ])
                         </section>
                     @endcan
+
+                    @can('confirmarSurtido', $pedido)
+                        <section class="pedido-detalle-card">
+                            <h2>Confirmación del supervisor</h2>
+                            <p>Compras solicitó revisar el surtido. Confirma cuando todas las partidas estén correctas.</p>
+                            <form
+                                action="{{ route('pedido.confirmarSurtido', $pedido) }}"
+                                method="POST"
+                            >
+                                @csrf
+                                @method('PATCH')
+                                <label for="observaciones-confirmacion">Observaciones</label>
+                                <textarea
+                                    id="observaciones-confirmacion"
+                                    name="observaciones"
+                                    rows="3"
+                                    maxlength="1000"
+                                ></textarea>
+                                <button type="submit" class="btn btn-principal">
+                                    Confirmar surtido
+                                </button>
+                            </form>
+                        </section>
+                    @endcan
+
+                    @if ($pedido->eventos->isNotEmpty())
+                        <section class="pedido-detalle-card">
+                            <h2>Historial de seguimiento</h2>
+                            @foreach ($pedido->eventos->sortByDesc('created_at') as $evento)
+                                <article class="pedido-nota">
+                                    <strong>{{ str_replace('_', ' ', ucfirst($evento->tipo)) }}</strong>
+                                    @if ($evento->estado_nuevo)
+                                        <span>{{ $evento->estado_anterior ?: '—' }} → {{ $evento->estado_nuevo }}</span>
+                                    @endif
+                                    @if ($evento->detallePedido)
+                                        <span> · Partida {{ $evento->detallePedido->partida }}</span>
+                                    @endif
+                                    @if ($evento->observaciones)
+                                        <p>{{ $evento->observaciones }}</p>
+                                    @endif
+                                    <small>
+                                        {{ $evento->usuario?->trabajador?->nombre ?? 'Sistema' }}
+                                        · {{ $evento->created_at?->format('d/m/Y H:i') }}
+                                    </small>
+                                </article>
+                            @endforeach
+                        </section>
+                    @endif
             </main>
         </div>
     </body>

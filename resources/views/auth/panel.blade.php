@@ -15,6 +15,8 @@
 </head>
 <body>
 
+<div class="cavi-page cavi-page-interna">
+<x-cavi-background />
 <div class="app">
 
     {{-- MENÚ LATERAL --}}
@@ -147,11 +149,6 @@
                 <section class="tarjeta actividad">
 
                     <h2>Accesos rápidos</h2>
-
-                    <p>
-                        Desde aquí puedes registrar nuevas solicitudes.
-                    </p>
-
                     <div class="acciones-rapidas">
 
                         <a href="{{ route('pedido.create') }}" class="acceso-rapido">
@@ -218,6 +215,10 @@
                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                             </span>
+                            <small>
+                                Disponible desde
+                                {{ ($pedido->updated_at ?? $pedido->created_at)?->format('d/m/Y H:i') ?? '—' }}
+                            </small>
                             @include('Compras.Pedido.partials.acciones', [
                                 'pedido' => $pedido,
                                 'mostrarVer' => $usuario->esGerente(),
@@ -232,6 +233,10 @@
                             <span class="estado estado-pendiente">
                                 Autorización pendiente
                             </span>
+                            <small>
+                                En espera desde
+                                {{ $autorizacion->created_at?->format('d/m/Y H:i') ?? '—' }}
+                            </small>
                             <a
                                 href="{{ route('autorizacion.edit', $autorizacion) }}"
                                 class="icono-accion"
@@ -256,7 +261,7 @@
 
                 <header class="panel-header">
                     <h2>Pedido General</h2>
-                    <p>Pedidos generales registrados.</p>
+                    <p>Pedidos generales recientes; consulta aquí los últimos ocho registros.</p>
                 </header>
 
                 <div class="panel-body">
@@ -265,13 +270,14 @@
                         <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-general">
                     </div>
 
-                    <div class="tabla-responsive">
+                    <div class="tabla-responsive lista-pedidos-recientes">
                         <table id="tabla-general">
 
                             <thead>
                                 <tr>
                                     <th>Folio</th>
                                     <th>Fecha</th>
+                                    <th>Registrado</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
                                     <th>Acciones</th>
@@ -280,11 +286,12 @@
 
                             <tbody>
 
-                                @forelse($pedidosActuales->where('tipo_pedido_id', 1) as $pedido)
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 1)->take(8) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
@@ -300,7 +307,7 @@
                                 @empty
 
                                     <tr>
-                                        <td colspan="5" class="sin-registros">
+                                        <td colspan="6" class="sin-registros">
                                             No hay pedidos generales actuales.
                                         </td>
                                     </tr>
@@ -310,6 +317,14 @@
                             </tbody>
                         </table>
                     </div>
+
+                    @if ($usuario->esGerente())
+                        <div class="panel-footer">
+                            <a href="{{ route('pedido.index', ['tipo' => 1]) }}" class="btn btn-secundario">
+                                Ver todos los pedidos generales
+                            </a>
+                        </div>
+                    @endif
 
                 </div>
             </article>
@@ -324,13 +339,18 @@
 
                 <div class="panel-body">
 
-                    <div class="tabla-responsive">
-                        <table>
+                    <div class="filtros">
+                        <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-historial-general">
+                    </div>
+
+                    <div class="tabla-responsive lista-pedidos-recientes">
+                        <table id="tabla-historial-general">
 
                             <thead>
                                 <tr>
                                     <th>Folio</th>
                                     <th>Fecha</th>
+                                    <th>Registrado</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
                                     <th>Acciones</th>
@@ -339,11 +359,12 @@
 
                             <tbody>
 
-                                @forelse($pedidosHistorial->where('tipo_pedido_id', 1) as $pedido)
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 1)->take(8) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
@@ -359,7 +380,7 @@
                                 @empty
 
                                     <tr>
-                                        <td colspan="5" class="sin-registros">
+                                        <td colspan="6" class="sin-registros">
                                             No hay pedidos generales en el historial.
                                         </td>
                                     </tr>
@@ -370,6 +391,14 @@
                         </table>
                     </div>
 
+                    @if ($usuario->esGerente())
+                        <div class="panel-footer">
+                            <a href="{{ route('pedido.index', ['tipo' => 1]) }}" class="btn btn-secundario">
+                                Ver todos los pedidos generales
+                            </a>
+                        </div>
+                    @endif
+
                 </div>
             </article>
 
@@ -378,7 +407,7 @@
 
                 <header class="panel-header">
                     <h2>Pedido ALM</h2>
-                    <p>Pedidos de almacén registrados.</p>
+                    <p>Pedidos de almacén recientes; consulta aquí los últimos ocho registros.</p>
                 </header>
 
                 <div class="panel-body">
@@ -387,13 +416,14 @@
                         <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-alm">
                     </div>
 
-                    <div class="tabla-responsive">
+                    <div class="tabla-responsive lista-pedidos-recientes">
                         <table id="tabla-alm">
 
                             <thead>
                                 <tr>
                                     <th>Folio</th>
                                     <th>Fecha</th>
+                                    <th>Registrado</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
                                     <th>Acciones</th>
@@ -402,11 +432,12 @@
 
                             <tbody>
 
-                                @forelse($pedidosActuales->where('tipo_pedido_id', 3) as $pedido)
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 3)->take(8) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
@@ -422,7 +453,7 @@
                                 @empty
 
                                     <tr>
-                                        <td colspan="5" class="sin-registros">
+                                        <td colspan="6" class="sin-registros">
                                             No hay pedidos de almacén actuales.
                                         </td>
                                     </tr>
@@ -432,6 +463,14 @@
                             </tbody>
                         </table>
                     </div>
+
+                    @if ($usuario->esGerente())
+                        <div class="panel-footer">
+                            <a href="{{ route('pedido.index', ['tipo' => 3]) }}" class="btn btn-secundario">
+                                Ver todos los pedidos ALM
+                            </a>
+                        </div>
+                    @endif
 
                 </div>
             </article>
@@ -446,13 +485,18 @@
 
                 <div class="panel-body">
 
-                    <div class="tabla-responsive">
-                        <table>
+                    <div class="filtros">
+                        <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-historial-alm">
+                    </div>
+
+                    <div class="tabla-responsive lista-pedidos-recientes">
+                        <table id="tabla-historial-alm">
 
                             <thead>
                                 <tr>
                                     <th>Folio</th>
                                     <th>Fecha</th>
+                                    <th>Registrado</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
                                     <th>Acciones</th>
@@ -461,11 +505,12 @@
 
                             <tbody>
 
-                                @forelse($pedidosHistorial->where('tipo_pedido_id', 3) as $pedido)
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 3)->take(8) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
@@ -481,7 +526,7 @@
                                 @empty
 
                                     <tr>
-                                        <td colspan="5" class="sin-registros">
+                                        <td colspan="6" class="sin-registros">
                                             No hay pedidos de almacén en el historial.
                                         </td>
                                     </tr>
@@ -492,6 +537,14 @@
                         </table>
                     </div>
 
+                    @if ($usuario->esGerente())
+                        <div class="panel-footer">
+                            <a href="{{ route('pedido.index', ['tipo' => 3]) }}" class="btn btn-secundario">
+                                Ver todos los pedidos ALM
+                            </a>
+                        </div>
+                    @endif
+
                 </div>
             </article>
 
@@ -500,7 +553,7 @@
 
                 <header class="panel-header">
                     <h2>Pedido INT</h2>
-                    <p>Pedidos internos registrados.</p>
+                    <p>Pedidos internos recientes; consulta aquí los últimos ocho registros.</p>
                 </header>
 
                 <div class="panel-body">
@@ -509,13 +562,14 @@
                         <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-int">
                     </div>
 
-                    <div class="tabla-responsive">
+                    <div class="tabla-responsive lista-pedidos-recientes">
                         <table id="tabla-int">
 
                             <thead>
                                 <tr>
                                     <th>Folio</th>
                                     <th>Fecha</th>
+                                    <th>Registrado</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
                                     <th>Acciones</th>
@@ -524,11 +578,12 @@
 
                             <tbody>
 
-                                @forelse($pedidosActuales->where('tipo_pedido_id', 2) as $pedido)
+                                @forelse($pedidosActuales->where('tipo_pedido_id', 2)->take(8) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
@@ -544,7 +599,7 @@
                                 @empty
 
                                     <tr>
-                                        <td colspan="5" class="sin-registros">
+                                        <td colspan="6" class="sin-registros">
                                             No hay pedidos internos actuales.
                                         </td>
                                     </tr>
@@ -554,6 +609,14 @@
                             </tbody>
                         </table>
                     </div>
+
+                    @if ($usuario->esGerente())
+                        <div class="panel-footer">
+                            <a href="{{ route('pedido.index', ['tipo' => 2]) }}" class="btn btn-secundario">
+                                Ver todos los pedidos INT
+                            </a>
+                        </div>
+                    @endif
 
                 </div>
             </article>
@@ -568,13 +631,18 @@
 
                 <div class="panel-body">
 
-                    <div class="tabla-responsive">
-                        <table>
+                    <div class="filtros">
+                        <input type="search" placeholder="Buscar pedido..." data-busqueda="tabla-historial-int">
+                    </div>
+
+                    <div class="tabla-responsive lista-pedidos-recientes">
+                        <table id="tabla-historial-int">
 
                             <thead>
                                 <tr>
                                     <th>Folio</th>
                                     <th>Fecha</th>
+                                    <th>Registrado</th>
                                     <th>Gerencia</th>
                                     <th>Estado</th>
                                     <th>Acciones</th>
@@ -583,11 +651,12 @@
 
                             <tbody>
 
-                                @forelse($pedidosHistorial->where('tipo_pedido_id', 2) as $pedido)
+                                @forelse($pedidosHistorial->where('tipo_pedido_id', 2)->take(8) as $pedido)
 
                                     <tr>
                                         <td>{{ $pedido->folio }}</td>
                                         <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                        <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
@@ -603,7 +672,7 @@
                                 @empty
 
                                     <tr>
-                                        <td colspan="5" class="sin-registros">
+                                        <td colspan="6" class="sin-registros">
                                             No hay pedidos internos en el historial.
                                         </td>
                                     </tr>
@@ -613,6 +682,14 @@
                             </tbody>
                         </table>
                     </div>
+
+                    @if ($usuario->esGerente())
+                        <div class="panel-footer">
+                            <a href="{{ route('pedido.index', ['tipo' => 2]) }}" class="btn btn-secundario">
+                                Ver todos los pedidos INT
+                            </a>
+                        </div>
+                    @endif
 
                 </div>
             </article>
@@ -672,6 +749,8 @@
 </div>
 
 {{-- FUNCIONAMIENTO DEL MENÚ Y BÚSQUEDAS --}}
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 

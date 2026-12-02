@@ -125,6 +125,16 @@ class Pedido extends Model
         return $this->hasOne(Autorizacion::class, 'pedidos_id');
     }
 
+    public function autorizaciones()
+    {
+        return $this->hasMany(Autorizacion::class, 'pedidos_id');
+    }
+
+    public function eventos()
+    {
+        return $this->hasMany(PedidoEvento::class);
+    }
+
     public function creador()
     {
         return $this->belongsTo(Usuario::class, 'created_by');

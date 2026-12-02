@@ -7,12 +7,16 @@
 
     <title>Registrar pedido</title>
 
+    <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pedido-tabular.css') }}">
 </head>
 
 <body>
 
-<main class="formulario-card">
+<div class="cavi-page cavi-page-interna">
+<x-cavi-background />
+<main class="formulario-card formulario-card-pedido {{ ($formatoFormulario ?? 'vertical') === 'tabular' ? 'formulario-card-tabular' : '' }}">
 
     <header class="formulario-header">
         <div class="catalogo-linea"></div>
@@ -23,6 +27,13 @@
                 Ingresa la información general del pedido.
             </p>
         </div>
+
+        <a
+            href="{{ ($formatoFormulario ?? 'vertical') === 'tabular' ? route('pedido.create') : route('pedido.create.tabular') }}"
+            class="btn btn-secundario"
+        >
+            Cambiar formato
+        </a>
 
                 <a href="{{ route('pedido.index') }}" class="btn btn-eliminar">
                     ← Regresar a pedidos
@@ -42,11 +53,15 @@
     @endif
     
 
-    <form action="{{ route('pedido.store') }}" method="POST">
+    <form
+        action="{{ route('pedido.store') }}"
+        method="POST"
+        class="{{ ($formatoFormulario ?? 'vertical') === 'tabular' ? 'formulario-pedido-tabular' : '' }}"
+    >
         @csrf
 
         {{-- IDENTIFICACIÓN --}}
-        <section class="formulario-seccion">
+        <section id="seccion-identificacion" class="formulario-seccion">
             <h2 class="formulario-seccion-titulo">Identificación</h2>
 
             <div class="formulario-grid">
@@ -69,27 +84,35 @@
                 </div>
 
                 <div class="campo campo-bloqueado">
-                    <label for="folio_visual">Folio</label>
+                    <label for="folio_visual">Folio estimado</label>
 
                     <input
                         type="text"
                         id="folio_visual"
-                        value="{{ old('folio', $siguienteFolio) }}"
+                        value="{{ isset($foliosEstimados[old('tipo_pedido_id')]) ? $foliosEstimados[old('tipo_pedido_id')] : 'Selecciona un tipo de pedido' }}"
                         readonly
                     >
 
-                    <input
-                        type="hidden"
-                        name="folio"
-                        value="{{ old('folio', $siguienteFolio) }}"
+                    <small
+                        id="folio_estimado_ayuda"
+                        class="campo-ayuda"
+                        data-resumen="{{ $resumenFoliosEstimados }}"
                     >
+                        @if (old('tipo_pedido_id') && isset($foliosEstimados[old('tipo_pedido_id')]))
+                            Estimación actual para
+                            {{ $tiposPedido->firstWhere('id', old('tipo_pedido_id'))?->nombre }}.
+                        @else
+                            Estimaciones al abrir: {{ $resumenFoliosEstimados }}.
+                        @endif
+                        No se reserva; el folio definitivo se confirma al guardar.
+                    </small>
                 </div>
 
             </div>
         </section>
 
         {{-- CLASIFICACIÓN --}}
-        <section class="formulario-seccion">
+        <section id="seccion-clasificacion" class="formulario-seccion">
             <h2 class="formulario-seccion-titulo">Clasificación</h2>
 
             <div class="formulario-grid">
@@ -104,6 +127,7 @@
                             <option
                                 value="{{ $tipoPedido->id }}"
                                 data-nombre="{{ strtolower(trim($tipoPedido->nombre)) }}"
+                                data-folio-estimado="{{ $foliosEstimados[$tipoPedido->id] ?? '' }}"
                                 @selected(old('tipo_pedido_id') == $tipoPedido->id)
                             >
                                 {{ $tipoPedido->nombre }}
@@ -131,45 +155,27 @@
 
             </div>
 
-            <div class="campo">
-                <label for="estado_id">Estado</label>
-
-                <select id="estado_id" name="estado_id" required>
-                    <option value="">Selecciona un estado</option>
-
-                    @foreach ($estados as $estado)
-                        <option
-                            value="{{ $estado->id }}"
-                            @selected(old('estado_id') == $estado->id)
-                        >
-                            {{ $estado->nombre_estado }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
         </section>
 
         {{-- ORIGEN --}}
-        <section class="formulario-seccion">
+        <section id="seccion-origen" class="formulario-seccion">
             <h2 class="formulario-seccion-titulo">Origen</h2>
 
             <div class="formulario-grid">
 
                 <div class="campo">
-                    <label for="gerencia_id">Gerencia</label>
-
-                    <select id="gerencia_id" name="gerencia_id" required>
-                        <option value="">Selecciona una gerencia</option>
-
-                        @foreach ($gerencias as $gerencia)
-                            <option
-                                value="{{ $gerencia->id }}"
-                                @selected(old('gerencia_id') == $gerencia->id)
-                            >
-                                {{ $gerencia->nombre }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <label for="gerencia_visual">Gerencia</label>
+                    <input
+                        type="text"
+                        id="gerencia_visual"
+                        value="{{ $gerencia->nombre }}"
+                        readonly
+                    >
+                    <input
+                        type="hidden"
+                        name="gerencia_id"
+                        value="{{ $gerencia->id }}"
+                    >
                 </div>
 
                 <div class="campo">
@@ -231,7 +237,7 @@
         </section>
 
         {{-- INFORMACIÓN ECONÓMICA --}}
-        <section class="formulario-seccion">
+        <section id="seccion-economica" class="formulario-seccion">
             <h2 class="formulario-seccion-titulo">Información económica</h2>
 
             <div class="formulario-grid">
@@ -270,7 +276,7 @@
         </section>
 
         {{-- OBSERVACIONES --}}
-        <section class="formulario-seccion">
+        <section id="seccion-observaciones" class="formulario-seccion">
             <h2 class="formulario-seccion-titulo">Detalle</h2>
 
             <div class="campo">
@@ -361,12 +367,12 @@
 
         {{-- PEDIDO ALM --}}
         <section
-            id="seccion-pedido-alm"
+            id="seccion-partidas"
             class="formulario-seccion"
             style="display: none;"
         >
-            <h2 class="formulario-seccion-titulo">
-                Detalle de partidas del pedido ALM
+            <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
+                Detalle de partidas del pedido
             </h2>
 
             <div id="contenedor-partidas">
@@ -377,27 +383,14 @@
 
                 @foreach ($partidasAnteriores as $indice => $detalle)
 
-                    <div class="partida-pedido" style="border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px;">
+                    <div class="partida-pedido">
 
                         <h3>
                             Partida
                             <span class="numero-partida">{{ $loop->iteration }}</span>
                         </h3>
 
-                        <div class="formulario-grid">
-
-                            <div class="campo">
-                                <label>Partida</label>
-
-                                <input
-                                    type="number"
-                                    name="detalles[{{ $indice }}][partida]"
-                                    value="{{ $detalle['partida'] ?? '' }}"
-                                    min="1"
-                                    data-required="true"
-                                >
-                            </div>
-
+                        <div class="partida-campos">
                             <div class="campo">
                                 <label>Cantidad</label>
 
@@ -416,7 +409,6 @@
 
                                 <select
                                     name="detalles[{{ $indice }}][unidad_id]"
-                                    class="unidad-select"
                                     data-required="true"
                                 >
                                     <option value="">Selecciona una unidad</option>
@@ -424,7 +416,6 @@
                                     @foreach ($unidades as $unidad)
                                         <option
                                             value="{{ $unidad->id }}"
-                                            data-nombre="{{ strtolower(trim($unidad->nombre)) }}"
                                             @selected(($detalle['unidad_id'] ?? '') == $unidad->id)
                                         >
                                             {{ $unidad->nombre }}
@@ -433,63 +424,40 @@
                                 </select>
                             </div>
 
-                            {{-- CAMPO OTRO --}}
-                            <div
-                                class="campo campo-unidad-otro"
-                                style="display: none;"
-                            >
-                                <label>Otro</label>
-
-                                <input
-                                    type="text"
-                                    name="detalles[{{ $indice }}][unidad_otro]"
-                                    value="{{ $detalle['unidad_otro'] ?? '' }}"
-                                    maxlength="100"
-                                    placeholder="Especifica otra unidad"
-                                    disabled
-                                >
-                            </div>
-
                             <div class="campo">
-                                <label>Código</label>
-
+                                <label>Descripción</label>
                                 <input
                                     type="text"
-                                    name="detalles[{{ $indice }}][codigo]"
-                                    value="{{ $detalle['codigo'] ?? '' }}"
+                                    name="detalles[{{ $indice }}][descripcion]"
+                                    value="{{ $detalle['descripcion'] ?? '' }}"
+                                    maxlength="100"
                                     data-required="true"
                                 >
                             </div>
 
-                        </div>
+                            <div class="campo">
+                                <label>Uso</label>
+                                <textarea
+                                    name="detalles[{{ $indice }}][uso]"
+                                    rows="2"
+                                    data-required="true"
+                                >{{ $detalle['uso'] ?? '' }}</textarea>
+                            </div>
 
-                        <div class="campo">
-                            <label>Descripción</label>
-
-                            <input
-                                type="text"
-                                name="detalles[{{ $indice }}][descripcion]"
-                                value="{{ $detalle['descripcion'] ?? '' }}"
-                                maxlength="100"
-                                data-required="true"
-                            >
-                        </div>
-
-                        <div class="campo">
-                            <label>Uso</label>
-
-                            <textarea
-                                name="detalles[{{ $indice }}][uso]"
-                                rows="2"
-                                data-required="true"
-                            >{{ $detalle['uso'] ?? '' }}</textarea>
-                        </div>
-
-                        <div class="formulario-grid">
+                            <div class="campo">
+                                <label>A crédito</label>
+                                <select
+                                    name="detalles[{{ $indice }}][credito]"
+                                    data-required="true"
+                                >
+                                    <option value="">Selecciona una opción</option>
+                                    <option value="1" @selected(($detalle['credito'] ?? '') == '1')>Sí</option>
+                                    <option value="0" @selected(($detalle['credito'] ?? '') == '0')>No</option>
+                                </select>
+                            </div>
 
                             <div class="campo">
                                 <label>Fecha de pago</label>
-
                                 <input
                                     type="date"
                                     name="detalles[{{ $indice }}][fecha_pago]"
@@ -499,30 +467,14 @@
                             </div>
 
                             <div class="campo">
-                                <label>¿Es a crédito?</label>
-
-                                <select
-                                    name="detalles[{{ $indice }}][credito]"
+                                <label>Código</label>
+                                <input
+                                    type="text"
+                                    name="detalles[{{ $indice }}][codigo]"
+                                    value="{{ $detalle['codigo'] ?? '' }}"
                                     data-required="true"
                                 >
-                                    <option value="">Selecciona una opción</option>
-
-                                    <option
-                                        value="1"
-                                        @selected(($detalle['credito'] ?? '') == '1')
-                                    >
-                                        Sí
-                                    </option>
-
-                                    <option
-                                        value="0"
-                                        @selected(($detalle['credito'] ?? '') == '0')
-                                    >
-                                        No
-                                    </option>
-                                </select>
                             </div>
-
                         </div>
 
                         <button
@@ -554,8 +506,18 @@
                 Cancelar
             </a>
 
-            <button type="submit" class="btn btn-principal">
-                Guardar pedido
+            <button type="submit" class="btn btn-secundario">
+                Guardar como borrador
+            </button>
+
+            <button
+                type="submit"
+                name="enviar_a_gerencia"
+                value="1"
+                class="btn btn-principal"
+                data-system-confirm="El pedido se guardará y se enviará a Gerencia para revisión. ¿Continuar?"
+            >
+                Guardar y enviar a Gerencia
             </button>
 
         </div>
@@ -563,13 +525,17 @@
     </form>
 
 </main>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
     const tipoPedido = document.getElementById('tipo_pedido_id');
+    const folioVisual = document.getElementById('folio_visual');
+    const folioEstimadoAyuda = document.getElementById('folio_estimado_ayuda');
     const seccionInterno = document.getElementById('seccion-pedido-interno');
-    const seccionAlm = document.getElementById('seccion-pedido-alm');
+    const seccionPartidas = document.getElementById('seccion-partidas');
+    const tituloSeccionPartidas = document.getElementById('titulo-seccion-partidas');
 
     const contenedor = document.getElementById('contenedor-partidas');
     const botonAgregar = document.getElementById('agregar-partida');
@@ -589,91 +555,54 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        // Mantener el comportamiento del campo Otro.
-        if (mostrar && seccion.id === 'seccion-pedido-alm') {
-            actualizarTodosLosCamposOtro();
-        }
     }
-
-
-    // MOSTRAR U OCULTAR EL CAMPO OTRO DE UNIDAD
-    function actualizarCampoOtro(partida) {
-
-        const selectUnidad = partida.querySelector('.unidad-select');
-        const campoOtro = partida.querySelector('.campo-unidad-otro');
-
-        if (!selectUnidad || !campoOtro) {
-            return;
-        }
-
-        const inputOtro = campoOtro.querySelector('input');
-
-        const opcion = selectUnidad.options[selectUnidad.selectedIndex];
-
-        const nombreUnidad = opcion
-            ? (opcion.dataset.nombre || '').trim().toLowerCase()
-            : '';
-
-        const esOtro = nombreUnidad === 'otro';
-
-        campoOtro.style.display = esOtro ? 'block' : 'none';
-
-        inputOtro.disabled = !esOtro;
-
-        // El campo nunca será obligatorio.
-        inputOtro.required = false;
-
-        // Si se selecciona otra unidad, limpiar el texto.
-        if (!esOtro) {
-            inputOtro.value = '';
-        }
-    }
-
-
-    // ACTUALIZAR TODOS LOS CAMPOS OTRO
-    function actualizarTodosLosCamposOtro() {
-
-        contenedor.querySelectorAll('.partida-pedido').forEach(partida => {
-            actualizarCampoOtro(partida);
-        });
-    }
-
 
     // ACTUALIZAR TIPO DE PEDIDO
     function actualizarTipoPedido() {
 
         const tipoId = tipoPedido.value;
+        const opcionSeleccionada = tipoPedido.selectedOptions[0];
 
-        // ID 1: Pedido general
-        // ID 2: Pedido interno
-        // ID 3: Pedido almacen
+        if (tipoId) {
+            folioVisual.value = opcionSeleccionada.dataset.folioEstimado || 'No disponible';
+            folioEstimadoAyuda.textContent =
+                'Estimación para ' + opcionSeleccionada.text.trim() +
+                '. No se reserva; el folio definitivo se confirma al guardar.';
+        } else {
+            folioVisual.value = 'Selecciona un tipo de pedido';
+            folioEstimadoAyuda.textContent =
+                'Estimaciones al abrir: ' + folioEstimadoAyuda.dataset.resumen +
+                '. No se reserva; el folio definitivo se confirma al guardar.';
+        }
 
         configurarSeccion(
             seccionInterno,
             tipoId === '2'
         );
 
+        const nombreTipo = (opcionSeleccionada?.dataset.nombre || '').trim().toLowerCase();
+        const mostrarPartidas = nombreTipo !== '';
         configurarSeccion(
-            seccionAlm,
-            tipoId === '3'
+            seccionPartidas,
+            mostrarPartidas
         );
 
-        actualizarTodosLosCamposOtro();
+        tituloSeccionPartidas.textContent = nombreTipo === 'pedido interno'
+            ? 'Partidas del pedido interno'
+            : (nombreTipo.includes('almacen') || nombreTipo.includes('almacén')
+                ? 'Partidas del pedido ALM'
+                : 'Partidas del pedido general');
+
+        if (
+            document.querySelector('.formulario-pedido-tabular')
+            && document.getElementById('seccion-origen')
+        ) {
+            document.getElementById('seccion-origen').after(seccionPartidas);
+        }
+
     }
 
     tipoPedido.addEventListener('change', actualizarTipoPedido);
-
-
-    // CAMBIAR UNIDAD EN CUALQUIER PARTIDA
-    contenedor.addEventListener('change', function (evento) {
-
-        if (evento.target.classList.contains('unidad-select')) {
-
-            const partida = evento.target.closest('.partida-pedido');
-
-            actualizarCampoOtro(partida);
-        }
-    });
 
 
     // ACTUALIZAR NÚMEROS DE PARTIDAS
@@ -694,28 +623,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         nuevaPartida.className = 'partida-pedido';
 
-        nuevaPartida.style.cssText =
-            'border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px;';
-
         nuevaPartida.innerHTML = `
             <h3>
                 Partida
                 <span class="numero-partida"></span>
             </h3>
 
-            <div class="formulario-grid">
-
-                <div class="campo">
-                    <label>Partida</label>
-
-                    <input
-                        type="number"
-                        name="detalles[${indice}][partida]"
-                        min="1"
-                        data-required="true"
-                    >
-                </div>
-
+            <div class="partida-campos">
                 <div class="campo">
                     <label>Cantidad</label>
 
@@ -732,7 +646,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <select
                         name="detalles[${indice}][unidad_id]"
-                        class="unidad-select"
                         data-required="true"
                     >
                         <option value="">Selecciona una unidad</option>
@@ -740,7 +653,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         @foreach ($unidades as $unidad)
                             <option
                                 value="{{ $unidad->id }}"
-                                data-nombre="{{ strtolower(trim($unidad->nombre)) }}"
                             >
                                 {{ $unidad->nombre }}
                             </option>
@@ -748,76 +660,34 @@ document.addEventListener('DOMContentLoaded', function () {
                     </select>
                 </div>
 
-                <div class="campo campo-unidad-otro" style="display: none;">
-                    <label>Otro</label>
-
-                    <input
-                        type="text"
-                        name="detalles[${indice}][unidad_otro]"
-                        maxlength="100"
-                        placeholder="Especifica otra unidad"
-                        disabled
-                    >
+                <div class="campo">
+                    <label>Descripción</label>
+                    <input type="text" name="detalles[${indice}][descripcion]" maxlength="100" data-required="true">
                 </div>
 
                 <div class="campo">
-                    <label>Código</label>
-
-                    <input
-                        type="text"
-                        name="detalles[${indice}][codigo]"
-                        data-required="true"
-                    >
-                </div>
-
-            </div>
-
-            <div class="campo">
-                <label>Descripción</label>
-
-                <input
-                    type="text"
-                    name="detalles[${indice}][descripcion]"
-                    maxlength="100"
-                    data-required="true"
-                >
-            </div>
-
-            <div class="campo">
-                <label>Uso</label>
-
-                <textarea
-                    name="detalles[${indice}][uso]"
-                    rows="2"
-                    data-required="true"
-                ></textarea>
-            </div>
-
-            <div class="formulario-grid">
-
-                <div class="campo">
-                    <label>Fecha de pago</label>
-
-                    <input
-                        type="date"
-                        name="detalles[${indice}][fecha_pago]"
-                        data-required="true"
-                    >
+                    <label>Uso</label>
+                    <textarea name="detalles[${indice}][uso]" rows="2" data-required="true"></textarea>
                 </div>
 
                 <div class="campo">
-                    <label>¿Es a crédito?</label>
-
-                    <select
-                        name="detalles[${indice}][credito]"
-                        data-required="true"
-                    >
+                    <label>A crédito</label>
+                    <select name="detalles[${indice}][credito]" data-required="true">
                         <option value="">Selecciona una opción</option>
                         <option value="1">Sí</option>
                         <option value="0">No</option>
                     </select>
                 </div>
 
+                <div class="campo">
+                    <label>Fecha de pago</label>
+                    <input type="date" name="detalles[${indice}][fecha_pago]" data-required="true">
+                </div>
+
+                <div class="campo">
+                    <label>Código</label>
+                    <input type="text" name="detalles[${indice}][codigo]" data-required="true">
+                </div>
             </div>
 
             <button
@@ -831,7 +701,6 @@ document.addEventListener('DOMContentLoaded', function () {
         contenedor.appendChild(nuevaPartida);
 
         actualizarNumerosPartidas();
-        actualizarCampoOtro(nuevaPartida);
         actualizarTipoPedido();
     });
 
@@ -851,7 +720,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             } else {
 
-                alert('El pedido debe tener al menos una partida.');
+                window.systemDialogs.notice('El pedido debe tener al menos una partida.');
             }
         }
     });
@@ -860,7 +729,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // INICIALIZAR FORMULARIO
     actualizarNumerosPartidas();
     actualizarTipoPedido();
-    actualizarTodosLosCamposOtro();
 
 });
 </script>

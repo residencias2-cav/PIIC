@@ -100,7 +100,7 @@
                                         <form
                                             action="{{ route('gerencia.destroy', $gerencia) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar esta gerencia?');"
+                                            data-system-confirm="¿Deseas eliminar esta gerencia?"
                                         >
                                             @csrf
                                             @method('DELETE')
@@ -148,6 +148,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

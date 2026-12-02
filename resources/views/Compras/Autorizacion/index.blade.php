@@ -3,20 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Autorizaciones pendientes</title>
+    <title>{{ $esCompras ? 'Recepción de pedidos' : 'Autorizaciones pendientes' }}</title>
+    <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
 <body>
 
+<div class="cavi-page cavi-page-interna">
+<x-cavi-background />
 <main class="catalogo-contenedor">
 
     <header class="catalogo-header">
         <div class="catalogo-header-info">
             <div class="catalogo-linea"></div>
             <div>
-                <h1 class="catalogo-titulo">Autorizaciones pendientes</h1>
+                <h1 class="catalogo-titulo">
+                    {{ $esCompras ? 'Recepción de pedidos' : 'Autorizaciones pendientes' }}
+                </h1>
                 <p class="catalogo-descripcion">
-                    Pedidos que requieren revisión y autorización.
+                    {{ $esCompras
+                        ? 'Pedidos autorizados por Gerencia pendientes de recepción y revisión.'
+                        : 'Pedidos que requieren revisión y autorización gerencial.' }}
                 </p>
             </div>
         </div>
@@ -45,8 +52,8 @@
                             <th>ID</th>
                             <th>Usuario</th>
                             <th>Pedido</th>
-                            <th>Proceso autorizado</th>
-                            <th>Fecha de autorización</th>
+                            <th>Etapa</th>
+                            <th>Fecha de recepción</th>
                             <th>Observaciones</th>
                             <th>Acciones</th>
                         </tr>
@@ -71,7 +78,7 @@
                                     {{ $autorizacion->pedido?->folio ?? 'Sin pedido' }}
                                 </td>
 
-                                <td>Pendiente</td>
+                                <td>{{ $esCompras ? 'Pendiente de recepción' : 'Pendiente de autorización' }}</td>
 
                                 <td>{{ $autorizacion->fecha_autorizacion }}</td>
 
@@ -101,7 +108,9 @@
                 </h2>
 
                 <p class="estado-vacio-texto">
-                    Actualmente no hay pedidos que requieran autorización.
+                    {{ $esCompras
+                        ? 'Actualmente no hay pedidos pendientes de recepción.'
+                        : 'Actualmente no hay pedidos que requieran autorización.' }}
                 </p>
             </div>
 
@@ -110,6 +119,7 @@
     </section>
 
 </main>
+</div>
 
 </body>
 </html>

@@ -110,7 +110,7 @@
 
                                     <form action="{{ route('datos_proveedor.destroy', $dato->id) }}"
                                           method="POST"
-                                          onsubmit="return confirm('¿Deseas eliminar este registro?')">
+                                          data-system-confirm="¿Deseas eliminar este registro?">
 
                                         @csrf
                                         @method('DELETE')
@@ -154,6 +154,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

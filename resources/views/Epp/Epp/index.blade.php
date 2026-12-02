@@ -126,7 +126,7 @@
                                         <form
                                             action="{{ route('epp.destroy', $epp) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar esta solicitud de EPP?');"
+                                            data-system-confirm="¿Deseas eliminar esta solicitud de EPP?"
                                         >
 
                                             @csrf
@@ -179,6 +179,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

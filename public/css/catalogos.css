@@ -88,6 +88,23 @@ body {
         0 4px 6px -4px rgba(15, 23, 42, 0.05);
 }
 
+.catalogo-card .filtros {
+    padding: 16px 16px 0;
+}
+
+.catalogo-card .filtros input {
+    width: min(100%, 420px);
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+}
+
+.catalogo-card .filtros input:focus {
+    border-color: #991b1b;
+    box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.08);
+}
+
 
 /* =========================================================
    TABLAS

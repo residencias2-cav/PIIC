@@ -96,7 +96,7 @@
                                         <form
                                             action="{{ route('lugar.destroy', $lugar) }}"
                                             method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar este lugar?');"
+                                            data-system-confirm="¿Deseas eliminar este lugar?"
                                         >
 
                                             @csrf
@@ -147,6 +147,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

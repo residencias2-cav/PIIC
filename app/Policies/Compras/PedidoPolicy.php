@@ -84,6 +84,7 @@ class PedidoPolicy
             && (
                 $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
                 || $this->estadoEs($pedido, EstadoSolicitudPedido::RECHAZADO_GERENCIA)
+                || $this->estadoEs($pedido, EstadoSolicitudPedido::DEVUELTO_COMPRAS)
             );
     }
 
@@ -131,6 +132,7 @@ class PedidoPolicy
             && (
                 $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
                 || $this->estadoEs($pedido, EstadoSolicitudPedido::RECHAZADO_GERENCIA)
+                || $this->estadoEs($pedido, EstadoSolicitudPedido::DEVUELTO_COMPRAS)
             );
     }
 
@@ -244,6 +246,16 @@ class PedidoPolicy
                 $pedido,
                 EstadoSolicitudPedido::EN_PROCESO
             );
+    }
+
+    public function confirmarSurtido(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $usuario->esSupervisor()
+            && (int) $pedido->created_by === (int) $usuario->id
+            && $this->estadoEs($pedido, EstadoSolicitudPedido::EN_PROCESO)
+            && $pedido->estado?->nombre_estado === 'Revisión Solicitante';
     }
 
     /**

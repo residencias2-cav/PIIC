@@ -26,11 +26,13 @@
             <div>
 
                 <h1 class="catalogo-titulo">
-                    Pedidos
+                    {{ $tipoPedido ? 'Pedidos de '.$tipoPedido->nombre : 'Pedidos' }}
                 </h1>
 
                 <p class="catalogo-descripcion">
-                    Consulta y administra los pedidos registrados.
+                    {{ $tipoPedido
+                        ? 'Consulta los pedidos de este tipo que están disponibles según tu perfil.'
+                        : 'Consulta los pedidos disponibles según tu perfil.' }}
                 </p>
 
             </div>
@@ -69,15 +71,25 @@
 
     <section class="catalogo-card">
 
+        <div class="filtros">
+            <input
+                type="search"
+                placeholder="Buscar pedidos..."
+                data-busqueda="tabla-pedidos"
+                aria-label="Buscar pedidos en la tabla"
+            >
+        </div>
+
         <div class="tabla-responsive">
 
-            <table class="catalogo-tabla">
+            <table id="tabla-pedidos" class="catalogo-tabla">
 
                 <thead>
 
                     <tr>
                         <th>Folio</th>
                         <th>Fecha</th>
+                        <th>Registrado</th>
                         <th>Tipo pedido</th>
                         <th>Gerencia</th>
                         <th>Empresa</th>
@@ -101,6 +113,10 @@
 
                             <td>
                                 {{ $pedido->fecha?->format('d/m/Y') }}
+                            </td>
+
+                            <td>
+                                {{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}
                             </td>
 
                             <td>
@@ -142,7 +158,7 @@
 
                         <tr>
 
-                            <td colspan="9" class="estado-vacio">
+                            <td colspan="10" class="estado-vacio">
 
                                 <p class="estado-vacio-titulo">
                                     No hay pedidos registrados
@@ -167,6 +183,29 @@
     </section>
 
 </main>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const buscador = document.querySelector('[data-busqueda="tabla-pedidos"]');
+    const tabla = document.getElementById('tabla-pedidos');
+
+    if (!buscador || !tabla) {
+        return;
+    }
+
+    buscador.addEventListener('input', function () {
+        const termino = buscador.value.toLocaleLowerCase().trim();
+
+        tabla.querySelectorAll('tbody tr').forEach(function (fila) {
+            fila.style.display = fila.textContent.toLocaleLowerCase().includes(termino)
+                ? ''
+                : 'none';
+        });
+    });
+});
+</script>
+
+    @include('Components.system-dialogs')
 
 </body>
 

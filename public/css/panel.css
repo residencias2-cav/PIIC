@@ -254,12 +254,17 @@ button {
 
 .actividad-item {
     display: grid;
-    grid-template-columns: 180px minmax(80px, 1fr) auto auto;
+    grid-template-columns: 160px minmax(80px, 1fr) auto minmax(150px, auto) auto;
     align-items: center;
     gap: 12px;
     padding: 13px 0;
     border-bottom: 1px solid #f1f5f9;
     font-size: 13px;
+}
+
+.actividad-item small {
+    color: #64748b;
+    font-size: 12px;
 }
 
 .actividad-item .icono-accion,
@@ -399,6 +404,12 @@ button {
     padding: 20px;
 }
 
+.panel-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
 /* FILTROS Y TABLAS */
 
 .filtros {
@@ -424,6 +435,20 @@ button {
 .tabla-responsive {
     width: 100%;
     overflow-x: auto;
+}
+
+.lista-pedidos-recientes {
+    max-height: 300px;
+    overflow: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.lista-pedidos-recientes thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8fafc;
 }
 
 table {

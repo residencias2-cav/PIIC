@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
     botonAgregar.addEventListener('click', function () {
 
         if (!trabajador.value || !articulo.value || !talla.value.trim()) {
-            alert('Completa todos los campos de EPP RC.');
+            window.systemDialogs.notice('Completa todos los campos de EPP RC.');
             return;
         }
 
@@ -179,3 +179,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+@include('Components.system-dialogs')

@@ -26,7 +26,7 @@ class StorePedidoRequest extends FormRequest
 
         // Identificar el tipo de pedido.
         $esInterno = $nombreTipo === 'pedido interno';
-        $esAlm = $nombreTipo === 'pedido almacen';
+        $requierePartidas = $tipoPedido !== null;
 
         $rules = [
 
@@ -36,12 +36,7 @@ class StorePedidoRequest extends FormRequest
                 'date',
             ],
 
-            'folio' => [
-                'required',
-                'string',
-                'max:20',
-                'unique:pedidos,folio',
-            ],
+            'folio' => ['prohibited'],
 
             'tipo_pedido_id' => [
                 'required',
@@ -79,12 +74,6 @@ class StorePedidoRequest extends FormRequest
                 'exists:tipo_compras,id',
             ],
 
-            'estado_id' => [
-                'required',
-                'integer',
-                'exists:estados,id',
-            ],
-
             'observaciones' => [
                 'required',
                 'string',
@@ -101,6 +90,11 @@ class StorePedidoRequest extends FormRequest
                 'required',
                 'integer',
                 'min:0',
+            ],
+
+            'enviar_a_gerencia' => [
+                'sometimes',
+                'boolean',
             ],
         ];
 
@@ -153,22 +147,16 @@ class StorePedidoRequest extends FormRequest
 
 
         // ==========================================
-        // PEDIDO ALM
+        // Todos los pedidos requieren al menos una partida.
         // ==========================================
 
-        if ($esAlm) {
+        if ($requierePartidas) {
 
             $rules = array_merge($rules, [
 
                 'detalles' => [
                     'required',
                     'array',
-                    'min:1',
-                ],
-
-                'detalles.*.partida' => [
-                    'required',
-                    'integer',
                     'min:1',
                 ],
 
@@ -214,8 +202,7 @@ class StorePedidoRequest extends FormRequest
 
         } else {
 
-            // No permitir partidas ALM
-            // cuando el tipo seleccionado sea diferente.
+            // No permitir partidas si el tipo no existe.
             $rules['detalles'] = [
                 'prohibited',
             ];
@@ -235,10 +222,6 @@ class StorePedidoRequest extends FormRequest
             'fecha.required' => 'El campo fecha es requerido.',
             'fecha.date' => 'La fecha no tiene un formato válido.',
 
-            'folio.required' => 'El campo folio es requerido.',
-            'folio.unique' => 'Este folio ya está registrado.',
-            'folio.max' => 'El folio no debe superar los 20 caracteres.',
-
             'tipo_pedido_id.required' => 'El campo tipo de pedido es requerido.',
             'tipo_pedido_id.exists' => 'El tipo de pedido seleccionado no existe.',
 
@@ -256,9 +239,6 @@ class StorePedidoRequest extends FormRequest
 
             'tipo_compra_id.required' => 'El campo tipo de compra es requerido.',
             'tipo_compra_id.exists' => 'El tipo de compra seleccionado no existe.',
-
-            'estado_id.required' => 'El campo estado es requerido.',
-            'estado_id.exists' => 'El estado seleccionado no existe.',
 
             'observaciones.required' => 'El campo observaciones es requerido.',
             'observaciones.max' => 'Las observaciones no deben superar los 200 caracteres.',
@@ -289,14 +269,10 @@ class StorePedidoRequest extends FormRequest
             'pedido_interno.fecha_entrega.date' => 'La fecha de entrega no es válida.',
 
 
-            // PEDIDO ALM
-            'detalles.required' => 'Debes agregar al menos una partida al pedido ALM.',
+            // PARTIDAS
+            'detalles.required' => 'Debes agregar al menos una partida al pedido.',
             'detalles.array' => 'Las partidas deben tener un formato válido.',
             'detalles.min' => 'Debes agregar al menos una partida.',
-
-            'detalles.*.partida.required' => 'El número de partida es requerido.',
-            'detalles.*.partida.integer' => 'El número de partida debe ser entero.',
-            'detalles.*.partida.min' => 'El número de partida debe ser mayor que cero.',
 
             'detalles.*.cantidad.required' => 'La cantidad es requerida.',
             'detalles.*.cantidad.integer' => 'La cantidad debe ser un número entero.',
@@ -326,10 +302,8 @@ class StorePedidoRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'folio' => $this->folio
-                ? strtoupper(trim($this->folio))
-                : null,
-        ]);
+        $this->replace(
+            $this->except(['folio', 'estado_id'])
+        );
     }
 }

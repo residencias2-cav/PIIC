@@ -4,27 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Revisar pedido</title>
+    <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
 <body>
 
+<div class="cavi-page cavi-page-interna">
+<x-cavi-background />
 <main class="formulario-card">
-
-    <header class="formulario-header">
-        <div class="catalogo-linea"></div>
-        <div>
-            <h1 class="formulario-titulo">Revisar pedido</h1>
-            <p class="formulario-descripcion">
-                Consulta la información del pedido antes de tomar una decisión.
-            </p>
-        </div>
-    </header>
 
     @php
         $pedido = $autorizacion->pedido;
         $tipoPedido = $pedido?->tipoPedido?->nombre;
         $tipoAutorizacion = $autorizacion->tipo_autorizacion;
     @endphp
+
+    <header class="formulario-header">
+        <div class="catalogo-linea"></div>
+        <div>
+            <h1 class="formulario-titulo">Revisar pedido</h1>
+            <p class="formulario-descripcion">
+                {{ $tipoAutorizacion === 'Compras'
+                    ? 'Revisa la solicitud completa antes de registrar su recepción, devolverla o rechazarla.'
+                    : 'Consulta la información completa antes de autorizar o devolver el pedido al supervisor.' }}
+            </p>
+        </div>
+    </header>
 
     @if(session('error'))
         <div class="mensaje-error">
@@ -156,55 +161,47 @@
             </div>
         </section>
 
-        @if($tipoPedido === 'Pedido almacen' || $tipoPedido === 'Pedido almacén')
-
-            <section class="formulario-seccion">
-                <h2 class="formulario-seccion-titulo">
-                    Detalles del pedido ALM
-                </h2>
-
-                @if($pedido->detallesPedido->count() > 0)
-
-                    <div class="tabla-responsive">
-                        <table class="catalogo-tabla">
-                            <thead>
+        <section class="formulario-seccion">
+            <h2 class="formulario-seccion-titulo">Partidas del pedido</h2>
+            @if($pedido->detallesPedido->isNotEmpty())
+                <div class="tabla-responsive">
+                    <table class="catalogo-tabla">
+                        <thead>
+                            <tr>
+                                <th>Partida</th>
+                                <th>Cantidad</th>
+                                <th>Unidad</th>
+                                <th>Descripción</th>
+                                <th>Uso</th>
+                                <th>Crédito</th>
+                                <th>Fecha de pago</th>
+                                <th>Código</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($pedido->detallesPedido as $detalle)
                                 <tr>
-                                    <th>Partida</th>
-                                    <th>Cantidad</th>
-                                    <th>Unidad</th>
-                                    <th>Descripción</th>
-                                    <th>Uso</th>
-                                    <th>Crédito</th>
-                                    <th>Fecha de pago</th>
-                                    <th>Código</th>
+                                    <td>{{ $detalle->partida }}</td>
+                                    <td>{{ $detalle->cantidad }}</td>
+                                    <td>{{ $detalle->unidad?->nombre ?? 'Sin unidad' }}</td>
+                                    <td>{{ $detalle->descripcion }}</td>
+                                    <td>{{ $detalle->uso }}</td>
+                                    <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
+                                    <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                                    <td>{{ $detalle->codigo }}</td>
                                 </tr>
-                            </thead>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="estado-vacio-texto">
+                    Este pedido no tiene partidas registradas.
+                </p>
+            @endif
+        </section>
 
-                            <tbody>
-                                @foreach($pedido->detallesPedido as $detalle)
-                                    <tr>
-                                        <td>{{ $detalle->partida }}</td>
-                                        <td>{{ $detalle->cantidad }}</td>
-                                        <td>{{ $detalle->unidad?->nombre ?? 'Sin unidad' }}</td>
-                                        <td>{{ $detalle->descripcion }}</td>
-                                        <td>{{ $detalle->uso }}</td>
-                                        <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
-                                        <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? 'Sin fecha' }}</td>
-                                        <td>{{ $detalle->codigo }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                @else
-                    <p class="estado-vacio-texto">
-                        Este pedido no tiene detalles registrados.
-                    </p>
-                @endif
-            </section>
-
-        @elseif($tipoPedido === 'Pedido interno')
+        @if($tipoPedido === 'Pedido interno')
 
             <section class="formulario-seccion">
                 <h2 class="formulario-seccion-titulo">
@@ -255,7 +252,7 @@
             <section class="formulario-seccion">
 
                 <h2 class="formulario-seccion-titulo">
-                    Decisión de autorización
+                    {{ $tipoAutorizacion === 'Compras' ? 'Atención de Compras' : 'Decisión de Gerencia' }}
                 </h2>
 
                 <div class="formulario-grid">
@@ -268,20 +265,34 @@
                     </div>
 
                     <div class="campo">
-                        <label for="resultado">Decisión</label>
+                        <label for="resultado">{{ $tipoAutorizacion === 'Compras' ? 'Acción' : 'Decisión' }}</label>
 
                         <select name="resultado" id="resultado" required>
-                            <option value="">Selecciona una decisión</option>
+                            <option value="">Selecciona una opción</option>
 
-                            <option value="Autorizado"
-                                {{ old('resultado') === 'Autorizado' ? 'selected' : '' }}>
-                                Autorizar pedido
-                            </option>
-
-                            <option value="Rechazado"
-                                {{ old('resultado') === 'Rechazado' ? 'selected' : '' }}>
-                                Rechazar pedido
-                            </option>
+                            @if ($tipoAutorizacion === 'Compras')
+                                <option value="Recibido"
+                                    @selected(old('resultado') === 'Recibido')>
+                                    Registrar como recibido
+                                </option>
+                                <option value="Devuelto"
+                                    @selected(old('resultado') === 'Devuelto')>
+                                    Devolver al supervisor para correcciones
+                                </option>
+                                <option value="Rechazado"
+                                    @selected(old('resultado') === 'Rechazado')>
+                                    Rechazar definitivamente
+                                </option>
+                            @else
+                                <option value="Autorizado"
+                                    @selected(old('resultado') === 'Autorizado')>
+                                    Autorizar pedido
+                                </option>
+                                <option value="Rechazado"
+                                    @selected(old('resultado') === 'Rechazado')>
+                                    Rechazar y devolver al supervisor
+                                </option>
+                            @endif
                         </select>
 
                         @error('resultado')
@@ -291,7 +302,7 @@
 
                     <div class="campo">
                         <label for="observaciones">
-                            Observaciones de autorización
+                            Observaciones
                         </label>
 
                         <textarea name="observaciones"
@@ -318,8 +329,8 @@
 
                 <button type="submit"
                         class="btn btn-principal"
-                        onclick="return confirm('¿Confirmas la decisión seleccionada para este pedido?')">
-                    Registrar decisión
+                        data-system-confirm="¿Confirmas la decisión seleccionada para este pedido?">
+                    {{ $tipoAutorizacion === 'Compras' ? 'Registrar acción de Compras' : 'Registrar decisión' }}
                 </button>
 
             </div>
@@ -342,6 +353,7 @@
     @endif
 
 </main>
+</div>
 
 </body>
 </html>

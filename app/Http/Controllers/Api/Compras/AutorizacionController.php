@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api\Compras;
 use App\Enums\EstadoSolicitudPedido;
 use App\Http\Controllers\Controller;
 use App\Models\Compras\Autorizacion;
+use App\Models\Compras\Pedido;
+use App\Services\Compras\PedidoTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class AutorizacionController extends Controller
 {
@@ -30,7 +33,12 @@ class AutorizacionController extends Controller
             ->orderByDesc('id')
             ->paginate(10);
 
-        return view('Compras.Autorizacion.index', compact('autorizaciones'));
+        $esCompras = $usuario->esCompras();
+
+        return view(
+            'Compras.Autorizacion.index',
+            compact('autorizaciones', 'esCompras')
+        );
     }
 
     /**
@@ -96,11 +104,6 @@ class AutorizacionController extends Controller
                 ->with('error', 'Esta autorización ya fue procesada.');
         }
 
-        $datos = $request->validate([
-            'resultado' => 'required|in:Autorizado,Rechazado',
-            'observaciones' => 'nullable|string|max:150',
-        ]);
-
         $pedido = $autorizacion->pedido;
 
         if (!$pedido) {
@@ -108,6 +111,20 @@ class AutorizacionController extends Controller
                 ->route('autorizacion.index')
                 ->with('error', 'No se encontró el pedido relacionado.');
         }
+
+        $resultadosPermitidos = $autorizacion->tipo_autorizacion === 'Compras'
+            ? ['Recibido', 'Devuelto', 'Rechazado']
+            : ['Autorizado', 'Rechazado'];
+
+        $datos = $request->validate([
+            'resultado' => ['required', 'in:'.implode(',', $resultadosPermitidos)],
+            'observaciones' => [
+                'nullable',
+                'string',
+                'max:150',
+                'required_if:resultado,Devuelto,Rechazado',
+            ],
+        ]);
 
         $resultado = $datos['resultado'];
 
@@ -122,13 +139,15 @@ class AutorizacionController extends Controller
                 : EstadoSolicitudPedido::RECHAZADO_GERENCIA;
         } elseif ($autorizacion->tipo_autorizacion === 'Compras') {
             Gate::authorize(
-                $resultado === 'Autorizado' ? 'autorizarCompras' : 'rechazarCompras',
+                $resultado === 'Rechazado' ? 'rechazarCompras' : 'procesar',
                 $pedido
             );
 
-            $nuevoEstado = $resultado === 'Autorizado'
+            $nuevoEstado = $resultado === 'Recibido'
                 ? EstadoSolicitudPedido::EN_PROCESO
-                : EstadoSolicitudPedido::RECHAZADO_COMPRAS;
+                : ($resultado === 'Devuelto'
+                    ? EstadoSolicitudPedido::DEVUELTO_COMPRAS
+                    : EstadoSolicitudPedido::RECHAZADO_COMPRAS);
         } else {
             return redirect()
                 ->route('autorizacion.index')
@@ -142,21 +161,83 @@ class AutorizacionController extends Controller
             $nuevoEstado,
             $datos
         ) {
-            $autorizacion->update([
-                'proceso_autorizado' => true,
+            $autorizacionBloqueada = Autorizacion::whereKey(
+                $autorizacion->getKey()
+            )
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                !$this->perteneceAlUsuario($autorizacionBloqueada)
+                || $autorizacionBloqueada->resultado !== 'Pendiente'
+            ) {
+                throw ValidationException::withMessages([
+                    'autorizacion' => 'Esta autorización ya no está disponible para procesarse.',
+                ]);
+            }
+
+            $pedidoBloqueado = Pedido::whereKey($pedido->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::authorize(
+                $autorizacionBloqueada->tipo_autorizacion === 'Gerencia'
+                    ? ($resultado === 'Autorizado' ? 'autorizar' : 'rechazar')
+                    : ($resultado === 'Rechazado' ? 'rechazarCompras' : 'procesar'),
+                $pedidoBloqueado
+            );
+
+            $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
+            $observaciones = $datos['observaciones'] ?? '';
+
+            $autorizacionBloqueada->update([
+                'proceso_autorizado' => in_array(
+                    $resultado,
+                    ['Autorizado', 'Recibido'],
+                    true
+                ),
                 'resultado' => $resultado,
                 'fecha_autorizacion' => now()->format('d/m/Y H:i'),
-                'observaciones' => $datos['observaciones'] ?? '',
+                'observaciones' => $observaciones,
             ]);
 
-            $pedido->update([
-                'estado_solicitud' => $nuevoEstado,
-            ]);
+            if (
+                $autorizacionBloqueada->tipo_autorizacion === 'Compras'
+                && $resultado === 'Recibido'
+            ) {
+                app(PedidoTrackingService::class)
+                    ->registrarRecepcionCompras($pedidoBloqueado);
+            } else {
+                $pedidoBloqueado->update([
+                    'estado_solicitud' => $nuevoEstado,
+                ]);
+            }
+
+            app(PedidoTrackingService::class)->registrarEvento(
+                $pedidoBloqueado,
+                Auth::user(),
+                strtolower($autorizacionBloqueada->tipo_autorizacion).'_'.$resultado,
+                $estadoAnterior,
+                $nuevoEstado->value,
+                $observaciones
+            );
         });
 
-        $mensaje = $resultado === 'Autorizado'
-            ? 'El pedido fue autorizado correctamente.'
-            : 'El pedido fue rechazado correctamente.';
+        app(PedidoTrackingService::class)->registrarNotificacion(
+            $pedido,
+            'Supervisor',
+            (int) $pedido->created_by
+        );
+
+        $mensaje = $autorizacion->tipo_autorizacion === 'Gerencia'
+            ? ($resultado === 'Autorizado'
+                ? 'El pedido fue autorizado por Gerencia.'
+                : 'Gerencia devolvió el pedido al supervisor para correcciones.')
+            : ($resultado === 'Recibido'
+                ? 'Compras registró la recepción del pedido.'
+                : ($resultado === 'Devuelto'
+                    ? 'Compras devolvió el pedido para correcciones.'
+                    : 'El pedido fue rechazado definitivamente por Compras.'));
 
         return redirect()
             ->route('autorizacion.index')
