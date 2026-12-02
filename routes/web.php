@@ -44,7 +44,7 @@ use App\Http\Controllers\PanelController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\EmailTwoFactorController;
 use App\Http\Controllers\Admin\SeguridadUsuarioController;
-use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\Api\Usuarios\UsuarioController;
     /*
     |--------------
     | PAGINA PRINCIPAL
@@ -119,17 +119,26 @@ Route::middleware('auth')->group(function () {
     })->name('seguridad');
 
 
-// Administración de usuarios
+//ADMINISTRACIÓN DE USUARIOS
 Route::prefix('admin/usuarios')
     ->name('admin.usuarios.')
     ->middleware('can:administrar-usuarios')
     ->group(function () {
-        Route::get('/', [UsuarioController::class, 'index'])->name('index');
-        Route::get('/crear', [UsuarioController::class, 'create'])->name('create');
-        Route::get('/{usuario}', [UsuarioController::class, 'show'])->name('show');
-        Route::get('/{usuario}/editar', [UsuarioController::class, 'edit'])->name('edit');
+        Route::get('/', [UsuarioController::class, 'vistaIndex'])
+            ->name('index');
+        Route::get('/crear', [UsuarioController::class, 'vistaCreate'])
+            ->name('create');
+        Route::post('/', [UsuarioController::class, 'guardarWeb'])
+            ->name('store');
+        Route::get('/{usuario}/editar', [UsuarioController::class, 'vistaEdit'])
+            ->name('edit');
+        Route::put('/{usuario}', [UsuarioController::class, 'actualizarWeb'])
+            ->name('update');
+        Route::get('/{usuario}', [UsuarioController::class, 'vistaShow'])
+            ->name('show');
     });
-    
+
+
     /*
     |--------------
     | CATÁLOGOS

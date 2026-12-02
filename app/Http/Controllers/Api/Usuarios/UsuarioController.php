@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api\Usuarios;
 
 use App\Models\Usuarios\Usuario;
 use Illuminate\Http\Request;
@@ -8,6 +8,7 @@ use App\Http\Requests\Usuarios\{
     StoreUsuarioRequest,
     UpdateUsuarioRequest
     };
+use App\Http\Controllers\Controller;
 
 class UsuarioController extends Controller
 {
@@ -101,4 +102,77 @@ class UsuarioController extends Controller
             'message' => 'Usuario eliminado correctamente',
         ], 200);
     }
+
+
+    public function vistaIndex()
+    {
+        $usuarios = Usuario::with([
+            'trabajador',
+            'gerencia',
+            'tipoUsuario',
+        ])
+            ->orderByDesc('id')
+            ->paginate(10);
+
+        return view('Usuarios.Usuario.index', compact('usuarios'));
+    }
+
+    public function vistaCreate()
+    {
+        $trabajadores = \App\Models\Usuarios\Trabajador::orderBy('nombre')->get();
+        $gerencias = \App\Models\Catalogos\Gerencia::orderBy('nombre')->get();
+        $tiposUsuario = \App\Models\Catalogos\TipoUsuario::orderBy('nombre')->get();
+
+        return view('Usuarios.Usuario.create', compact(
+            'trabajadores',
+            'gerencias',
+            'tiposUsuario'
+        ));
+    }
+
+    public function guardarWeb(StoreUsuarioRequest $request)
+    {
+        Usuario::create($request->validated());
+
+        return redirect()
+            ->route('Usuarios.Usuario.index')
+            ->with('success', 'Usuario registrado correctamente.');
+    }
+
+    public function vistaShow(Usuario $usuario)
+    {
+        $usuario->load([
+            'trabajador',
+            'gerencia',
+            'tipoUsuario',
+        ]);
+
+        return view('Usuarios.Usuario.show', compact('usuario'));
+    }
+
+    public function vistaEdit(Usuario $usuario)
+    {
+        $trabajadores = \App\Models\Usuarios\Trabajador::orderBy('nombre')->get();
+        $gerencias = \App\Models\Catalogos\Gerencia::orderBy('nombre')->get();
+        $tiposUsuario = \App\Models\Catalogos\TipoUsuario::orderBy('nombre')->get();
+
+        return view('admin.usuarios.edit', compact(
+            'usuario',
+            'trabajadores',
+            'gerencias',
+            'tiposUsuario'
+        ));
+    }
+
+    public function actualizarWeb(
+        UpdateUsuarioRequest $request,
+        Usuario $usuario
+    ) {
+        $usuario->update($request->validated());
+
+        return redirect()
+            ->route('Usuarios.Usuario.show', $usuario)
+            ->with('success', 'Usuario actualizado correctamente.');
+    }
+
 }
