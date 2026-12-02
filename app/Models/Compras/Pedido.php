@@ -125,6 +125,11 @@ class Pedido extends Model
         return $this->hasOne(Autorizacion::class, 'pedidos_id');
     }
 
+    public function creador()
+    {
+        return $this->belongsTo(Usuario::class, 'created_by');
+    }
+
     public function cotizacion()
     {
         return $this->hasOne(Cotizacion::class);

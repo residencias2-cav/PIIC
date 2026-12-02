@@ -217,6 +217,7 @@ class PedidoController extends Controller
             'ubicacion',
             'tipoCompra',
             'estado',
+            'creador.trabajador',
             'pedidosInternos.tipoServicio',
             'detallesPedido.unidad',
         ]);

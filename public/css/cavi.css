@@ -1,0 +1,594 @@
+/* =========================================================
+   SISTEMA VISUAL GRUPO CAVI
+   ========================================================= */
+
+:root {
+    /* Identidad */
+    --cavi-rojo: #991b1b;
+    --cavi-rojo-accion: #b30813;
+    --cavi-rojo-secundario: #b91c1c;
+
+    /* Texto */
+    --cavi-texto: #1e293b;
+    --cavi-texto-fuerte: #0f172a;
+    --cavi-texto-secundario: #475569;
+    --cavi-texto-suave: #64748b;
+
+    /* Fondos */
+    --cavi-fondo: #f8fafc;
+    --cavi-fondo-secundario: #f1f5f9;
+    --cavi-blanco: #ffffff;
+
+    /* Bordes */
+    --cavi-borde: #cbd5e1;
+    --cavi-borde-suave: #f1f5f9;
+
+    /* Estados */
+    --estado-gris-texto: #374151;
+    --estado-gris-fondo: #e5e7eb;
+
+    --estado-amarillo-texto: #854d0e;
+    --estado-amarillo-fondo: #fef9c3;
+
+    --estado-ambar-texto: #92400e;
+    --estado-ambar-fondo: #fde68a;
+
+    --estado-azul-texto: #1e40af;
+    --estado-azul-fondo: #dbeafe;
+
+    --estado-naranja-texto: #9a3412;
+    --estado-naranja-fondo: #ffedd5;
+
+    --estado-verde-texto: #166534;
+    --estado-verde-fondo: #dcfce7;
+
+    --estado-verde-oscuro: #14532d;
+    --estado-verde-final: #bbf7d0;
+
+    --estado-rojo-texto: #991b1b;
+    --estado-rojo-fondo: #fee2e2;
+
+    /* Dimensiones */
+    --cavi-radio-input: 9px;
+    --cavi-radio-boton: 11px;
+    --cavi-radio-card: 18px;
+
+    /* Sombras */
+    --cavi-sombra-card:
+        0 30px 60px rgba(15, 23, 42, 0.12),
+        0 10px 25px rgba(15, 23, 42, 0.05);
+
+    --cavi-sombra-boton:
+        0 10px 18px rgba(185, 28, 28, 0.22);
+}
+
+
+/* =========================================================
+   RESET GENERAL
+   ========================================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    color: var(--cavi-texto);
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--cavi-fondo) 0%,
+            var(--cavi-fondo-secundario) 50%,
+            var(--cavi-fondo) 100%
+        );
+}
+
+
+/* =========================================================
+   TARJETAS
+   ========================================================= */
+
+.cavi-card {
+    position: relative;
+
+    background: rgba(255, 255, 255, 0.97);
+
+    border: 1px solid var(--cavi-borde-suave);
+    border-radius: var(--cavi-radio-card);
+
+    box-shadow: var(--cavi-sombra-card);
+}
+
+.cavi-card-acento {
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 40%;
+    height: 4px;
+
+    background: var(--cavi-rojo);
+
+    border-radius:
+        18px
+        0
+        8px
+        0;
+}
+
+
+/* =========================================================
+   ENCABEZADOS
+   ========================================================= */
+
+.cavi-titulo {
+    margin: 0;
+
+    color: var(--cavi-texto);
+
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.cavi-subtitulo {
+    margin: 8px 0 0;
+
+    color: var(--cavi-texto-secundario);
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cavi-linea {
+    width: 55px;
+    height: 2px;
+
+    margin: 18px 0;
+
+    background: var(--cavi-rojo);
+}
+
+
+/* =========================================================
+   CAMPOS
+   ========================================================= */
+
+.cavi-campo {
+    margin-bottom: 18px;
+}
+
+.cavi-campo label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    color: #334155;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cavi-input,
+.cavi-select,
+.cavi-textarea {
+    width: 100%;
+
+    background: var(--cavi-blanco);
+
+    border: 1px solid var(--cavi-borde);
+    border-radius: var(--cavi-radio-input);
+
+    outline: none;
+
+    color: var(--cavi-texto-fuerte);
+
+    font-family: inherit;
+    font-size: 14px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.cavi-input,
+.cavi-select {
+    min-height: 48px;
+
+    padding: 0 14px;
+}
+
+.cavi-textarea {
+    min-height: 110px;
+
+    padding: 14px;
+
+    resize: vertical;
+}
+
+.cavi-input:focus,
+.cavi-select:focus,
+.cavi-textarea:focus {
+    border-color: var(--cavi-rojo);
+
+    box-shadow:
+        0 0 0 4px rgba(153, 27, 27, 0.08);
+}
+
+
+/* =========================================================
+   BOTONES
+   ========================================================= */
+
+.cavi-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 9px;
+
+    min-height: 42px;
+
+    padding: 9px 16px;
+
+    border-radius: var(--cavi-radio-boton);
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.cavi-btn:hover {
+    transform: translateY(-1px);
+}
+
+.cavi-btn-primary {
+    color: #ffffff;
+
+    background: var(--cavi-rojo-accion);
+
+    border: 1px solid var(--cavi-rojo-accion);
+
+    box-shadow: var(--cavi-sombra-boton);
+}
+
+.cavi-btn-primary:hover {
+    background: var(--cavi-rojo);
+
+    border-color: var(--cavi-rojo);
+}
+
+.cavi-btn-secondary {
+    color: var(--cavi-texto-secundario);
+
+    background: var(--cavi-blanco);
+
+    border: 1px solid var(--cavi-borde);
+}
+
+.cavi-btn-secondary:hover {
+    color: var(--cavi-rojo);
+
+    border-color: var(--cavi-rojo);
+}
+
+.cavi-btn-success {
+    color: #ffffff;
+    background: #15803d;
+    border: 1px solid #15803d;
+}
+
+.cavi-btn-danger {
+    color: #ffffff;
+    background: #b91c1c;
+    border: 1px solid #b91c1c;
+}
+
+
+/* =========================================================
+   MENSAJES
+   ========================================================= */
+
+.cavi-alert {
+    margin-bottom: 20px;
+
+    padding: 14px 16px;
+
+    border-radius: 8px;
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cavi-alert-error {
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+}
+
+.cavi-alert-success {
+    color: #166534;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+}
+
+
+/* =========================================================
+   ESTADOS DE PEDIDOS
+   ========================================================= */
+
+.estado {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.estado-borrador {
+    color: var(--estado-gris-texto);
+    background: var(--estado-gris-fondo);
+}
+
+.estado-pendiente-gerencia {
+    color: var(--estado-amarillo-texto);
+    background: var(--estado-amarillo-fondo);
+}
+
+.estado-rechazado-gerencia {
+    color: var(--estado-ambar-texto);
+    background: var(--estado-ambar-fondo);
+}
+
+.estado-autorizado-gerencia {
+    color: var(--estado-azul-texto);
+    background: var(--estado-azul-fondo);
+}
+
+.estado-enviado-compras {
+    color: var(--estado-naranja-texto);
+    background: var(--estado-naranja-fondo);
+}
+
+.estado-en-proceso {
+    color: var(--estado-verde-texto);
+    background: var(--estado-verde-fondo);
+}
+
+.estado-atendido {
+    color: var(--estado-verde-oscuro);
+    background: var(--estado-verde-final);
+}
+
+.estado-rechazado-compras {
+    color: var(--estado-rojo-texto);
+    background: var(--estado-rojo-fondo);
+}
+
+
+/* =========================================================
+   TABLAS
+   ========================================================= */
+
+.cavi-tabla-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.cavi-tabla {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    background: var(--cavi-blanco);
+}
+
+.cavi-tabla th,
+.cavi-tabla td {
+    padding: 13px 14px;
+
+    border-bottom: 1px solid var(--cavi-borde-suave);
+
+    text-align: left;
+    vertical-align: middle;
+}
+
+.cavi-tabla th {
+    color: var(--cavi-texto-secundario);
+
+    background: #f8fafc;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cavi-tabla td {
+    font-size: 14px;
+}
+
+.cavi-tabla tbody tr:hover {
+    background: #f8fafc;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 700px) {
+
+    .cavi-titulo {
+        font-size: 24px;
+    }
+
+    .cavi-btn {
+        width: 100%;
+    }
+}
+
+/* =========================================================
+   FONDO CAVI PARA PANTALLAS INTERNAS
+   ========================================================= */
+
+.cavi-page {
+    position: relative;
+
+    min-height: 100vh;
+
+    background:
+        linear-gradient(
+            135deg,
+            #f8fafc 0%,
+            #f1f5f9 50%,
+            #f8fafc 100%
+        );
+
+    overflow-x: hidden;
+}
+
+.cavi-page > .app,
+.cavi-page > .contenido,
+.cavi-page > main {
+    position: relative;
+    z-index: 10;
+}
+
+/* =========================================================
+   DECORACIÓN CAVI
+   ========================================================= */
+
+.decoracion {
+    position: absolute;
+    pointer-events: none;
+}
+
+.decoracion-superior {
+    top: -145px;
+    left: -145px;
+
+    width: 290px;
+    height: 290px;
+
+    transform: rotate(45deg);
+
+    background: #991b1b;
+
+    box-shadow:
+        24px 24px 0 #b91c1c,
+        48px 48px 0 rgba(153, 27, 27, 0.20);
+}
+
+.decoracion-inferior {
+    right: -190px;
+    bottom: -190px;
+
+    width: 390px;
+    height: 390px;
+
+    transform: rotate(45deg);
+
+    background: #991b1b;
+
+    box-shadow:
+        -25px -25px 0 #b91c1c,
+        -50px -50px 0 rgba(153, 27, 27, 0.22);
+}
+
+.linea-diagonal {
+    position: absolute;
+
+    height: 2px;
+
+    background: #b91c1c;
+
+    transform: rotate(-45deg);
+
+    opacity: 0.85;
+
+    pointer-events: none;
+}
+
+.linea-superior-1 {
+    top: 90px;
+    left: 90px;
+
+    width: 430px;
+}
+
+.linea-superior-2 {
+    top: 135px;
+    left: 70px;
+
+    width: 510px;
+}
+
+.linea-inferior-1 {
+    right: 40px;
+    bottom: 170px;
+
+    width: 500px;
+}
+
+.linea-inferior-2 {
+    right: 10px;
+    bottom: 220px;
+
+    width: 580px;
+}
+
+.cavi-page {
+    position: relative;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.cavi-page-interna {
+    background: linear-gradient(
+        135deg,
+        #f8fafc 0%,
+        #f1f5f9 50%,
+        #f8fafc 100%
+    );
+}
+
+.cavi-page-interna > .decoracion,
+.cavi-page-interna > .linea-diagonal {
+    opacity: 0.15;
+}
+
+.cavi-page-interna > .catalogo-contenedor {
+    position: relative;
+    z-index: 10;
+}
