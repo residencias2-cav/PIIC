@@ -44,6 +44,7 @@ use App\Http\Controllers\PanelController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\EmailTwoFactorController;
 use App\Http\Controllers\Admin\SeguridadUsuarioController;
+use App\Http\Controllers\UsuarioController;
     /*
     |--------------
     | PAGINA PRINCIPAL
@@ -117,6 +118,18 @@ Route::middleware('auth')->group(function () {
         return view('auth.seguridad');
     })->name('seguridad');
 
+
+// Administración de usuarios
+Route::prefix('admin/usuarios')
+    ->name('admin.usuarios.')
+    ->middleware('can:administrar-usuarios')
+    ->group(function () {
+        Route::get('/', [UsuarioController::class, 'index'])->name('index');
+        Route::get('/crear', [UsuarioController::class, 'create'])->name('create');
+        Route::get('/{usuario}', [UsuarioController::class, 'show'])->name('show');
+        Route::get('/{usuario}/editar', [UsuarioController::class, 'edit'])->name('edit');
+    });
+    
     /*
     |--------------
     | CATÁLOGOS
@@ -271,20 +284,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'vistaShow'])
         ->name('pedido.show');
     Route::get('/pedidos/{pedido}/edit',[PedidoController::class, 'vistaEdit'])
-    ->name('pedido.edit');
+        ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])
-    ->name('pedido.store');
-Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
-    ->name('pedido.update');
-Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
-    ->name('pedido.destroy');
-Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
-    ->name('pedido.enviarGerencia');
-Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
-    ->name('pedido.confirmar');
+        ->name('pedido.store');
+    Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
+        ->name('pedido.update');
+    Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
+        ->name('pedido.destroy');
+    Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
+        ->name('pedido.enviarGerencia');
+    Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
+        ->name('pedido.confirmar');
 
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])
-            ->name('cotizaciones.index');
+        ->name('cotizaciones.index');
     Route::get('/cotizaciones/create', [CotizacionController::class, 'create'])
         ->name('cotizaciones.create');
     Route::post('/cotizaciones', [CotizacionController::class, 'store'])
