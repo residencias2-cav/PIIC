@@ -12,144 +12,168 @@
 
 <body>
 
-    <main class="catalogo-contenedor">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="catalogo-header">
+        {{-- Decoraciones iguales a Login --}}
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-header-info">
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-                <div class="catalogo-linea"></div>
+        <main class="catalogo-contenedor">
 
-                <div>
-                    <h1 class="catalogo-titulo">
-                        Artículos
-                    </h1>
+            {{-- Encabezado --}}
+            <header class="catalogo-header">
 
-                    <p class="catalogo-descripcion">
-                        Consulta y administración de los artículos registrados.
-                    </p>
+                <div class="catalogo-header-info">
+
+                    <div class="catalogo-linea"></div>
+
+                    <div>
+                        <h1 class="catalogo-titulo">
+                            Artículos
+                        </h1>
+
+                        <p class="catalogo-descripcion">
+                            Consulta y administración de los artículos registrados.
+                        </p>
+                    </div>
+
                 </div>
 
-            </div>
+                <a
+                    href="{{ route('articulo.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nuevo artículo
+                </a>
 
-            <a
-                href="{{ route('articulo.create') }}"
-                class="btn btn-principal"
-            >
-                Nuevo artículo
-            </a>
+                <div class="catalogo-header-acciones">
+                    <a href="{{ route('panel') }}" class="btn btn-secundario">
+                        Regresar al panel
+                    </a>
+                </div>
 
-        </header>
-
-
-        {{-- Mensaje de éxito --}}
-        @if (session('success'))
-
-            <div class="mensaje-exito">
-                {{ session('success') }}
-            </div>
-
-        @endif
+            </header>
 
 
-        {{-- Tarjeta de la tabla --}}
-        <section class="catalogo-card">
+            {{-- Mensaje de éxito --}}
+            @if (session('success'))
 
-            <div class="tabla-responsive">
+                <div class="mensaje-exito">
+                    {{ session('success') }}
+                </div>
 
-                <table class="catalogo-tabla">
+            @endif
 
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Nombre</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
 
-                    <tbody>
+            {{-- Tarjeta de la tabla --}}
+            <section class="catalogo-card">
 
-                        @forelse ($articulos as $articulo)
+                <div class="tabla-responsive">
 
+                    <table class="catalogo-tabla">
+
+                        <thead>
                             <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
 
-                                <td>
-                                    {{ $articulo->id }}
-                                </td>
+                        <tbody>
 
-                                <td>
-                                    {{ $articulo->nombre }}
-                                </td>
+                            @forelse ($articulos as $articulo)
 
-                                <td>
+                                <tr>
 
-                                    <div class="acciones">
+                                    <td>
+                                        {{ $articulo->id }}
+                                    </td>
 
-                                        <a
-                                            href="{{ route('articulo.edit', $articulo) }}"
-                                            class="btn btn-editar"
-                                        >
-                                            Editar
-                                        </a>
+                                    <td>
+                                        {{ $articulo->nombre }}
+                                    </td>
 
+                                    <td>
 
+                                        <div class="acciones">
                                         <form
                                             action="{{ route('articulo.destroy', $articulo) }}"
                                             method="POST"
                                             data-system-confirm="¿Deseas eliminar este artículo?"
                                         >
 
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-eliminar"
+                                            <a
+                                                href="{{ route('articulo.edit', $articulo) }}"
+                                                class="btn btn-editar"
                                             >
-                                                Eliminar
-                                            </button>
+                                                Editar
+                                            </a>
 
-                                        </form>
 
-                                    </div>
+                                            <form
+                                                action="{{ route('articulo.destroy', $articulo) }}"
+                                                method="POST"
+                                                onsubmit="return confirm('¿Deseas eliminar este artículo?');"
+                                            >
 
-                                </td>
+                                                @csrf
+                                                @method('DELETE')
 
-                            </tr>
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-eliminar"
+                                                >
+                                                    Eliminar
+                                                </button>
 
-                        @empty
+                                            </form>
 
-                            <tr>
+                                        </div>
 
-                                <td
-                                    colspan="3"
-                                    class="estado-vacio"
-                                >
+                                    </td>
 
-                                    <p class="estado-vacio-titulo">
-                                        No hay artículos registrados
-                                    </p>
+                                </tr>
 
-                                    <p class="estado-vacio-texto">
-                                        Registra un artículo para comenzar.
-                                    </p>
+                            @empty
 
-                                </td>
+                                <tr>
 
-                            </tr>
+                                    <td
+                                        colspan="3"
+                                        class="estado-vacio"
+                                    >
 
-                        @endforelse
+                                        <p class="estado-vacio-titulo">
+                                            No hay artículos registrados
+                                        </p>
 
-                    </tbody>
+                                        <p class="estado-vacio-texto">
+                                            Registra un artículo para comenzar.
+                                        </p>
 
-                </table>
+                                    </td>
 
-            </div>
+                                </tr>
 
-        </section>
+                            @endforelse
 
-    </main>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
     @include('Components.system-dialogs')
 

@@ -12,81 +12,93 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Registrar Obra
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Ingresa la información de la nueva obra.
-                </p>
-            </div>
+            {{-- Encabezado --}}
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
-        {{-- Formulario --}}
-        <form
-            action="{{ route('obra.store') }}"
-            method="POST"
-        >
+                <div>
+                    <h1 class="formulario-titulo">
+                        Registrar Obra
+                    </h1>
 
-            @csrf
-
-            {{-- Nombre de la obra --}}
-            <div class="campo">
-
-                <label for="nombre_obra">
-                    Nombre de la obra
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre_obra"
-                    name="nombre_obra"
-                    value="{{ old('nombre_obra') }}"
-                    placeholder="Ejemplo: Proyecto San Julián"
-                    maxlength="100"
-                    required
-                    autofocus
-                >
-
-                @error('nombre_obra')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Ingresa la información de la nueva obra.
                     </p>
-                @enderror
+                </div>
 
-            </div>
+            </header>
 
-            {{-- Acciones --}}
-            <div class="formulario-acciones">
+            {{-- Formulario --}}
+            <form
+                action="{{ route('obra.store') }}"
+                method="POST"
+            >
 
-                <a
-                    href="{{ route('obra.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                @csrf
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Guardar obra
-                </button>
+                {{-- Nombre de la obra --}}
+                <div class="campo">
 
-            </div>
+                    <label for="nombre_obra">
+                        Nombre de la obra
+                    </label>
 
-        </form>
+                    <input
+                        type="text"
+                        id="nombre_obra"
+                        name="nombre_obra"
+                        value="{{ old('nombre_obra') }}"
+                        placeholder="Ejemplo: Proyecto San Julián"
+                        maxlength="100"
+                        required
+                        autofocus
+                    >
 
-    </main>
+                    @error('nombre_obra')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+                {{-- Acciones --}}
+                <div class="formulario-acciones">
+
+                    <a
+                        href="{{ route('obra.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Guardar obra
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
 
 </body>
 

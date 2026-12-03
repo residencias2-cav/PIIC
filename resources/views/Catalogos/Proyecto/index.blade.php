@@ -12,144 +12,162 @@
 
 <body>
 
-    <main class="catalogo-contenedor">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="catalogo-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-header-info">
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-                <div class="catalogo-linea"></div>
+        <main class="catalogo-contenedor">
 
-                <div>
-                    <h1 class="catalogo-titulo">
-                        Proyectos
-                    </h1>
+            {{-- Encabezado --}}
+            <header class="catalogo-header">
 
-                    <p class="catalogo-descripcion">
-                        Consulta y administración de los proyectos registrados.
-                    </p>
+                <div class="catalogo-header-info">
+
+                    <div class="catalogo-linea"></div>
+
+                    <div>
+                        <h1 class="catalogo-titulo">
+                            Proyectos
+                        </h1>
+
+                        <p class="catalogo-descripcion">
+                            Consulta y administración de los proyectos registrados.
+                        </p>
+                    </div>
+
                 </div>
 
-            </div>
+                <a
+                    href="{{ route('proyecto.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nuevo proyecto
+                </a>
 
-            <a
-                href="{{ route('proyecto.create') }}"
-                class="btn btn-principal"
-            >
-                Nuevo proyecto
-            </a>
+                <div class="catalogo-header-acciones">
+                    <a href="{{ route('panel') }}" class="btn btn-secundario">
+                        Regresar al panel
+                    </a>
+                </div>
 
-        </header>
-
-
-        {{-- Mensaje de éxito --}}
-        @if (session('success'))
-
-            <div class="mensaje-exito">
-                {{ session('success') }}
-            </div>
-
-        @endif
+            </header>
 
 
-        {{-- Tarjeta de la tabla --}}
-        <section class="catalogo-card">
+            {{-- Mensaje de éxito --}}
+            @if (session('success'))
 
-            <div class="tabla-responsive">
+                <div class="mensaje-exito">
+                    {{ session('success') }}
+                </div>
 
-                <table class="catalogo-tabla">
+            @endif
 
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Nombre</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
 
-                    <tbody>
+            {{-- Tarjeta de la tabla --}}
+            <section class="catalogo-card">
 
-                        @forelse ($proyectos as $proyecto)
+                <div class="tabla-responsive">
 
+                    <table class="catalogo-tabla">
+
+                        <thead>
                             <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
 
-                                <td>
-                                    {{ $proyecto->id }}
-                                </td>
+                        <tbody>
 
-                                <td>
-                                    {{ $proyecto->nombre }}
-                                </td>
+                            @forelse ($proyectos as $proyecto)
 
-                                <td>
+                                <tr>
 
-                                    <div class="acciones">
+                                    <td>
+                                        {{ $proyecto->id }}
+                                    </td>
 
-                                        <a
-                                            href="{{ route('proyecto.edit', $proyecto) }}"
-                                            class="btn btn-editar"
-                                        >
-                                            Editar
-                                        </a>
+                                    <td>
+                                        {{ $proyecto->nombre }}
+                                    </td>
 
+                                    <td>
 
-                                        <form
-                                            action="{{ route('proyecto.destroy', $proyecto) }}"
-                                            method="POST"
-                                            data-system-confirm="¿Deseas eliminar este proyecto?"
-                                        >
+                                        <div class="acciones">
 
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-eliminar"
+                                            <a
+                                                href="{{ route('proyecto.edit', $proyecto) }}"
+                                                class="btn btn-editar"
                                             >
-                                                Eliminar
-                                            </button>
+                                                Editar
+                                            </a>
 
-                                        </form>
 
-                                    </div>
+                                            <form
+                                                action="{{ route('proyecto.destroy', $proyecto) }}"
+                                                method="POST"
+                                                onsubmit="return confirm('¿Deseas eliminar este proyecto?');"
+                                            >
 
-                                </td>
+                                                @csrf
+                                                @method('DELETE')
 
-                            </tr>
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-eliminar"
+                                                >
+                                                    Eliminar
+                                                </button>
 
-                        @empty
+                                            </form>
 
-                            <tr>
+                                        </div>
 
-                                <td
-                                    colspan="3"
-                                    class="estado-vacio"
-                                >
+                                    </td>
 
-                                    <p class="estado-vacio-titulo">
-                                        No hay proyectos registrados
-                                    </p>
+                                </tr>
 
-                                    <p class="estado-vacio-texto">
-                                        Registra un proyecto para comenzar.
-                                    </p>
+                            @empty
 
-                                </td>
+                                <tr>
 
-                            </tr>
+                                    <td
+                                        colspan="3"
+                                        class="estado-vacio"
+                                    >
 
-                        @endforelse
+                                        <p class="estado-vacio-titulo">
+                                            No hay proyectos registrados
+                                        </p>
 
-                    </tbody>
+                                        <p class="estado-vacio-texto">
+                                            Registra un proyecto para comenzar.
+                                        </p>
 
-                </table>
+                                    </td>
 
-            </div>
+                                </tr>
 
-        </section>
+                            @endforelse
 
-    </main>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
     @include('Components.system-dialogs')
 

@@ -162,6 +162,11 @@ body {
     border-bottom: none;
 }
 
+
+/* =========================================================
+   DETALLES DE PEDIDOS
+   ========================================================= */
+
 .pedido-detalle-card {
     margin-bottom: 20px;
     padding: 24px;
@@ -629,6 +634,199 @@ body {
 
 
 /* =========================================================
+   SECCIONES DE FORMULARIO
+   ========================================================= */
+
+.formulario-seccion {
+    margin-bottom: 28px;
+}
+
+.formulario-seccion-titulo {
+    margin: 0 0 16px;
+    padding-bottom: 10px;
+
+    border-bottom: 1px solid #e2e8f0;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    color: #991b1b;
+}
+
+.formulario-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+.formulario-grid .campo {
+    margin-bottom: 0;
+}
+
+.campo-bloqueado input {
+    background-color: #f1f5f9;
+    color: #64748b;
+
+    cursor: not-allowed;
+}
+
+.campo-ayuda {
+    margin: 6px 0 0;
+
+    font-size: 12px;
+
+    color: #94a3b8;
+}
+
+.formulario-acciones-secundarias {
+    display: flex;
+    justify-content: flex-end;
+
+    margin: 18px 0;
+}
+
+.elementos-epp {
+    margin-top: 26px;
+}
+
+.detalle-epp {
+    margin-top: 30px;
+
+    padding-top: 24px;
+
+    border-top: 1px solid #e2e8f0;
+}
+
+
+/* =========================================================
+   SELECTS
+   ========================================================= */
+
+.campo select {
+    width: 100%;
+    padding: 12px 14px;
+
+    background-color: #ffffff;
+    color: #1e293b;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+
+    font-size: 14px;
+}
+
+.campo select option {
+    background: #ffffff !important;
+    color: #1e293b !important;
+}
+
+.campo select option:checked {
+    background: #e5e7eb !important;
+    color: #111827 !important;
+}
+
+.campo select:focus {
+    border-color: #991b1b;
+
+    outline: none;
+
+    box-shadow:
+        0 0 0 3px rgba(153, 27, 27, 0.10);
+}
+
+
+/* =========================================================
+   ESQUINAS DECORATIVAS IGUALES A LOGIN
+   ========================================================= */
+
+.pagina-interna {
+    position: relative;
+    min-height: 100vh;
+    padding: 45px 25px;
+    overflow: hidden;
+
+    background: linear-gradient(
+        135deg,
+        #f8fafc 0%,
+        #f1f5f9 50%,
+        #f8fafc 100%
+    );
+}
+
+.pagina-interna .decoracion {
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.pagina-interna .decoracion-superior {
+    top: -145px;
+    left: -145px;
+    width: 290px;
+    height: 290px;
+    transform: rotate(45deg);
+    background: #991b1b;
+
+    box-shadow:
+        24px 24px 0 #b91c1c,
+        48px 48px 0 rgba(153, 27, 27, .20);
+}
+
+.pagina-interna .decoracion-inferior {
+    right: -190px;
+    bottom: -190px;
+    width: 390px;
+    height: 390px;
+    transform: rotate(45deg);
+    background: #991b1b;
+
+    box-shadow:
+        -25px -25px 0 #b91c1c,
+        -50px -50px 0 rgba(153, 27, 27, .22);
+}
+
+.pagina-interna .linea-diagonal {
+    position: absolute;
+    height: 2px;
+    background: #b91c1c;
+    transform: rotate(-45deg);
+    opacity: .85;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.pagina-interna .linea-superior-1 {
+    top: 90px;
+    left: 90px;
+    width: 430px;
+}
+
+.pagina-interna .linea-superior-2 {
+    top: 135px;
+    left: 70px;
+    width: 510px;
+}
+
+.pagina-interna .linea-inferior-1 {
+    right: 40px;
+    bottom: 170px;
+    width: 500px;
+}
+
+.pagina-interna .linea-inferior-2 {
+    right: 10px;
+    bottom: 220px;
+    width: 580px;
+}
+
+.pagina-interna .catalogo-contenedor {
+    position: relative;
+    z-index: 1;
+}
+
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 
@@ -672,112 +870,33 @@ body {
         width: 100%;
     }
 
-    /* =========================================================
-    SECCIONES DE FORMULARIO
-    ========================================================= */
-
-    .formulario-seccion {
-        margin-bottom: 28px;
-    }
-
-    .formulario-seccion-titulo {
-        margin: 0 0 16px;
-        padding-bottom: 10px;
-
-        border-bottom: 1px solid #e2e8f0;
-
-        font-size: 14px;
-        font-weight: 700;
-
-        color: #991b1b;
-    }
-
     .formulario-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
+    }
+}
 
-        gap: 18px;
+
+/* =========================================================
+   RESPONSIVE DE ESQUINAS DECORATIVAS
+   ========================================================= */
+
+@media (max-width: 650px) {
+
+    .pagina-interna {
+        padding: 25px 14px;
     }
 
-    .formulario-grid .campo {
-        margin-bottom: 0;
+    .pagina-interna .decoracion-superior {
+        top: -190px;
+        left: -190px;
     }
 
-    .campo-bloqueado input {
-        background-color: #f1f5f9;
-        color: #64748b;
-
-        cursor: not-allowed;
+    .pagina-interna .decoracion-inferior {
+        right: -270px;
+        bottom: -270px;
     }
 
-    .campo-ayuda {
-        margin: 6px 0 0;
-
-        font-size: 12px;
-
-        color: #94a3b8;
-    }
-
-    .formulario-acciones-secundarias {
-        display: flex;
-        justify-content: flex-end;
-
-        margin: 18px 0;
-    }
-
-    .elementos-epp {
-        margin-top: 26px;
-    }
-
-    .detalle-epp {
-        margin-top: 30px;
-
-        padding-top: 24px;
-
-        border-top: 1px solid #e2e8f0;
-    }
-
-
-    @media (max-width: 768px) {
-
-        .formulario-grid {
-            grid-template-columns: 1fr;
-        }
-
-    }
-    /* =========================================================
-    SELECTS
-    ========================================================= */
-
-    .campo select {
-        width: 100%;
-        padding: 12px 14px;
-
-        background-color: #ffffff;
-        color: #1e293b;
-
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-
-        font-size: 14px;
-    }
-
-    .campo select option {
-        background: #ffffff !important;
-        color: #1e293b !important;
-    }
-
-    .campo select option:checked {
-        background: #e5e7eb !important;
-        color: #111827 !important;
-    }
-
-    .campo select:focus {
-        border-color: #991b1b;
-
-        outline: none;
-
-        box-shadow:
-            0 0 0 3px rgba(153, 27, 27, 0.10);
+    .pagina-interna .linea-diagonal {
+        opacity: .35;
     }
 }

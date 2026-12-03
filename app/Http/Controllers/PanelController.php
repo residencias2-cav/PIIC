@@ -24,7 +24,11 @@ class PanelController extends Controller
             : [];
 
         // Permisos del usuario
-        $puedeCrearPedidos = $usuario->esSupervisor();
+        $esAdmin = $usuario->esAdmin();
+
+        $puedeCrearPedidos = $usuario->esSupervisor() || $esAdmin;
+        $puedeCrearOficios = $usuario->esSupervisor() || $esAdmin;
+
         $puedeAutorizarPedidos = $usuario->esGerente();
         $puedeProcesarPedidos = $usuario->esGerenteCompras();
 
@@ -67,6 +71,23 @@ class PanelController extends Controller
 
             // Administrador y Subdirector: consulta global.
 
+<<<<<<< HEAD
+        } elseif ($usuario->esCompras()) {
+
+            $pedidosQuery->whereIn('estado_solicitud', [
+                EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                EstadoSolicitudPedido::EN_PROCESO->value,
+                EstadoSolicitudPedido::ATENDIDO->value,
+                EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+            ]);
+
+        } elseif ($usuario->esGerente()) {
+
+            $pedidosQuery->where(
+                'gerencia_id',
+                $usuario->gerencia_id
+            );
+=======
         } elseif ($usuario->esGerente()) {
 
             $pedidosQuery->where(function ($query) use (
@@ -82,10 +103,10 @@ class PanelController extends Controller
                     );
                 }
             });
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         } elseif ($usuario->esSupervisor()) {
 
-            // Supervisor: solamente sus propios pedidos.
             $pedidosQuery->where(
                 'created_by',
                 $usuario->getKey()
@@ -103,9 +124,12 @@ class PanelController extends Controller
 
         } else {
 
-            // Los demás usuarios no tienen acceso a pedidos.
             $pedidosQuery->whereRaw('1 = 0');
         }
+
+        /*
+         * PEDIDOS PENDIENTES DE ACCIÓN
+         */
 
         $pedidosPendientesAccionQuery = Pedido::query()
             ->sinBorradoresVencidos()
@@ -117,6 +141,7 @@ class PanelController extends Controller
             ]);
 
         if ($usuario->esSupervisor()) {
+
             $pedidosPendientesAccionQuery
                 ->where('created_by', $usuario->getKey())
                 ->whereIn('estado_solicitud', [
@@ -125,7 +150,25 @@ class PanelController extends Controller
                     EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
                     EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
                 ]);
+
         } elseif ($usuario->esGerente()) {
+<<<<<<< HEAD
+
+            $pedidosPendientesAccionQuery
+                ->where('gerencia_id', $usuario->gerencia_id)
+                ->where(
+                    'estado_solicitud',
+                    EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+                );
+
+        } elseif ($usuario->esCompras()) {
+
+            $pedidosPendientesAccionQuery->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+            );
+
+=======
             $pedidosPendientesAccionQuery->where(function ($query) use (
                 $usuario
             ) {
@@ -145,7 +188,9 @@ class PanelController extends Controller
                     );
                 }
             });
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
         } else {
+
             $pedidosPendientesAccionQuery->whereRaw('1 = 0');
         }
 
@@ -153,9 +198,24 @@ class PanelController extends Controller
             ->latest('created_at')
             ->get();
 
+        /*
+         * AUTORIZACIONES
+         */
+
         $autorizaciones = collect();
         $tiposAutorizacion = [];
 
+<<<<<<< HEAD
+        if ($usuario->esGerente() || $usuario->esCompras()) {
+
+            $tipoAutorizacion = $usuario->esGerente()
+                ? 'Gerencia'
+                : 'Compras';
+
+            $estadoPendiente = $usuario->esGerente()
+                ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
+                : EstadoSolicitudPedido::ENVIADO_COMPRAS;
+=======
         if ($usuario->esGerente()) {
             $tiposAutorizacion[] = [
                 'tipo' => 'Gerencia',
@@ -164,6 +224,7 @@ class PanelController extends Controller
                 'solo_asignadas_al_usuario' => true,
             ];
         }
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         if ($usuario->esGerenteCompras()) {
             $tiposAutorizacion[] = [
@@ -237,6 +298,53 @@ class PanelController extends Controller
                 ->values();
         }
 
+<<<<<<< HEAD
+        /*
+         * TODOS LOS PEDIDOS VISIBLES
+         */
+
+        $pedidos = (clone $pedidosQuery)
+            ->latest('created_at')
+            ->get();
+
+        /*
+         * PEDIDOS ACTUALES
+         */
+
+        $pedidosActuales = (clone $pedidosQuery)
+            ->whereNotIn('estado_solicitud', $estadosHistorial)
+            ->latest('created_at')
+            ->get();
+
+        /*
+         * HISTORIAL DE PEDIDOS
+         */
+
+        $pedidosHistorial = (clone $pedidosQuery)
+            ->whereIn('estado_solicitud', $estadosHistorial)
+            ->latest('created_at')
+            ->get();
+
+        /*
+         * SEPARACIÓN POR TIPO DE PEDIDO
+         *
+         * 1 = Pedido general
+         * 2 = Pedido interno
+         * 3 = Pedido almacén
+         */
+
+        $pedidosGenerales = $pedidos
+            ->where('tipo_pedido_id', 1)
+            ->values();
+
+        $pedidosInternos = $pedidos
+            ->where('tipo_pedido_id', 2)
+            ->values();
+
+        $pedidosAlmacen = $pedidos
+            ->where('tipo_pedido_id', 3)
+            ->values();
+=======
         /*
          * PEDIDOS ACTUALES
          */
@@ -270,10 +378,18 @@ class PanelController extends Controller
                     ->get()
             );
         }
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         /*
          * CONTADORES
          */
+<<<<<<< HEAD
+
+        $pedidosGeneral = $pedidosGenerales->count();
+        $pedidosInt = $pedidosInternos->count();
+        $pedidosAlm = $pedidosAlmacen->count();
+        $totalPedidos = $pedidos->count();
+=======
         $pedidosGeneral = (clone $pedidosQuery)
             ->where('tipo_pedido_id', 1)
             ->count();
@@ -284,10 +400,12 @@ class PanelController extends Controller
             ->where('tipo_pedido_id', 3)
             ->count();
         $totalPedidos = (clone $pedidosQuery)->count();
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         /*
          * CONTADORES POR ESTADO
          */
+
         $pedidosPendientes = (clone $pedidosQuery)
             ->where(
                 'estado_solicitud',
@@ -309,28 +427,55 @@ class PanelController extends Controller
             )
             ->count();
 
-        return view('auth.panel', compact(
-            'usuario',
+        /*
+         * DATOS QUE SE ENVÍAN A LAS VISTAS
+         */
 
+<<<<<<< HEAD
+        $datosPanel = compact(
+            'usuario',
+            'pedidos',
+            'pedidosActuales',
+            'pedidosHistorial',
+            'pedidosPendientesAccion',
+            'pedidosGenerales',
+            'pedidosInternos',
+            'pedidosAlmacen',
+=======
             'pedidosActuales',
             'pedidosHistorial',
             'pedidosPendientesAccion',
 
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
             'pedidosGeneral',
             'pedidosAlm',
             'pedidosInt',
             'totalPedidos',
-
             'pedidosPendientes',
             'pedidosAutorizados',
             'pedidosEnProceso',
             'autorizaciones',
+<<<<<<< HEAD
+            'esAdmin',
+=======
 
             'puedeVerPedidos',
             'tiposPedidoVisibles',
+>>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
             'puedeCrearPedidos',
+            'puedeCrearOficios',
             'puedeAutorizarPedidos',
             'puedeProcesarPedidos'
-        ));
+        );
+
+        /*
+         * SELECCIÓN DEL PANEL SEGÚN EL USUARIO
+         */
+
+        if ($esAdmin) {
+            return view('auth.paneladmin', $datosPanel);
+        }
+
+        return view('auth.panel', $datosPanel);
     }
 }

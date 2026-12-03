@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Api\Usuarios;
 
+use App\Http\Controllers\Controller;
 use App\Models\Usuarios\Usuario;
 use Illuminate\Http\Request;
 use App\Http\Requests\Usuarios\{
     StoreUsuarioRequest,
     UpdateUsuarioRequest
-    };
-use App\Http\Controllers\Controller;
+};
 
 class UsuarioController extends Controller
 {
@@ -17,7 +17,6 @@ class UsuarioController extends Controller
      */
     public function index()
     {
-        //
         return response()->json([
             'data' => Usuario::all(),
         ], 200);
@@ -28,7 +27,6 @@ class UsuarioController extends Controller
      */
     public function create()
     {
-        //
         $usuario = Usuario::all();
 
         return response()->json([
@@ -42,14 +40,13 @@ class UsuarioController extends Controller
      */
     public function store(StoreUsuarioRequest $request)
     {
-        //
         $usuario = Usuario::create($request->validated());
 
         return response()->json([
             'status' => true,
             'message' => 'Usuario registrado correctamente',
             'data' => $usuario
-            ], 201);
+        ], 201);
     }
 
     /**
@@ -57,7 +54,6 @@ class UsuarioController extends Controller
      */
     public function show(Usuario $usuario)
     {
-        //
         return response()->json([
             'status' => true,
             'data' => $usuario,
@@ -77,8 +73,6 @@ class UsuarioController extends Controller
      */
     public function update(UpdateUsuarioRequest $request, Usuario $usuario)
     {
-        //
-
         $usuario->update($request->validated());
 
         return response()->json([
@@ -93,8 +87,6 @@ class UsuarioController extends Controller
      */
     public function destroy(Usuario $usuario)
     {
-        //
-
         $usuario->delete();
 
         return response()->json([
@@ -103,7 +95,9 @@ class UsuarioController extends Controller
         ], 200);
     }
 
-
+    /**
+     * Mostrar todos los usuarios en una sola lista.
+     */
     public function vistaIndex()
     {
         $usuarios = Usuario::with([
@@ -112,15 +106,20 @@ class UsuarioController extends Controller
             'tipoUsuario',
         ])
             ->orderByDesc('id')
-            ->paginate(10);
+            ->get();
 
         return view('Usuarios.Usuario.index', compact('usuarios'));
     }
 
+    /**
+     * Mostrar formulario para registrar un usuario.
+     */
     public function vistaCreate()
     {
         $trabajadores = \App\Models\Usuarios\Trabajador::orderBy('nombre')->get();
+
         $gerencias = \App\Models\Catalogos\Gerencia::orderBy('nombre')->get();
+
         $tiposUsuario = \App\Models\Catalogos\TipoUsuario::orderBy('nombre')->get();
 
         return view('Usuarios.Usuario.create', compact(
@@ -130,15 +129,21 @@ class UsuarioController extends Controller
         ));
     }
 
+    /**
+     * Guardar usuario desde el formulario web.
+     */
     public function guardarWeb(StoreUsuarioRequest $request)
     {
         Usuario::create($request->validated());
 
         return redirect()
-            ->route('Usuarios.Usuario.index')
+            ->route('admin.usuarios.index')
             ->with('success', 'Usuario registrado correctamente.');
     }
 
+    /**
+     * Mostrar información de un usuario.
+     */
     public function vistaShow(Usuario $usuario)
     {
         $usuario->load([
@@ -150,13 +155,18 @@ class UsuarioController extends Controller
         return view('Usuarios.Usuario.show', compact('usuario'));
     }
 
+    /**
+     * Mostrar formulario para editar un usuario.
+     */
     public function vistaEdit(Usuario $usuario)
     {
         $trabajadores = \App\Models\Usuarios\Trabajador::orderBy('nombre')->get();
+
         $gerencias = \App\Models\Catalogos\Gerencia::orderBy('nombre')->get();
+
         $tiposUsuario = \App\Models\Catalogos\TipoUsuario::orderBy('nombre')->get();
 
-        return view('admin.usuarios.edit', compact(
+        return view('Usuarios.Usuario.edit', compact(
             'usuario',
             'trabajadores',
             'gerencias',
@@ -164,6 +174,9 @@ class UsuarioController extends Controller
         ));
     }
 
+    /**
+     * Actualizar usuario desde el formulario web.
+     */
     public function actualizarWeb(
         UpdateUsuarioRequest $request,
         Usuario $usuario
@@ -171,8 +184,7 @@ class UsuarioController extends Controller
         $usuario->update($request->validated());
 
         return redirect()
-            ->route('Usuarios.Usuario.show', $usuario)
+            ->route('admin.usuarios.show', $usuario)
             ->with('success', 'Usuario actualizado correctamente.');
     }
-
 }

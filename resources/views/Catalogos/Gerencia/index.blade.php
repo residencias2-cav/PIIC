@@ -12,142 +12,160 @@
 
 <body>
 
-    <main class="catalogo-contenedor">
+    <div class="pagina-interna">
 
-        <header class="catalogo-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-header-info">
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-                <div class="catalogo-linea"></div>
+        <main class="catalogo-contenedor">
 
-                <div>
-                    <h1 class="catalogo-titulo">
-                        Gerencias
-                    </h1>
+            <header class="catalogo-header">
 
-                    <p class="catalogo-descripcion">
-                        Consulta y administración de las gerencias registradas.
-                    </p>
+                <div class="catalogo-header-info">
+
+                    <div class="catalogo-linea"></div>
+
+                    <div>
+                        <h1 class="catalogo-titulo">
+                            Gerencias
+                        </h1>
+
+                        <p class="catalogo-descripcion">
+                            Consulta y administración de las gerencias registradas.
+                        </p>
+                    </div>
+
                 </div>
 
-            </div>
+                <a
+                    href="{{ route('gerencia.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nueva gerencia
+                </a>
 
-            <a
-                href="{{ route('gerencia.create') }}"
-                class="btn btn-principal"
-            >
-                Nueva gerencia
-            </a>
+                <div class="catalogo-header-acciones">
+                    <a href="{{ route('panel') }}" class="btn btn-secundario">
+                        Regresar al panel
+                    </a>
+                </div>
 
-        </header>
-
-
-        @if (session('success'))
-
-            <div class="mensaje-exito">
-                {{ session('success') }}
-            </div>
-
-        @endif
+            </header>
 
 
-        <section class="catalogo-card">
+            @if (session('success'))
 
-            <div class="tabla-responsive">
+                <div class="mensaje-exito">
+                    {{ session('success') }}
+                </div>
 
-                <table class="catalogo-tabla">
+            @endif
 
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Nombre</th>
-                            <th>Código</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
 
-                    <tbody>
+            <section class="catalogo-card">
 
-                        @forelse ($gerencias as $gerencia)
+                <div class="tabla-responsive">
 
+                    <table class="catalogo-tabla">
+
+                        <thead>
                             <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Código</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
 
-                                <td>
-                                    {{ $gerencia->id }}
-                                </td>
+                        <tbody>
 
-                                <td>
-                                    {{ $gerencia->nombre }}
-                                </td>
+                            @forelse ($gerencias as $gerencia)
 
-                                <td>
-                                    <span class="badge badge-rojo">
-                                        {{ $gerencia->code }}
-                                    </span>
-                                </td>
+                                <tr>
 
-                                <td>
+                                    <td>
+                                        {{ $gerencia->id }}
+                                    </td>
 
-                                    <div class="acciones">
+                                    <td>
+                                        {{ $gerencia->nombre }}
+                                    </td>
 
-                                        <a
-                                            href="{{ route('gerencia.edit', $gerencia) }}"
-                                            class="btn btn-editar"
-                                        >
-                                            Editar
-                                        </a>
+                                    <td>
+                                        <span class="badge badge-rojo">
+                                            {{ $gerencia->code }}
+                                        </span>
+                                    </td>
 
-                                        <form
-                                            action="{{ route('gerencia.destroy', $gerencia) }}"
-                                            method="POST"
-                                            data-system-confirm="¿Deseas eliminar esta gerencia?"
-                                        >
-                                            @csrf
-                                            @method('DELETE')
+                                    <td>
 
-                                            <button
-                                                type="submit"
-                                                class="btn btn-eliminar"
+                                        <div class="acciones">
+
+                                            <a
+                                                href="{{ route('gerencia.edit', $gerencia) }}"
+                                                class="btn btn-editar"
                                             >
-                                                Eliminar
-                                            </button>
+                                                Editar
+                                            </a>
 
-                                        </form>
+                                            <form
+                                                action="{{ route('gerencia.destroy', $gerencia) }}"
+                                                method="POST"
+                                                onsubmit="return confirm('¿Deseas eliminar esta gerencia?');"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
 
-                                    </div>
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-eliminar"
+                                                >
+                                                    Eliminar
+                                                </button>
 
-                                </td>
+                                            </form>
 
-                            </tr>
+                                        </div>
 
-                        @empty
+                                    </td>
 
-                            <tr>
-                                <td
-                                    colspan="4"
-                                    class="estado-vacio"
-                                >
-                                    <p class="estado-vacio-titulo">
-                                        No hay gerencias registradas
-                                    </p>
+                                </tr>
 
-                                    <p class="estado-vacio-texto">
-                                        Registra una gerencia para comenzar.
-                                    </p>
-                                </td>
-                            </tr>
+                            @empty
 
-                        @endforelse
+                                <tr>
+                                    <td
+                                        colspan="4"
+                                        class="estado-vacio"
+                                    >
+                                        <p class="estado-vacio-titulo">
+                                            No hay gerencias registradas
+                                        </p>
 
-                    </tbody>
+                                        <p class="estado-vacio-texto">
+                                            Registra una gerencia para comenzar.
+                                        </p>
+                                    </td>
+                                </tr>
 
-                </table>
+                            @endforelse
 
-            </div>
+                        </tbody>
 
-        </section>
+                    </table>
 
-    </main>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
     @include('Components.system-dialogs')
 
