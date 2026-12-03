@@ -148,7 +148,10 @@
 
                             <td>
 
-                                @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
+                                @include('Compras.Pedido.partials.acciones', [
+                                    'pedido' => $pedido,
+                                    'mostrarReportes' => true,
+                                ])
 
                             </td>
 

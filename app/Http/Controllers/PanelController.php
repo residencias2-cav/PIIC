@@ -6,14 +6,22 @@ use App\Enums\EstadoSolicitudPedido;
 use App\Models\Compras\Pedido;
 use App\Models\Compras\Autorizacion;
 use App\Models\Usuarios\Usuario;
+use App\Services\PedidoRetentionService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class PanelController extends Controller
 {
     public function index()
     {
+        app(PedidoRetentionService::class)->expireDrafts();
+
         /** @var Usuario $usuario */
         $usuario = Auth::user();
+        $puedeVerPedidos = Gate::allows('viewAny', Pedido::class);
+        $tiposPedidoVisibles = $puedeVerPedidos
+            ? ($usuario->esAlmacen() ? [3] : [1, 2, 3])
+            : [];
 
         // Permisos del usuario
         $puedeCrearPedidos = $usuario->esSupervisor();
@@ -28,6 +36,16 @@ class PanelController extends Controller
 
         // Consulta base
         $pedidosQuery = Pedido::query()
+            ->sinBorradoresVencidos()
+            ->where(function ($query) use ($usuario) {
+                $query
+                    ->where(
+                        'estado_solicitud',
+                        '!=',
+                        EstadoSolicitudPedido::BORRADOR->value
+                    )
+                    ->orWhere('created_by', $usuario->getKey());
+            })
             ->with([
                 'tipoPedido',
                 'gerencia',
@@ -69,6 +87,16 @@ class PanelController extends Controller
                 $usuario->getKey()
             );
 
+        } elseif ($usuario->esAlmacen()) {
+
+            // Almacén: solamente pedidos ALM que están en proceso.
+            $pedidosQuery
+                ->where('tipo_pedido_id', 3)
+                ->where(
+                    'estado_solicitud',
+                    EstadoSolicitudPedido::EN_PROCESO->value
+                );
+
         } else {
 
             // Los demás usuarios no tienen acceso a pedidos.
@@ -76,6 +104,7 @@ class PanelController extends Controller
         }
 
         $pedidosPendientesAccionQuery = Pedido::query()
+            ->sinBorradoresVencidos()
             ->with([
                 'tipoPedido',
                 'gerencia',
@@ -244,6 +273,8 @@ class PanelController extends Controller
             'pedidosEnProceso',
             'autorizaciones',
 
+            'puedeVerPedidos',
+            'tiposPedidoVisibles',
             'puedeCrearPedidos',
             'puedeAutorizarPedidos',
             'puedeProcesarPedidos'

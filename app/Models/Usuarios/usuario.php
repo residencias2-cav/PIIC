@@ -150,6 +150,15 @@ class Usuario extends Authenticatable
         return $this->tipoUsuario?->nombre === 'Compras';
     }
 
+    public function esAlmacen(): bool
+    {
+        return in_array(
+            mb_strtolower(trim((string) $this->tipoUsuario?->nombre)),
+            ['almacen', 'almacén'],
+            true
+        );
+    }
+
     public function routeNotificationForMail(
         mixed $notification = null
     ): string {

@@ -8,6 +8,7 @@ use Illuminate\Validation\ValidationException;
 use App\Enums\EstadoSolicitudPedido;
 use App\Enums\EstadoSurtidoPartida;
 use App\Services\Compras\PedidoTrackingService;
+use App\Services\PedidoRetentionService;
 use App\Models\Usuarios\Usuario;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Controllers\Controller;
@@ -640,10 +641,22 @@ class PedidoController extends Controller
      */
     private function consultaPedidosPermitidos(): Builder
     {
+        app(PedidoRetentionService::class)->expireDrafts();
+
         /** @var Usuario $usuario */
         $usuario = Auth::user();
 
-        $consulta = Pedido::query();
+        $consulta = Pedido::query()
+            ->sinBorradoresVencidos()
+            ->where(function ($query) use ($usuario) {
+                $query
+                    ->where(
+                        'estado_solicitud',
+                        '!=',
+                        EstadoSolicitudPedido::BORRADOR->value
+                    )
+                    ->orWhere('created_by', $usuario->getKey());
+            });
 
         if ($usuario->esAdmin() || $usuario->esSubDirector()) {
             return $consulta;
@@ -664,6 +677,15 @@ class PedidoController extends Controller
                 EstadoSolicitudPedido::ATENDIDO->value,
                 EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
             ]);
+        }
+
+        if ($usuario->esAlmacen()) {
+            return $consulta
+                ->where('tipo_pedido_id', 3)
+                ->where(
+                    'estado_solicitud',
+                    EstadoSolicitudPedido::EN_PROCESO->value
+                );
         }
 
         abort(403, 'No tienes permiso para consultar pedidos.');

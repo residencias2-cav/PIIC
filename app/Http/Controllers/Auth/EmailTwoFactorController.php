@@ -8,8 +8,10 @@ use App\Services\EmailTwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\View\View;
 use App\Enums\EmailTwoFactorResult;
+use App\Services\EmailTwoFactorPolicy;
 
 class EmailTwoFactorController extends Controller
 {
@@ -110,6 +112,29 @@ class EmailTwoFactorController extends Controller
             $usuario,
             $recordar
         );
+
+        $usuario->forceFill([
+            'email_2fa_verified_at' => now(),
+        ])->save();
+
+        $ahoraLocal = now(EmailTwoFactorPolicy::TIMEZONE);
+        $venceCookie = $ahoraLocal->copy()->endOfDay()->addSecond();
+        $minutosCookie = max(
+            1,
+            (int) ceil($ahoraLocal->diffInSeconds($venceCookie) / 60)
+        );
+
+        Cookie::queue(cookie(
+            EmailTwoFactorPolicy::DEVICE_VERIFIED_COOKIE,
+            $usuario->getKey().'|'.$ahoraLocal->toDateString(),
+            $minutosCookie,
+            '/',
+            null,
+            $request->isSecure(),
+            true,
+            false,
+            'lax'
+        ));
 
         $request->session()->regenerate();
 

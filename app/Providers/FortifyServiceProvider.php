@@ -65,7 +65,7 @@ class FortifyServiceProvider extends ServiceProvider
                     */
                     if (
                         ! $this->twoFactorPolicy
-                            ->requiresChallenge($usuario)
+                            ->requiresChallenge($usuario, $request)
                     ) {
                         return redirect()->intended(
                             config(

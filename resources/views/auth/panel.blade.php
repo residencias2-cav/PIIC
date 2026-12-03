@@ -33,7 +33,7 @@
 
         <div class="menu-titulo">PEDIDOS</div>
 
-        <button type="button" class="menu-opcion" data-panel="general">
+        <button type="button" class="menu-opcion" data-panel="general" data-menu-parent="general">
             Pedido General
         </button>
 
@@ -46,7 +46,7 @@
             </button>
         </div>
 
-        <button type="button" class="menu-opcion" data-panel="alm">
+        <button type="button" class="menu-opcion" data-panel="alm" data-menu-parent="alm">
             Pedido ALM
         </button>
 
@@ -59,7 +59,7 @@
             </button>
         </div>
 
-        <button type="button" class="menu-opcion" data-panel="int">
+        <button type="button" class="menu-opcion" data-panel="int" data-menu-parent="int">
             Pedido INT
         </button>
 
@@ -71,6 +71,12 @@
                 Historial
             </button>
         </div>
+
+        @if ($usuario->esAdmin() || $usuario->esGerente())
+            <a href="{{ route('pedido.papelera.index') }}" class="menu-opcion">
+                Papelera de pedidos
+            </a>
+        @endif
 
         <div class="menu-titulo">OFICIOS</div>
 
@@ -143,29 +149,19 @@
         {{-- INICIO --}}
         <section id="inicio" class="inicio">
 
-            {{-- ACCESOS RÁPIDOS: SOLO SUPERVISOR --}}
             @if($puedeCrearPedidos)
-
                 <section class="tarjeta actividad">
-
                     <h2>Accesos rápidos</h2>
                     <div class="acciones-rapidas">
-
                         <a href="{{ route('pedido.create') }}" class="acceso-rapido">
-
                             <span class="acceso-rapido-icono">+</span>
-
                             <span class="acceso-rapido-texto">
                                 <strong>Crear pedido</strong>
                                 <small>General, interno o almacén</small>
                             </span>
-
                         </a>
-
                     </div>
-
                 </section>
-
             @endif
 
             {{-- RESUMEN --}}
@@ -318,7 +314,7 @@
                         </table>
                     </div>
 
-                    @if ($usuario->esGerente())
+                    @if ($puedeVerPedidos && in_array(1, $tiposPedidoVisibles, true))
                         <div class="panel-footer">
                             <a href="{{ route('pedido.index', ['tipo' => 1]) }}" class="btn btn-secundario">
                                 Ver todos los pedidos generales
@@ -373,7 +369,10 @@
                                             </span>
                                         </td>
                                         <td>
-                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
+                                            @include('Compras.Pedido.partials.acciones', [
+                                                'pedido' => $pedido,
+                                                'mostrarReportes' => true,
+                                            ])
                                         </td>
                                     </tr>
 
@@ -391,7 +390,7 @@
                         </table>
                     </div>
 
-                    @if ($usuario->esGerente())
+                    @if ($puedeVerPedidos && in_array(1, $tiposPedidoVisibles, true))
                         <div class="panel-footer">
                             <a href="{{ route('pedido.index', ['tipo' => 1]) }}" class="btn btn-secundario">
                                 Ver todos los pedidos generales
@@ -464,7 +463,7 @@
                         </table>
                     </div>
 
-                    @if ($usuario->esGerente())
+                    @if ($puedeVerPedidos && in_array(3, $tiposPedidoVisibles, true))
                         <div class="panel-footer">
                             <a href="{{ route('pedido.index', ['tipo' => 3]) }}" class="btn btn-secundario">
                                 Ver todos los pedidos ALM
@@ -519,7 +518,10 @@
                                             </span>
                                         </td>
                                         <td>
-                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
+                                            @include('Compras.Pedido.partials.acciones', [
+                                                'pedido' => $pedido,
+                                                'mostrarReportes' => true,
+                                            ])
                                         </td>
                                     </tr>
 
@@ -537,7 +539,7 @@
                         </table>
                     </div>
 
-                    @if ($usuario->esGerente())
+                    @if ($puedeVerPedidos && in_array(3, $tiposPedidoVisibles, true))
                         <div class="panel-footer">
                             <a href="{{ route('pedido.index', ['tipo' => 3]) }}" class="btn btn-secundario">
                                 Ver todos los pedidos ALM
@@ -610,7 +612,7 @@
                         </table>
                     </div>
 
-                    @if ($usuario->esGerente())
+                    @if ($puedeVerPedidos && in_array(2, $tiposPedidoVisibles, true))
                         <div class="panel-footer">
                             <a href="{{ route('pedido.index', ['tipo' => 2]) }}" class="btn btn-secundario">
                                 Ver todos los pedidos INT
@@ -665,7 +667,10 @@
                                             </span>
                                         </td>
                                         <td>
-                                            @include('Compras.Pedido.partials.acciones', ['pedido' => $pedido])
+                                            @include('Compras.Pedido.partials.acciones', [
+                                                'pedido' => $pedido,
+                                                'mostrarReportes' => true,
+                                            ])
                                         </td>
                                     </tr>
 
@@ -683,7 +688,7 @@
                         </table>
                     </div>
 
-                    @if ($usuario->esGerente())
+                    @if ($puedeVerPedidos && in_array(2, $tiposPedidoVisibles, true))
                         <div class="panel-footer">
                             <a href="{{ route('pedido.index', ['tipo' => 2]) }}" class="btn btn-secundario">
                                 Ver todos los pedidos INT
@@ -769,14 +774,26 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         botones.forEach(function (boton) {
-            boton.classList.toggle('activo', boton.dataset.panel === panelId);
+            const grupoActivo = panelId.startsWith('historial-')
+                ? panelId.slice('historial-'.length)
+                : ['general', 'alm', 'int'].includes(panelId)
+                    ? panelId
+                    : null;
+            const panelSeleccionado = boton.dataset.panel === panelId;
+            const grupoSeleccionado = boton.dataset.menuParent === grupoActivo;
+
+            boton.classList.toggle('activo', panelSeleccionado || grupoSeleccionado);
         });
 
     }
 
     botones.forEach(function (boton) {
 
-        boton.addEventListener('click', function () {
+        boton.addEventListener('click', function (evento) {
+            if (boton.hasAttribute('href')) {
+                evento.preventDefault();
+            }
+
             mostrarPanel(boton.dataset.panel);
         });
 

@@ -29,6 +29,8 @@ use App\Http\Controllers\Api\Proveedores\{
     };
 use App\Http\Controllers\Api\Compras\{
     PedidoController,
+    PedidoPapeleraController,
+    PedidoReporteController,
     CotizacionController,
     AutorizadoPorController,
     FolioComprasController,
@@ -41,6 +43,7 @@ use App\Http\Controllers\Api\Oficios\{
     MantenimientosController,
     };
 use App\Http\Controllers\PanelController;
+use App\Http\Middleware\AddPanelReturnLink;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\EmailTwoFactorController;
 use App\Http\Controllers\Admin\SeguridadUsuarioController;
@@ -100,7 +103,7 @@ Route::middleware('guest')->group(function () {
     )->name('email-2fa.cancel');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', '2fa.daily', AddPanelReturnLink::class])->group(function () {
     Route::patch(
         '/admin/usuarios/{usuario}/2fa',
         [
@@ -288,10 +291,22 @@ Route::prefix('admin/usuarios')
         */
     Route::get('/pedidos',[PedidoController::class, 'vistaIndex'])
         ->name('pedido.index');
+    Route::get('/papelera/pedidos', [PedidoPapeleraController::class, 'index'])
+        ->name('pedido.papelera.index');
+    Route::get('/papelera/pedidos/{pedido}', [PedidoPapeleraController::class, 'show'])
+        ->name('pedido.papelera.show');
+    Route::post('/papelera/pedidos/{pedido}/restaurar', [PedidoPapeleraController::class, 'restore'])
+        ->name('pedido.papelera.restore');
+    Route::delete('/papelera/pedidos/{pedido}', [PedidoPapeleraController::class, 'forceDelete'])
+        ->name('pedido.papelera.force-delete');
     Route::get('/pedidos/create',[PedidoController::class, 'vistaCreate'])
         ->name('pedido.create');
     Route::get('/pedidos/create/tabular', [PedidoController::class, 'vistaCreateTabular'])
         ->name('pedido.create.tabular');
+    Route::get('/pedidos/{pedido}/reporte/pdf', [PedidoReporteController::class, 'pdf'])
+        ->name('pedido.reporte.pdf');
+    Route::get('/pedidos/{pedido}/reporte/excel', [PedidoReporteController::class, 'excel'])
+        ->name('pedido.reporte.excel');
     Route::get('/pedidos/{pedido}/edit/tabular', [PedidoController::class, 'vistaEditTabular'])
         ->name('pedido.edit.tabular');
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'vistaShow'])

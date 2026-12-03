@@ -26,6 +26,17 @@ class PedidoPolicy
      */
     public function view(Usuario $usuario, Pedido $pedido): bool
     {
+        if ($pedido->trashed() || $pedido->borradorVencido()) {
+            return false;
+        }
+
+        if (
+            $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
+            && (int) $pedido->created_by !== (int) $usuario->id
+        ) {
+            return false;
+        }
+
         if ($usuario->esAdmin() || $usuario->esSubDirector()) {
             return true;
         }
@@ -79,7 +90,9 @@ class PedidoPolicy
      */
     public function update(Usuario $usuario, Pedido $pedido): bool
     {
-        return $usuario->esSupervisor()
+        return ! $pedido->trashed()
+            && ! $pedido->borradorVencido()
+            && $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
             && (
                 $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
@@ -93,7 +106,9 @@ class PedidoPolicy
      */
     public function delete(Usuario $usuario, Pedido $pedido): bool
     {
-        return $usuario->esSupervisor()
+        return ! $pedido->trashed()
+            && ! $pedido->borradorVencido()
+            && $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
             && $this->estadoEs(
                 $pedido,
@@ -101,20 +116,27 @@ class PedidoPolicy
             );
     }
 
-    /**
-     * La restauración queda reservada al ADMIN.
-     */
-    public function restore(Usuario $usuario, Pedido $pedido): bool
+    public function viewTrashedAny(Usuario $usuario): bool
     {
-        return false;
+        return $usuario->esAdmin() || $usuario->esGerente();
     }
 
-    /**
-     * La eliminación definitiva queda reservada al ADMIN.
-     */
+    public function viewTrashed(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $pedido->trashed()
+            && $this->puedeAdministrarPapelera($usuario, $pedido);
+    }
+
+    public function restore(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $pedido->trashed()
+            && $this->puedeAdministrarPapelera($usuario, $pedido);
+    }
+
     public function forceDelete(Usuario $usuario, Pedido $pedido): bool
     {
-        return false;
+        return $pedido->trashed()
+            && $this->puedeAdministrarPapelera($usuario, $pedido);
     }
 
     /**
@@ -127,7 +149,9 @@ class PedidoPolicy
         Usuario $usuario,
         Pedido $pedido
     ): bool {
-        return $usuario->esSupervisor()
+        return ! $pedido->trashed()
+            && ! $pedido->borradorVencido()
+            && $usuario->esSupervisor()
             && (int) $pedido->created_by === (int) $usuario->id
             && (
                 $this->estadoEs($pedido, EstadoSolicitudPedido::BORRADOR)
@@ -289,22 +313,19 @@ class PedidoPolicy
             === $estado->value;
     }
 
-    /**
-     * Comprobar el rol de Almacén.
-     *
-     * También funciona si Usuario no tiene implementado
-     * el método esAlmacen().
-     */
+    private function puedeAdministrarPapelera(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $usuario->esAdmin()
+            || (
+                $usuario->esGerente()
+                && (int) $usuario->gerencia_id === (int) $pedido->gerencia_id
+            );
+    }
+
     private function esAlmacen(Usuario $usuario): bool
     {
-        if (method_exists($usuario, 'esAlmacen')) {
-            return $usuario->esAlmacen();
-        }
-
-        $nombre = mb_strtolower(
-            trim((string) $usuario->tipoUsuario?->nombre)
-        );
-
-        return in_array($nombre, ['almacen', 'almacén'], true);
+        return $usuario->esAlmacen();
     }
 }

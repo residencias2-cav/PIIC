@@ -18,6 +18,23 @@
 @endphp
 
 <div class="pedido-acciones">
+    @if ($mostrarReportes ?? false)
+        @can('view', $pedido)
+            <a
+                href="{{ route('pedido.reporte.pdf', $pedido) }}"
+                class="icono-accion pedido-reporte-accion"
+                title="Descargar reporte PDF"
+                aria-label="Descargar reporte PDF de {{ $pedido->folio }}"
+            >PDF</a>
+            <a
+                href="{{ route('pedido.reporte.excel', $pedido) }}"
+                class="icono-accion pedido-reporte-accion"
+                title="Descargar reporte Excel"
+                aria-label="Descargar reporte Excel de {{ $pedido->folio }}"
+            >XLSX</a>
+        @endcan
+    @endif
+
     @if (! $soloEditar && ($mostrarVer ?? true))
         @can('view', $pedido)
             <a
