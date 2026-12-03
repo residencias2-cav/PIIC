@@ -8,6 +8,7 @@ use Illuminate\Validation\ValidationException;
 use App\Enums\EstadoSolicitudPedido;
 use App\Enums\EstadoSurtidoPartida;
 use App\Services\Compras\PedidoTrackingService;
+use App\Services\FolioService;
 use App\Services\PedidoRetentionService;
 use App\Models\Usuarios\Usuario;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,10 @@ class PedidoController extends Controller
 
         $consulta = $this->consultaPedidosPermitidos();
 
-        if (Auth::user()->esGerente()) {
+        if (
+            Auth::user()->esGerente()
+            && ! Auth::user()->esGerenteCompras()
+        ) {
             $consulta->where(
                 'estado_solicitud',
                 EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
@@ -315,9 +319,6 @@ class PedidoController extends Controller
 
     /**
      * Registrar un pedido.
-     *
-     * Las partidas son opcionales y se guardan en detalle_pedidos cuando se envían.
-     * Pedido interno además registra sus datos de servicio en pedido_internos.
      */
     public function store(StorePedidoRequest $request)
     {
@@ -667,16 +668,20 @@ class PedidoController extends Controller
         }
 
         if ($usuario->esGerente()) {
-            return $consulta->deGerencia($usuario);
-        }
+            if ($usuario->esGerenteCompras()) {
+                return $consulta->where(function ($query) use ($usuario) {
+                    $query
+                        ->where('gerencia_id', $usuario->gerencia_id)
+                        ->orWhereIn('estado_solicitud', [
+                            EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                            EstadoSolicitudPedido::EN_PROCESO->value,
+                            EstadoSolicitudPedido::ATENDIDO->value,
+                            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+                        ]);
+                });
+            }
 
-        if ($usuario->esCompras()) {
-            return $consulta->whereIn('estado_solicitud', [
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                EstadoSolicitudPedido::EN_PROCESO->value,
-                EstadoSolicitudPedido::ATENDIDO->value,
-                EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-            ]);
+            return $consulta->deGerencia($usuario);
         }
 
         if ($usuario->esAlmacen()) {
@@ -1206,13 +1211,18 @@ class PedidoController extends Controller
             ]);
         }
 
-        $compras = Usuario::whereHas('tipoUsuario', function ($query) {
-            $query->where('nombre', 'Compras');
-        })->first();
+        $compras = Usuario::query()
+            ->whereHas('tipoUsuario', function ($query) {
+                $query->where('nombre', 'Gerente');
+            })
+            ->whereHas('gerencia', function ($query) {
+                $query->where('code', 'GComp');
+            })
+            ->first();
 
         if (!$compras) {
             throw ValidationException::withMessages([
-                'compras' => 'No se encontró al responsable de Compras.',
+                'compras' => 'No se encontró al gerente responsable de Compras en la gerencia GComp.',
             ]);
         }
 
@@ -1350,7 +1360,7 @@ class PedidoController extends Controller
             ['pedido almacen', 'pedido almacén'],
             true
         );
-        $prefijo = $codigoGerencia.($esAlmacen ? '-ALM-' : '-');
+        $prefijo = $codigoGerencia.($esAlmacen ? '-ALM' : '');
         $consultaFolios = Pedido::withTrashed()
             ->where('gerencia_id', $gerencia->getKey());
 
@@ -1358,28 +1368,9 @@ class PedidoController extends Controller
             $consultaFolios->lockForUpdate();
         }
 
-        $folios = $consultaFolios->pluck('folio');
-
-        $ultimoNumero = 0;
-        foreach ($folios as $folio) {
-            if (
-                strncasecmp($folio, $prefijo, strlen($prefijo)) !== 0
-                || !preg_match('/(\d+)$/', $folio, $coincidencias)
-            ) {
-                continue;
-            }
-
-            $ultimoNumero = max(
-                $ultimoNumero,
-                (int) $coincidencias[1]
-            );
-        }
-
-        $folio = $prefijo.str_pad(
-            (string) ($ultimoNumero + 1),
-            4,
-            '0',
-            STR_PAD_LEFT
+        $folio = app(FolioService::class)->generarSiguiente(
+            $prefijo,
+            $consultaFolios->pluck('folio')
         );
 
         if (strlen($folio) > 20) {

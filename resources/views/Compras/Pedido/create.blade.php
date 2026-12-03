@@ -374,9 +374,6 @@
             <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
                 Detalle de partidas del pedido
             </h2>
-            <p class="formulario-descripcion">
-                Las partidas son opcionales. Puedes enviar el pedido con solo la información general.
-            </p>
 
             <div id="contenedor-partidas">
 
@@ -498,7 +495,7 @@
                 id="agregar-partida"
                 class="btn btn-secundario"
             >
-                Agregar otra partida
+                Agregar partida
             </button>
         </section>
 

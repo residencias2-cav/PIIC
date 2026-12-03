@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Enums\EstadoSolicitudPedido;
+use App\Models\Catalogos\Gerencia;
 use App\Models\Catalogos\TipoUsuario;
 use App\Models\Catalogos\Estado;
 use App\Models\Catalogos\TipoPedido;
@@ -88,6 +89,10 @@ class PedidoPolicyTest extends TestCase
             'tipoUsuario',
             new TipoUsuario(['nombre' => 'Gerente'])
         );
+        $gerente->setRelation(
+            'gerencia',
+            new Gerencia(['code' => 'GTI'])
+        );
 
         $pedidoPendienteDeSuGerencia = new Pedido([
             'gerencia_id' => 17,
@@ -110,6 +115,56 @@ class PedidoPolicyTest extends TestCase
         $this->assertTrue($policy->view($gerente, $pedidoPendienteDeSuGerencia));
         $this->assertFalse($policy->view($gerente, $pedidoAutorizadoDeSuGerencia));
         $this->assertFalse($policy->view($gerente, $pedidoPendienteDeOtraGerencia));
+    }
+
+    public function test_only_the_gcomp_manager_can_process_purchase_orders(): void
+    {
+        $gerenteCompras = new Usuario(['gerencia_id' => 17]);
+        $gerenteCompras->setRelation(
+            'tipoUsuario',
+            new TipoUsuario(['nombre' => 'Gerente'])
+        );
+        $gerenteCompras->setRelation(
+            'gerencia',
+            new Gerencia(['code' => 'GComp'])
+        );
+
+        $usuarioComprasPorTipo = new Usuario(['gerencia_id' => 17]);
+        $usuarioComprasPorTipo->setRelation(
+            'tipoUsuario',
+            new TipoUsuario(['nombre' => 'Compras'])
+        );
+        $usuarioComprasPorTipo->setRelation(
+            'gerencia',
+            new Gerencia(['code' => 'GComp'])
+        );
+
+        $pedidoEnviado = new Pedido([
+            'gerencia_id' => 18,
+            'estado_solicitud' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
+        ]);
+        $pedidoEnProceso = new Pedido([
+            'gerencia_id' => 18,
+            'estado_solicitud' => EstadoSolicitudPedido::EN_PROCESO,
+        ]);
+
+        $policy = new PedidoPolicy();
+
+        $this->assertTrue($gerenteCompras->esGerenteCompras());
+        $this->assertTrue($policy->viewAny($gerenteCompras));
+        $this->assertTrue($policy->view($gerenteCompras, $pedidoEnviado));
+        $this->assertTrue($policy->procesar($gerenteCompras, $pedidoEnviado));
+        $this->assertTrue($policy->actualizarEstadoOperativo(
+            $gerenteCompras,
+            $pedidoEnProceso
+        ));
+
+        $this->assertFalse($usuarioComprasPorTipo->esGerenteCompras());
+        $this->assertFalse($policy->viewAny($usuarioComprasPorTipo));
+        $this->assertFalse($policy->procesar(
+            $usuarioComprasPorTipo,
+            $pedidoEnviado
+        ));
     }
 
     public function test_warehouse_can_view_only_alm_orders_in_process(): void

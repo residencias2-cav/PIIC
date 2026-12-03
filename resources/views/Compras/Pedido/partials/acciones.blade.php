@@ -1,8 +1,14 @@
 @php
     $usuarioActual = auth()->user();
     $autorizacionPendiente = $pedido->autorizaciones->first(
-        fn ($autorizacion) => (int) $autorizacion->usuarios_id === (int) $usuarioActual?->id
-            && $autorizacion->resultado === 'Pendiente'
+        fn ($autorizacion) => $autorizacion->resultado === 'Pendiente'
+            && (
+                (int) $autorizacion->usuarios_id === (int) $usuarioActual?->id
+                || (
+                    $autorizacion->tipo_autorizacion === 'Compras'
+                    && $usuarioActual?->esGerenteCompras()
+                )
+            )
     );
     $soloEditar = $usuarioActual?->esSupervisor()
         && (int) $pedido->created_by === (int) $usuarioActual->id

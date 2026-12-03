@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $esCompras ? 'Recepción de pedidos' : 'Autorizaciones pendientes' }}</title>
+    <title>Autorizaciones pendientes</title>
     <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
@@ -18,12 +18,10 @@
             <div class="catalogo-linea"></div>
             <div>
                 <h1 class="catalogo-titulo">
-                    {{ $esCompras ? 'Recepción de pedidos' : 'Autorizaciones pendientes' }}
+                    Autorizaciones pendientes
                 </h1>
                 <p class="catalogo-descripcion">
-                    {{ $esCompras
-                        ? 'Pedidos autorizados por Gerencia pendientes de recepción y revisión.'
-                        : 'Pedidos que requieren revisión y autorización gerencial.' }}
+                    Revisa los pedidos pendientes de decisión gerencial o de recepción por Compras.
                 </p>
             </div>
         </div>
@@ -78,7 +76,11 @@
                                     {{ $autorizacion->pedido?->folio ?? 'Sin pedido' }}
                                 </td>
 
-                                <td>{{ $esCompras ? 'Pendiente de recepción' : 'Pendiente de autorización' }}</td>
+                                <td>
+                                    {{ $autorizacion->tipo_autorizacion === 'Compras'
+                                        ? 'Pendiente de recepción'
+                                        : 'Pendiente de autorización gerencial' }}
+                                </td>
 
                                 <td>{{ $autorizacion->fecha_autorizacion }}</td>
 
@@ -108,9 +110,7 @@
                 </h2>
 
                 <p class="estado-vacio-texto">
-                    {{ $esCompras
-                        ? 'Actualmente no hay pedidos pendientes de recepción.'
-                        : 'Actualmente no hay pedidos que requieran autorización.' }}
+                    Actualmente no hay pedidos pendientes de recepción ni de autorización gerencial.
                 </p>
             </div>
 

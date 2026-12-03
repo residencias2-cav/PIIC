@@ -442,10 +442,6 @@
                 <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
                     {{ $tituloPartidas }}
                 </h2>
-                <p class="formulario-descripcion">
-                    Las partidas son opcionales. Puedes guardar o enviar el pedido con solo la información general.
-                </p>
-
                 <div id="contenedor-partidas">
                     @foreach ($partidasPedido as $indice => $detalle)
                         <div class="partida-pedido">
@@ -546,7 +542,7 @@
                 </div>
 
                 <button type="button" id="agregar-partida" class="btn btn-secundario">
-                    Agregar otra partida
+                    Agregar partida
                 </button>
             </section>
 

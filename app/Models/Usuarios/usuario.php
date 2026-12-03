@@ -124,6 +124,15 @@ class Usuario extends Authenticatable
     {
         return $this->tipoUsuario?->nombre === 'Gerente';
     }
+
+    public function esGerenteCompras(): bool
+    {
+        return $this->esGerente()
+            && strcasecmp(
+                trim((string) $this->gerencia?->code),
+                'GComp'
+            ) === 0;
+    }
     
     public function esOperativo(): bool
     {

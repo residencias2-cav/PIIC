@@ -26,7 +26,7 @@ class PanelController extends Controller
         // Permisos del usuario
         $puedeCrearPedidos = $usuario->esSupervisor();
         $puedeAutorizarPedidos = $usuario->esGerente();
-        $puedeProcesarPedidos = $usuario->esCompras();
+        $puedeProcesarPedidos = $usuario->esGerenteCompras();
 
         // Estados que pertenecen al historial
         $estadosHistorial = [
@@ -52,6 +52,13 @@ class PanelController extends Controller
                 'estado',
             ]);
 
+        $estadosVisiblesCompras = [
+            EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+            EstadoSolicitudPedido::EN_PROCESO->value,
+            EstadoSolicitudPedido::ATENDIDO->value,
+            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+        ];
+
         /*
          * PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
          */
@@ -60,24 +67,21 @@ class PanelController extends Controller
 
             // Administrador y Subdirector: consulta global.
 
-        } elseif ($usuario->esCompras()) {
-
-            // Compras: pedidos enviados para su procesamiento
-            // y pedidos que ya están en proceso o finalizaron.
-            $pedidosQuery->whereIn('estado_solicitud', [
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                EstadoSolicitudPedido::EN_PROCESO->value,
-                EstadoSolicitudPedido::ATENDIDO->value,
-                EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-            ]);
-
         } elseif ($usuario->esGerente()) {
 
-            // Gerente: pedidos correspondientes a su gerencia.
-            $pedidosQuery->where(
-                'gerencia_id',
-                $usuario->gerencia_id
-            );
+            $pedidosQuery->where(function ($query) use (
+                $usuario,
+                $estadosVisiblesCompras
+            ) {
+                $query->where('gerencia_id', $usuario->gerencia_id);
+
+                if ($usuario->esGerenteCompras()) {
+                    $query->orWhereIn(
+                        'estado_solicitud',
+                        $estadosVisiblesCompras
+                    );
+                }
+            });
 
         } elseif ($usuario->esSupervisor()) {
 
@@ -122,17 +126,25 @@ class PanelController extends Controller
                     EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
                 ]);
         } elseif ($usuario->esGerente()) {
-            $pedidosPendientesAccionQuery
-                ->where('gerencia_id', $usuario->gerencia_id)
-                ->where(
-                    'estado_solicitud',
-                    EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-                );
-        } elseif ($usuario->esCompras()) {
-            $pedidosPendientesAccionQuery->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
-            );
+            $pedidosPendientesAccionQuery->where(function ($query) use (
+                $usuario
+            ) {
+                $query->where(function ($gerenciaQuery) use ($usuario) {
+                    $gerenciaQuery
+                        ->where('gerencia_id', $usuario->gerencia_id)
+                        ->where(
+                            'estado_solicitud',
+                            EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+                        );
+                });
+
+                if ($usuario->esGerenteCompras()) {
+                    $query->orWhere(
+                        'estado_solicitud',
+                        EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+                    );
+                }
+            });
         } else {
             $pedidosPendientesAccionQuery->whereRaw('1 = 0');
         }
@@ -142,38 +154,79 @@ class PanelController extends Controller
             ->get();
 
         $autorizaciones = collect();
+        $tiposAutorizacion = [];
 
-        if ($usuario->esGerente() || $usuario->esCompras()) {
-            $tipoAutorizacion = $usuario->esGerente()
-                ? 'Gerencia'
-                : 'Compras';
-            $estadoPendiente = $usuario->esGerente()
-                ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
-                : EstadoSolicitudPedido::ENVIADO_COMPRAS;
+        if ($usuario->esGerente()) {
+            $tiposAutorizacion[] = [
+                'tipo' => 'Gerencia',
+                'estado' => EstadoSolicitudPedido::PENDIENTE_GERENCIA,
+                'gerencia_id' => $usuario->gerencia_id,
+                'solo_asignadas_al_usuario' => true,
+            ];
+        }
 
+        if ($usuario->esGerenteCompras()) {
+            $tiposAutorizacion[] = [
+                'tipo' => 'Compras',
+                'estado' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
+                'gerencia_id' => null,
+                'solo_asignadas_al_usuario' => false,
+            ];
+        }
+
+        $idsConAutorizacionPendiente = collect();
+
+        foreach ($tiposAutorizacion as $tipoAutorizacion) {
             $consultaAutorizacionesPendientes = Autorizacion::query()
-                ->where('tipo_autorizacion', $tipoAutorizacion)
+                ->where('tipo_autorizacion', $tipoAutorizacion['tipo'])
                 ->where('resultado', 'Pendiente')
                 ->where('proceso_autorizado', false)
-                ->whereHas('pedido', function ($query) use ($estadoPendiente) {
+                ->whereHas('pedido', function ($query) use (
+                    $tipoAutorizacion
+                ) {
                     $query->where(
                         'estado_solicitud',
-                        $estadoPendiente->value
+                        $tipoAutorizacion['estado']->value
                     );
+
+                    if ($tipoAutorizacion['gerencia_id'] !== null) {
+                        $query->where(
+                            'gerencia_id',
+                            $tipoAutorizacion['gerencia_id']
+                        );
+                    }
                 });
 
-            $autorizaciones = (clone $consultaAutorizacionesPendientes)
-                ->with([
-                    'pedido.tipoPedido',
-                    'pedido.gerencia',
-                ])
-                ->where('usuarios_id', $usuario->getKey())
-                ->latest('created_at')
-                ->get();
+            $consultaAutorizacionesDelUsuario = clone $consultaAutorizacionesPendientes;
 
-            $idsConAutorizacionPendiente = $consultaAutorizacionesPendientes
-                ->pluck('pedidos_id')
-                ->map(fn ($id) => (int) $id)
+            if ($tipoAutorizacion['solo_asignadas_al_usuario']) {
+                $consultaAutorizacionesDelUsuario->where(
+                    'usuarios_id',
+                    $usuario->getKey()
+                );
+            }
+
+            $autorizaciones = $autorizaciones->concat(
+                $consultaAutorizacionesDelUsuario
+                    ->with([
+                        'pedido.tipoPedido',
+                        'pedido.gerencia',
+                    ])
+                    ->latest('created_at')
+                    ->get()
+            );
+
+            $idsConAutorizacionPendiente = $idsConAutorizacionPendiente
+                ->merge(
+                    $consultaAutorizacionesPendientes
+                        ->pluck('pedidos_id')
+                        ->map(fn ($id) => (int) $id)
+                );
+        }
+
+        if ($idsConAutorizacionPendiente->isNotEmpty()) {
+            $idsConAutorizacionPendiente = $idsConAutorizacionPendiente
+                ->unique()
                 ->flip();
 
             $pedidosPendientesAccion = $pedidosPendientesAccion

@@ -22,22 +22,33 @@ class AutorizacionController extends Controller
     {
         $usuario = Auth::user();
 
-        $autorizaciones = Autorizacion::with([
+        $consulta = Autorizacion::with([
             'usuario.trabajador',
             'pedido.tipoPedido',
             'pedido.gerencia',
             'pedido.empresa',
         ])
-            ->where('usuarios_id', $usuario->id)
-            ->where('resultado', 'Pendiente')
+            ->where('resultado', 'Pendiente');
+
+        if ($usuario->esGerenteCompras()) {
+            $consulta->where(function ($query) use ($usuario) {
+                $query
+                    ->where('usuarios_id', $usuario->id)
+                    ->orWhere('tipo_autorizacion', 'Compras');
+            });
+        } else {
+            $consulta
+                ->where('usuarios_id', $usuario->id)
+                ->where('tipo_autorizacion', '!=', 'Compras');
+        }
+
+        $autorizaciones = $consulta
             ->orderByDesc('id')
             ->paginate(10);
 
-        $esCompras = $usuario->esCompras();
-
         return view(
             'Compras.Autorizacion.index',
-            compact('autorizaciones', 'esCompras')
+            compact('autorizaciones')
         );
     }
 
@@ -259,6 +270,11 @@ class AutorizacionController extends Controller
      */
     private function perteneceAlUsuario(Autorizacion $autorizacion): bool
     {
+        if ($autorizacion->tipo_autorizacion === 'Compras') {
+            return $autorizacion->resultado === 'Pendiente'
+                && Auth::user()?->esGerenteCompras();
+        }
+
         return (int) $autorizacion->usuarios_id === (int) Auth::id();
     }
 }

@@ -48,13 +48,6 @@
                 Nuevo pedido
             </a>
 
-            <a
-                href="{{ route('panel') }}"
-                class="btn btn-eliminar"
-            >
-                ← Regresar al panel
-            </a>
-
         </div>
 
     </header>

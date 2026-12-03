@@ -17,7 +17,6 @@ class PedidoPolicy
             || $usuario->esSubDirector()
             || $usuario->esSupervisor()
             || $usuario->esGerente()
-            || $usuario->esCompras()
             || $this->esAlmacen($usuario);
     }
 
@@ -41,6 +40,22 @@ class PedidoPolicy
             return true;
         }
 
+        if (
+            $usuario->esGerenteCompras()
+            && in_array(
+                $pedido->getAttributes()['estado_solicitud'] ?? null,
+                [
+                    EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+                    EstadoSolicitudPedido::EN_PROCESO->value,
+                    EstadoSolicitudPedido::ATENDIDO->value,
+                    EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+                ],
+                true
+            )
+        ) {
+            return true;
+        }
+
         if ($usuario->esSupervisor()) {
             return (int) $pedido->created_by === (int) $usuario->id;
         }
@@ -51,19 +66,6 @@ class PedidoPolicy
                     $pedido,
                     EstadoSolicitudPedido::PENDIENTE_GERENCIA
                 );
-        }
-
-        if ($usuario->esCompras()) {
-            return in_array(
-                $pedido->getRawOriginal('estado_solicitud'),
-                [
-                    EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                    EstadoSolicitudPedido::EN_PROCESO->value,
-                    EstadoSolicitudPedido::ATENDIDO->value,
-                    EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-                ],
-                true
-            );
         }
 
         if ($this->esAlmacen($usuario)) {
@@ -230,7 +232,7 @@ class PedidoPolicy
         Usuario $usuario,
         Pedido $pedido
     ): bool {
-        return $usuario->esCompras()
+        return $usuario->esGerenteCompras()
             && $this->estadoEs(
                 $pedido,
                 EstadoSolicitudPedido::ENVIADO_COMPRAS
@@ -265,7 +267,7 @@ class PedidoPolicy
         Usuario $usuario,
         Pedido $pedido
     ): bool {
-        return $usuario->esCompras()
+        return $usuario->esGerenteCompras()
             && $this->estadoEs(
                 $pedido,
                 EstadoSolicitudPedido::EN_PROCESO

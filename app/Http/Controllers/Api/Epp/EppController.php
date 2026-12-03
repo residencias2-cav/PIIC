@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use App\Services\FolioService;
 
 use App\Models\Usuarios\Trabajador;
 use App\Models\Epp\Epp;
@@ -68,19 +69,9 @@ class EppController extends Controller
 
         $articulos = Articulo::orderBy('nombre')->get();
 
-        $ultimoNumero = Epp::withTrashed()
-            ->selectRaw(
-                "MAX(CAST(SUBSTRING(folio, 5) AS UNSIGNED)) AS ultimo"
-            )
-            ->value('ultimo');
-
-        $siguienteNumero = ($ultimoNumero ?? 0) + 1;
-
-        $siguienteFolio = 'EPP-' . str_pad(
-            $siguienteNumero,
-            3,
-            '0',
-            STR_PAD_LEFT
+        $siguienteFolio = app(FolioService::class)->generarSiguiente(
+            'EPP',
+            Epp::withTrashed()->pluck('folio')
         );
 
         return view(
@@ -144,19 +135,9 @@ class EppController extends Controller
 
         return DB::transaction(function () use ($request, $datos) {
 
-            $ultimoNumero = Epp::withTrashed()
-                ->selectRaw(
-                    "MAX(CAST(SUBSTRING(folio, 5) AS UNSIGNED)) AS ultimo"
-                )
-                ->value('ultimo');
-
-            $siguienteNumero = ($ultimoNumero ?? 0) + 1;
-
-            $folio = 'EPP-' . str_pad(
-                $siguienteNumero,
-                3,
-                '0',
-                STR_PAD_LEFT
+            $folio = app(FolioService::class)->generarSiguiente(
+                'EPP',
+                Epp::withTrashed()->pluck('folio')
             );
 
             // Crear solicitud principal de EPP
