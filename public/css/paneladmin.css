@@ -1,0 +1,274 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f5f7;
+    color: #252525;
+}
+
+.app {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: #7f1d1d;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-header {
+    padding: 28px 22px;
+    border-bottom: 1px solid rgba(255,255,255,.15);
+}
+
+.sidebar-header h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+}
+
+.sidebar-header p {
+    margin: 0;
+    color: #f3caca;
+    font-size: 13px;
+}
+
+.sidebar-menu {
+    padding: 15px 12px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.menu-section {
+    margin: 22px 10px 9px;
+    color: #f3caca;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+}
+
+.menu-link {
+    display: block;
+    padding: 11px 12px;
+    margin-bottom: 4px;
+    border-radius: 7px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    transition: background .2s;
+}
+
+.menu-link:hover,
+.menu-link.active {
+    background: rgba(255,255,255,.16);
+}
+
+.sidebar-footer {
+    padding: 18px;
+    border-top: 1px solid rgba(255,255,255,.15);
+}
+
+.sidebar-footer a {
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.topbar {
+    min-height: 85px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 17px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.topbar h1 {
+    margin: 0 0 5px;
+    font-size: 22px;
+}
+
+.topbar p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.user-info strong,
+.user-info span {
+    display: block;
+}
+
+.user-info strong {
+    font-size: 13px;
+}
+
+.user-info span {
+    margin-top: 4px;
+    color: #777;
+    font-size: 12px;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #991b1b;
+    color: #fff;
+    font-weight: bold;
+}
+
+.content {
+    padding: 30px;
+}
+
+.welcome-section {
+    padding: 25px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    margin-bottom: 28px;
+}
+
+.welcome-section h2 {
+    margin: 0 0 9px;
+    font-size: 21px;
+}
+
+.welcome-section p {
+    margin: 0;
+    color: #666;
+    line-height: 1.5;
+}
+
+.admin-section {
+    margin-bottom: 32px;
+}
+
+.admin-section h2 {
+    margin: 0 0 17px;
+    font-size: 18px;
+}
+
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 17px;
+}
+
+.admin-card {
+    display: block;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+    text-decoration: none;
+    color: #252525;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.admin-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 20px rgba(0,0,0,.08);
+}
+
+.admin-card-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 15px;
+    border-radius: 9px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.admin-card h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+.admin-card p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+}
+
+.catalog-link {
+    padding: 17px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 9px;
+    text-decoration: none;
+    color: #333;
+    font-size: 14px;
+    transition: border-color .2s, color .2s;
+}
+
+.catalog-link:hover {
+    border-color: #991b1b;
+    color: #991b1b;
+}
+
+@media (max-width: 850px) {
+    .sidebar {
+        width: 220px;
+        min-width: 220px;
+    }
+
+    .topbar {
+        padding: 16px 20px;
+    }
+
+    .content {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 650px) {
+    .app {
+        display: block;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+        max-height: 330px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

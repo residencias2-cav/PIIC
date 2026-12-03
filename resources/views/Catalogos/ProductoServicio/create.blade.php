@@ -12,79 +12,91 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Registrar Producto o Servicio
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Ingresa la información del nuevo producto o servicio.
-                </p>
-            </div>
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
+                <div>
+                    <h1 class="formulario-titulo">
+                        Registrar Producto o Servicio
+                    </h1>
 
-        <form
-            action="{{ route('producto_servicio.store') }}"
-            method="POST"
-        >
-
-            @csrf
-
-
-            <div class="campo">
-
-                <label for="nombre">
-                    Nombre
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre"
-                    name="nombre"
-                    value="{{ old('nombre') }}"
-                    placeholder="Ingresa el nombre"
-                    required
-                    autofocus
-                >
-
-                @error('nombre')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Ingresa la información del nuevo producto o servicio.
                     </p>
-                @enderror
+                </div>
 
-            </div>
+            </header>
 
 
-            <div class="formulario-acciones">
+            <form
+                action="{{ route('producto_servicio.store') }}"
+                method="POST"
+            >
 
-                <a
-                    href="{{ route('producto_servicio.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                @csrf
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Guardar producto o servicio
-                </button>
 
-            </div>
+                <div class="campo">
 
-        </form>
+                    <label for="nombre">
+                        Nombre
+                    </label>
 
-    </main>
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        value="{{ old('nombre') }}"
+                        placeholder="Ingresa el nombre"
+                        required
+                        autofocus
+                    >
+
+                    @error('nombre')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+
+                <div class="formulario-acciones">
+
+                    <a
+                        href="{{ route('producto_servicio.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Guardar producto o servicio
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
 
 </body>
 

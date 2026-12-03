@@ -12,84 +12,96 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Editar Proyecto
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Modifica la información del proyecto seleccionado.
-                </p>
-            </div>
+            {{-- Encabezado --}}
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
+                <div>
+                    <h1 class="formulario-titulo">
+                        Editar Proyecto
+                    </h1>
 
-        {{-- Formulario --}}
-        <form
-            action="{{ route('proyecto.update', $proyecto) }}"
-            method="POST"
-        >
-
-            @csrf
-            @method('PUT')
-
-
-            {{-- Nombre --}}
-            <div class="campo">
-
-                <label for="nombre">
-                    Nombre del proyecto
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre"
-                    name="nombre"
-                    value="{{ old('nombre', $proyecto->nombre) }}"
-                    maxlength="255"
-                    required
-                    autofocus
-                >
-
-                @error('nombre')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Modifica la información del proyecto seleccionado.
                     </p>
-                @enderror
+                </div>
 
-            </div>
+            </header>
 
 
-            {{-- Botones --}}
-            <div class="formulario-acciones">
+            {{-- Formulario --}}
+            <form
+                action="{{ route('proyecto.update', $proyecto) }}"
+                method="POST"
+            >
 
-                <a
-                    href="{{ route('proyecto.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                @csrf
+                @method('PUT')
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Actualizar proyecto
-                </button>
 
-            </div>
+                {{-- Nombre --}}
+                <div class="campo">
 
-        </form>
+                    <label for="nombre">
+                        Nombre del proyecto
+                    </label>
 
-    </main>
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        value="{{ old('nombre', $proyecto->nombre) }}"
+                        maxlength="255"
+                        required
+                        autofocus
+                    >
+
+                    @error('nombre')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+
+                {{-- Botones --}}
+                <div class="formulario-acciones">
+
+                    <a
+                        href="{{ route('proyecto.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Actualizar proyecto
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
 
 </body>
 

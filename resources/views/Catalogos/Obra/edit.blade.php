@@ -12,84 +12,96 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Editar Obra
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Modifica la información de la obra seleccionada.
-                </p>
-            </div>
+            {{-- Encabezado --}}
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
+                <div>
+                    <h1 class="formulario-titulo">
+                        Editar Obra
+                    </h1>
 
-        {{-- Formulario --}}
-        <form
-            action="{{ route('obra.update', $obra) }}"
-            method="POST"
-        >
-
-            @csrf
-            @method('PUT')
-
-
-            {{-- Nombre de la obra --}}
-            <div class="campo">
-
-                <label for="nombre_obra">
-                    Nombre de la obra
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre_obra"
-                    name="nombre_obra"
-                    value="{{ old('nombre_obra', $obra->nombre_obra) }}"
-                    maxlength="100"
-                    required
-                    autofocus
-                >
-
-                @error('nombre_obra')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Modifica la información de la obra seleccionada.
                     </p>
-                @enderror
+                </div>
 
-            </div>
+            </header>
 
 
-            {{-- Botones --}}
-            <div class="formulario-acciones">
+            {{-- Formulario --}}
+            <form
+                action="{{ route('obra.update', $obra) }}"
+                method="POST"
+            >
 
-                <a
-                    href="{{ route('obra.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                @csrf
+                @method('PUT')
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Actualizar obra
-                </button>
 
-            </div>
+                {{-- Nombre de la obra --}}
+                <div class="campo">
 
-        </form>
+                    <label for="nombre_obra">
+                        Nombre de la obra
+                    </label>
 
-    </main>
+                    <input
+                        type="text"
+                        id="nombre_obra"
+                        name="nombre_obra"
+                        value="{{ old('nombre_obra', $obra->nombre_obra) }}"
+                        maxlength="100"
+                        required
+                        autofocus
+                    >
+
+                    @error('nombre_obra')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+
+                {{-- Botones --}}
+                <div class="formulario-acciones">
+
+                    <a
+                        href="{{ route('obra.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Actualizar obra
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
 
 </body>
 

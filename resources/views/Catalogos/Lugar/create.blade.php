@@ -12,81 +12,93 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Registrar Lugar
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Ingresa la información del nuevo lugar.
-                </p>
-            </div>
+            {{-- Encabezado --}}
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
-        {{-- Formulario --}}
-        <form
-            action="{{ route('lugar.store') }}"
-            method="POST"
-        >
+                <div>
+                    <h1 class="formulario-titulo">
+                        Registrar Lugar
+                    </h1>
 
-            @csrf
-
-            {{-- Nombre del municipio --}}
-            <div class="campo">
-
-                <label for="nombre_municipio">
-                    Nombre del Municipio
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre_municipio"
-                    name="nombre_municipio"
-                    value="{{ old('nombre_municipio') }}"
-                    placeholder="Ejemplo: Sombrerete"
-                    maxlength="100"
-                    required
-                    autofocus
-                >
-
-                @error('nombre_municipio')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Ingresa la información del nuevo lugar.
                     </p>
-                @enderror
+                </div>
 
-            </div>
+            </header>
 
-            {{-- Acciones --}}
-            <div class="formulario-acciones">
+            {{-- Formulario --}}
+            <form
+                action="{{ route('lugar.store') }}"
+                method="POST"
+            >
 
-                <a
-                    href="{{ route('lugar.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                @csrf
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Guardar lugar
-                </button>
+                {{-- Nombre del municipio --}}
+                <div class="campo">
 
-            </div>
+                    <label for="nombre_municipio">
+                        Nombre del Municipio
+                    </label>
 
-        </form>
+                    <input
+                        type="text"
+                        id="nombre_municipio"
+                        name="nombre_municipio"
+                        value="{{ old('nombre_municipio') }}"
+                        placeholder="Ejemplo: Sombrerete"
+                        maxlength="100"
+                        required
+                        autofocus
+                    >
 
-    </main>
+                    @error('nombre_municipio')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+                {{-- Acciones --}}
+                <div class="formulario-acciones">
+
+                    <a
+                        href="{{ route('lugar.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Guardar lugar
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
 
 </body>
 

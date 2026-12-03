@@ -12,144 +12,162 @@
 
 <body>
 
-    <main class="catalogo-contenedor">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="catalogo-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-header-info">
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-                <div class="catalogo-linea"></div>
+        <main class="catalogo-contenedor">
 
-                <div>
-                    <h1 class="catalogo-titulo">
-                        Obras
-                    </h1>
+            {{-- Encabezado --}}
+            <header class="catalogo-header">
 
-                    <p class="catalogo-descripcion">
-                        Consulta y administración de las obras registradas.
-                    </p>
+                <div class="catalogo-header-info">
+
+                    <div class="catalogo-linea"></div>
+
+                    <div>
+                        <h1 class="catalogo-titulo">
+                            Obras
+                        </h1>
+
+                        <p class="catalogo-descripcion">
+                            Consulta y administración de las obras registradas.
+                        </p>
+                    </div>
+
                 </div>
 
-            </div>
+                <a
+                    href="{{ route('obra.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nueva Obra
+                </a>
 
-            <a
-                href="{{ route('obra.create') }}"
-                class="btn btn-principal"
-            >
-                Nueva Obra
-            </a>
+                <div class="catalogo-header-acciones">
+                    <a href="{{ route('panel') }}" class="btn btn-secundario">
+                        Regresar al panel
+                    </a>
+                </div>
 
-        </header>
-
-
-        {{-- Mensaje de éxito --}}
-        @if (session('success'))
-
-            <div class="mensaje-exito">
-                {{ session('success') }}
-            </div>
-
-        @endif
+            </header>
 
 
-        {{-- Tarjeta de la tabla --}}
-        <section class="catalogo-card">
+            {{-- Mensaje de éxito --}}
+            @if (session('success'))
 
-            <div class="tabla-responsive">
+                <div class="mensaje-exito">
+                    {{ session('success') }}
+                </div>
 
-                <table class="catalogo-tabla">
+            @endif
 
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Nombre  de Obra</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
 
-                    <tbody>
+            {{-- Tarjeta de la tabla --}}
+            <section class="catalogo-card">
 
-                        @forelse ($obras as $obra)
+                <div class="tabla-responsive">
 
+                    <table class="catalogo-tabla">
+
+                        <thead>
                             <tr>
+                                <th>ID</th>
+                                <th>Nombre  de Obra</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
 
-                                <td>
-                                    {{ $obra->id }}
-                                </td>
+                        <tbody>
 
-                                <td>
-                                    {{ $obra->nombre_obra }}
-                                </td>
+                            @forelse ($obras as $obra)
 
-                                <td>
+                                <tr>
 
-                                    <div class="acciones">
+                                    <td>
+                                        {{ $obra->id }}
+                                    </td>
 
-                                        <a
-                                            href="{{ route('obra.edit', $obra) }}"
-                                            class="btn btn-editar"
-                                        >
-                                            Editar
-                                        </a>
+                                    <td>
+                                        {{ $obra->nombre_obra }}
+                                    </td>
 
+                                    <td>
 
-                                        <form
-                                            action="{{ route('obra.destroy', $obra) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar esta obra?');"
-                                        >
+                                        <div class="acciones">
 
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-eliminar"
+                                            <a
+                                                href="{{ route('obra.edit', $obra) }}"
+                                                class="btn btn-editar"
                                             >
-                                                Eliminar
-                                            </button>
+                                                Editar
+                                            </a>
 
-                                        </form>
 
-                                    </div>
+                                            <form
+                                                action="{{ route('obra.destroy', $obra) }}"
+                                                method="POST"
+                                                onsubmit="return confirm('¿Deseas eliminar esta obra?');"
+                                            >
 
-                                </td>
+                                                @csrf
+                                                @method('DELETE')
 
-                            </tr>
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-eliminar"
+                                                >
+                                                    Eliminar
+                                                </button>
 
-                        @empty
+                                            </form>
 
-                            <tr>
+                                        </div>
 
-                                <td
-                                    colspan="3"
-                                    class="estado-vacio"
-                                >
+                                    </td>
 
-                                    <p class="estado-vacio-titulo">
-                                        No hay obras registradas
-                                    </p>
+                                </tr>
 
-                                    <p class="estado-vacio-texto">
-                                        Registra una obra para comenzar.
-                                    </p>
+                            @empty
 
-                                </td>
+                                <tr>
 
-                            </tr>
+                                    <td
+                                        colspan="3"
+                                        class="estado-vacio"
+                                    >
 
-                        @endforelse
+                                        <p class="estado-vacio-titulo">
+                                            No hay obras registradas
+                                        </p>
 
-                    </tbody>
+                                        <p class="estado-vacio-texto">
+                                            Registra una obra para comenzar.
+                                        </p>
 
-                </table>
+                                    </td>
 
-            </div>
+                                </tr>
 
-        </section>
+                            @endforelse
 
-    </main>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
 </body>
 

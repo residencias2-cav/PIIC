@@ -12,149 +12,167 @@
 
 <body>
 
-    <main class="catalogo-contenedor">
+    <div class="pagina-interna">
 
-        {{-- Encabezado --}}
-        <header class="catalogo-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-header-info">
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-                <div class="catalogo-linea"></div>
+        <main class="catalogo-contenedor">
 
-                <div>
-                    <h1 class="catalogo-titulo">
-                        Información de Contratos
-                    </h1>
+            {{-- Encabezado --}}
+            <header class="catalogo-header">
 
-                    <p class="catalogo-descripcion">
-                        Consulta y administración de los contratos registrados.
-                    </p>
+                <div class="catalogo-header-info">
+
+                    <div class="catalogo-linea"></div>
+
+                    <div>
+                        <h1 class="catalogo-titulo">
+                            Información de Contratos
+                        </h1>
+
+                        <p class="catalogo-descripcion">
+                            Consulta y administración de los contratos registrados.
+                        </p>
+                    </div>
+
                 </div>
 
-            </div>
+                <a
+                    href="{{ route('inf_contrato.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nuevo contrato
+                </a>
 
-            <a
-                href="{{ route('inf_contrato.create') }}"
-                class="btn btn-principal"
-            >
-                Nuevo contrato
-            </a>
+                <div class="catalogo-header-acciones">
+                    <a href="{{ route('panel') }}" class="btn btn-secundario">
+                        Regresar al panel
+                    </a>
+                </div>
 
-        </header>
-
-
-        {{-- Mensaje de éxito --}}
-        @if (session('success'))
-
-            <div class="mensaje-exito">
-                {{ session('success') }}
-            </div>
-
-        @endif
+            </header>
 
 
-        {{-- Tarjeta de la tabla --}}
-        <section class="catalogo-card">
+            {{-- Mensaje de éxito --}}
+            @if (session('success'))
 
-            <div class="tabla-responsive">
+                <div class="mensaje-exito">
+                    {{ session('success') }}
+                </div>
 
-                <table class="catalogo-tabla">
+            @endif
 
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Tipo de contrato</th>
-                            <th>Vigencia</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
 
-                    <tbody>
+            {{-- Tarjeta de la tabla --}}
+            <section class="catalogo-card">
 
-                        @forelse ($infContratos as $infContrato)
+                <div class="tabla-responsive">
 
+                    <table class="catalogo-tabla">
+
+                        <thead>
                             <tr>
+                                <th>ID</th>
+                                <th>Tipo de contrato</th>
+                                <th>Vigencia</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
 
-                                <td>
-                                    {{ $infContrato->id }}
-                                </td>
+                        <tbody>
 
-                                <td>
-                                    {{ $infContrato->tipo_contrato }}
-                                </td>
+                            @forelse ($infContratos as $infContrato)
 
-                                <td>
-                                    {{ $infContrato->vigencia }}
-                                </td>
+                                <tr>
 
-                                <td>
+                                    <td>
+                                        {{ $infContrato->id }}
+                                    </td>
 
-                                    <div class="acciones">
+                                    <td>
+                                        {{ $infContrato->tipo_contrato }}
+                                    </td>
 
-                                        <a
-                                            href="{{ route('inf_contrato.edit', $infContrato) }}"
-                                            class="btn btn-editar"
-                                        >
-                                            Editar
-                                        </a>
+                                    <td>
+                                        {{ $infContrato->vigencia }}
+                                    </td>
 
+                                    <td>
 
-                                        <form
-                                            action="{{ route('inf_contrato.destroy', $infContrato) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('¿Deseas eliminar este contrato?');"
-                                        >
+                                        <div class="acciones">
 
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-eliminar"
+                                            <a
+                                                href="{{ route('inf_contrato.edit', $infContrato) }}"
+                                                class="btn btn-editar"
                                             >
-                                                Eliminar
-                                            </button>
+                                                Editar
+                                            </a>
 
-                                        </form>
 
-                                    </div>
+                                            <form
+                                                action="{{ route('inf_contrato.destroy', $infContrato) }}"
+                                                method="POST"
+                                                onsubmit="return confirm('¿Deseas eliminar este contrato?');"
+                                            >
 
-                                </td>
+                                                @csrf
+                                                @method('DELETE')
 
-                            </tr>
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-eliminar"
+                                                >
+                                                    Eliminar
+                                                </button>
 
-                        @empty
+                                            </form>
 
-                            <tr>
+                                        </div>
 
-                                <td
-                                    colspan="4"
-                                    class="estado-vacio"
-                                >
+                                    </td>
 
-                                    <p class="estado-vacio-titulo">
-                                        No hay contratos registrados
-                                    </p>
+                                </tr>
 
-                                    <p class="estado-vacio-texto">
-                                        Registra un contrato para comenzar.
-                                    </p>
+                            @empty
 
-                                </td>
+                                <tr>
 
-                            </tr>
+                                    <td
+                                        colspan="4"
+                                        class="estado-vacio"
+                                    >
 
-                        @endforelse
+                                        <p class="estado-vacio-titulo">
+                                            No hay contratos registrados
+                                        </p>
 
-                    </tbody>
+                                        <p class="estado-vacio-texto">
+                                            Registra un contrato para comenzar.
+                                        </p>
 
-                </table>
+                                    </td>
 
-            </div>
+                                </tr>
 
-        </section>
+                            @endforelse
 
-    </main>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
 </body>
 

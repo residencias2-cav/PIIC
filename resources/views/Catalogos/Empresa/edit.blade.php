@@ -12,190 +12,202 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Editar Empresa
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Modifica la información de la empresa seleccionada.
-                </p>
-            </div>
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
+                <div>
+                    <h1 class="formulario-titulo">
+                        Editar Empresa
+                    </h1>
 
-        <form
-            action="{{ route('empresa.update', $empresa) }}"
-            method="POST"
-        >
-
-            @csrf
-            @method('PUT')
-
-
-            {{-- Nombre --}}
-            <div class="campo">
-
-                <label for="nombre">
-                    Nombre de la empresa
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre"
-                    name="nombre"
-                    value="{{ old('nombre', $empresa->nombre) }}"
-                    required
-                    autofocus
-                >
-
-                @error('nombre')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Modifica la información de la empresa seleccionada.
                     </p>
-                @enderror
+                </div>
 
-            </div>
-
-
-            {{-- RFC --}}
-            <div class="campo">
-
-                <label for="rfc">
-                    RFC
-                </label>
-
-                <input
-                    type="text"
-                    id="rfc"
-                    name="rfc"
-                    value="{{ old('rfc', $empresa->rfc) }}"
-                    maxlength="13"
-                    required
-                >
-
-                @error('rfc')
-                    <p class="mensaje-error">
-                        {{ $message }}
-                    </p>
-                @enderror
-
-            </div>
+            </header>
 
 
-            {{-- Domicilio fiscal --}}
-            <div class="campo">
+            <form
+                action="{{ route('empresa.update', $empresa) }}"
+                method="POST"
+            >
 
-                <label>
-                    Domicilio fiscal
-                </label>
-
-                <div class="domicilio-fiscal">
-
-                    <div>
-
-                        <label for="ciudad">
-                            Ciudad
-                        </label>
-
-                        <input
-                            type="text"
-                            id="ciudad"
-                            name="ciudad"
-                            value="{{ old('ciudad', $ciudad) }}"
-                            required
-                        >
-
-                        @error('ciudad')
-                            <p class="mensaje-error">
-                                {{ $message }}
-                            </p>
-                        @enderror
-
-                    </div>
+                @csrf
+                @method('PUT')
 
 
-                    <div>
+                {{-- Nombre --}}
+                <div class="campo">
 
-                        <label for="calle">
-                            Calle
-                        </label>
+                    <label for="nombre">
+                        Nombre de la empresa
+                    </label>
 
-                        <input
-                            type="text"
-                            id="calle"
-                            name="calle"
-                            value="{{ old('calle', $calle) }}"
-                            required
-                        >
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        value="{{ old('nombre', $empresa->nombre) }}"
+                        required
+                        autofocus
+                    >
 
-                        @error('calle')
-                            <p class="mensaje-error">
-                                {{ $message }}
-                            </p>
-                        @enderror
+                    @error('nombre')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
 
-                    </div>
+                </div>
 
 
-                    <div>
+                {{-- RFC --}}
+                <div class="campo">
 
-                        <label for="cp">
-                            Código postal
-                        </label>
+                    <label for="rfc">
+                        RFC
+                    </label>
 
-                        <input
-                            type="text"
-                            id="cp"
-                            name="cp"
-                            value="{{ old('cp', $cp) }}"
-                            maxlength="5"
-                            inputmode="numeric"
-                            required
-                        >
+                    <input
+                        type="text"
+                        id="rfc"
+                        name="rfc"
+                        value="{{ old('rfc', $empresa->rfc) }}"
+                        maxlength="13"
+                        required
+                    >
 
-                        @error('cp')
-                            <p class="mensaje-error">
-                                {{ $message }}
-                            </p>
-                        @enderror
+                    @error('rfc')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+
+                {{-- Domicilio fiscal --}}
+                <div class="campo">
+
+                    <label>
+                        Domicilio fiscal
+                    </label>
+
+                    <div class="domicilio-fiscal">
+
+                        <div>
+
+                            <label for="ciudad">
+                                Ciudad
+                            </label>
+
+                            <input
+                                type="text"
+                                id="ciudad"
+                                name="ciudad"
+                                value="{{ old('ciudad', $ciudad) }}"
+                                required
+                            >
+
+                            @error('ciudad')
+                                <p class="mensaje-error">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+
+                        </div>
+
+
+                        <div>
+
+                            <label for="calle">
+                                Calle
+                            </label>
+
+                            <input
+                                type="text"
+                                id="calle"
+                                name="calle"
+                                value="{{ old('calle', $calle) }}"
+                                required
+                            >
+
+                            @error('calle')
+                                <p class="mensaje-error">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+
+                        </div>
+
+
+                        <div>
+
+                            <label for="cp">
+                                Código postal
+                            </label>
+
+                            <input
+                                type="text"
+                                id="cp"
+                                name="cp"
+                                value="{{ old('cp', $cp) }}"
+                                maxlength="5"
+                                inputmode="numeric"
+                                required
+                            >
+
+                            @error('cp')
+                                <p class="mensaje-error">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+
+                        </div>
 
                     </div>
 
                 </div>
 
-            </div>
 
+                {{-- Acciones --}}
+                <div class="formulario-acciones">
 
-            {{-- Acciones --}}
-            <div class="formulario-acciones">
+                    <a
+                        href="{{ route('empresa.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
 
-                <a
-                    href="{{ route('empresa.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Actualizar empresa
+                    </button>
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Actualizar empresa
-                </button>
+                </div>
 
-            </div>
+            </form>
 
-        </form>
+        </main>
 
-    </main>
+    </div>
 
 </body>
 

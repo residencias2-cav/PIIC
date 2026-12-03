@@ -12,104 +12,116 @@
 
 <body>
 
-    <main class="formulario-card">
+    <div class="pagina-interna">
 
-        <header class="formulario-header">
+        <div class="decoracion decoracion-superior"></div>
+        <div class="decoracion decoracion-inferior"></div>
 
-            <div class="catalogo-linea"></div>
+        <div class="linea-diagonal linea-superior-1"></div>
+        <div class="linea-diagonal linea-superior-2"></div>
+        <div class="linea-diagonal linea-inferior-1"></div>
+        <div class="linea-diagonal linea-inferior-2"></div>
 
-            <div>
-                <h1 class="formulario-titulo">
-                    Editar Gerencia
-                </h1>
+        <main class="formulario-card">
 
-                <p class="formulario-descripcion">
-                    Modifica el nombre o código de la gerencia.
-                </p>
-            </div>
+            <header class="formulario-header">
 
-        </header>
+                <div class="catalogo-linea"></div>
 
+                <div>
+                    <h1 class="formulario-titulo">
+                        Editar Gerencia
+                    </h1>
 
-        <form
-            action="{{ route('gerencia.update', $gerencia) }}"
-            method="POST"
-        >
-
-            @csrf
-            @method('PUT')
-
-
-            <div class="campo">
-
-                <label for="nombre">
-                    Nombre de la gerencia
-                </label>
-
-                <input
-                    type="text"
-                    id="nombre"
-                    name="nombre"
-                    value="{{ old('nombre', $gerencia->nombre) }}"
-                    maxlength="50"
-                    required
-                    autofocus
-                >
-
-                @error('nombre')
-                    <p class="mensaje-error">
-                        {{ $message }}
+                    <p class="formulario-descripcion">
+                        Modifica el nombre o código de la gerencia.
                     </p>
-                @enderror
+                </div>
 
-            </div>
-
-
-            <div class="campo">
-
-                <label for="code">
-                    Código
-                </label>
-
-                <input
-                    type="text"
-                    id="code"
-                    name="code"
-                    value="{{ old('code', $gerencia->code) }}"
-                    maxlength="50"
-                    required
-                >
-
-                @error('code')
-                    <p class="mensaje-error">
-                        {{ $message }}
-                    </p>
-                @enderror
-
-            </div>
+            </header>
 
 
-            <div class="formulario-acciones">
+            <form
+                action="{{ route('gerencia.update', $gerencia) }}"
+                method="POST"
+            >
 
-                <a
-                    href="{{ route('gerencia.index') }}"
-                    class="btn btn-secundario"
-                >
-                    Cancelar
-                </a>
+                @csrf
+                @method('PUT')
 
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Actualizar gerencia
-                </button>
 
-            </div>
+                <div class="campo">
 
-        </form>
+                    <label for="nombre">
+                        Nombre de la gerencia
+                    </label>
 
-    </main>
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        value="{{ old('nombre', $gerencia->nombre) }}"
+                        maxlength="50"
+                        required
+                        autofocus
+                    >
+
+                    @error('nombre')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+
+                <div class="campo">
+
+                    <label for="code">
+                        Código
+                    </label>
+
+                    <input
+                        type="text"
+                        id="code"
+                        name="code"
+                        value="{{ old('code', $gerencia->code) }}"
+                        maxlength="50"
+                        required
+                    >
+
+                    @error('code')
+                        <p class="mensaje-error">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
+
+
+                <div class="formulario-acciones">
+
+                    <a
+                        href="{{ route('gerencia.index') }}"
+                        class="btn btn-secundario"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-principal"
+                    >
+                        Actualizar gerencia
+                    </button>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
 
 </body>
 
