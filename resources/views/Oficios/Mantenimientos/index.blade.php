@@ -112,7 +112,7 @@
 
                                         <form action="{{ route('mantenimientos.destroy', $mantenimiento->id) }}"
                                               method="POST"
-                                              onsubmit="return confirm('¿Estás seguro de eliminar este mantenimiento?')">
+                                              data-system-confirm="¿Estás seguro de eliminar este mantenimiento?">
                                             @csrf
                                             @method('DELETE')
 
@@ -148,6 +148,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

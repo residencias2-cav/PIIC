@@ -1,5 +1,15 @@
 @php
     $usuarioActual = auth()->user();
+    $autorizacionPendiente = $pedido->autorizaciones->first(
+        fn ($autorizacion) => $autorizacion->resultado === 'Pendiente'
+            && (
+                (int) $autorizacion->usuarios_id === (int) $usuarioActual?->id
+                || (
+                    $autorizacion->tipo_autorizacion === 'Compras'
+                    && $usuarioActual?->esGerenteCompras()
+                )
+            )
+    );
     $soloEditar = $usuarioActual?->esSupervisor()
         && (int) $pedido->created_by === (int) $usuarioActual->id
         && in_array(
@@ -7,12 +17,30 @@
             [
                 \App\Enums\EstadoSolicitudPedido::BORRADOR->value,
                 \App\Enums\EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
+                \App\Enums\EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
             ],
             true
         );
 @endphp
 
 <div class="pedido-acciones">
+    @if ($mostrarReportes ?? false)
+        @can('view', $pedido)
+            <a
+                href="{{ route('pedido.reporte.pdf', $pedido) }}"
+                class="icono-accion pedido-reporte-accion"
+                title="Descargar reporte PDF"
+                aria-label="Descargar reporte PDF de {{ $pedido->folio }}"
+            >PDF</a>
+            <a
+                href="{{ route('pedido.reporte.excel', $pedido) }}"
+                class="icono-accion pedido-reporte-accion"
+                title="Descargar reporte Excel"
+                aria-label="Descargar reporte Excel de {{ $pedido->folio }}"
+            >XLSX</a>
+        @endcan
+    @endif
+
     @if (! $soloEditar && ($mostrarVer ?? true))
         @can('view', $pedido)
             <a
@@ -42,7 +70,7 @@
             <form
                 action="{{ route('pedido.destroy', $pedido) }}"
                 method="POST"
-                onsubmit="return confirm('¿Deseas eliminar este pedido?');"
+                data-system-confirm="¿Deseas eliminar el pedido {{ $pedido->folio }}? Se quitará de la lista activa."
             >
                 @csrf
                 @method('DELETE')
@@ -55,21 +83,16 @@
 
     @if ($mostrarAccionesGerencia ?? false)
         @can('autorizar', $pedido)
-            <form action="{{ route('pedido.gerencia.autorizar', $pedido) }}" method="POST">
-                @csrf
-                @method('PATCH')
-                <button type="submit" class="icono-accion" title="Autorizar pedido" aria-label="Autorizar pedido">
-                    @include('Compras.Pedido.partials.icono', ['icono' => 'autorizar'])
-                </button>
-            </form>
-
-            <form action="{{ route('pedido.gerencia.rechazar', $pedido) }}" method="POST">
-                @csrf
-                @method('PATCH')
-                <button type="submit" class="icono-accion" title="Rechazar pedido" aria-label="Rechazar pedido">
-                    @include('Compras.Pedido.partials.icono', ['icono' => 'rechazar'])
-                </button>
-            </form>
+            @if ($autorizacionPendiente)
+                <a
+                    href="{{ route('autorizacion.edit', $autorizacionPendiente) }}"
+                    class="icono-accion"
+                    title="Revisar pedido antes de decidir"
+                    aria-label="Revisar pedido antes de decidir"
+                >
+                    @include('Compras.Pedido.partials.icono', ['icono' => 'ver'])
+                </a>
+            @endif
         @endcan
     @endif
 
@@ -83,25 +106,16 @@
         </form>
     @endcan
 
-    @can('autorizarCompras', $pedido)
-        <form action="{{ route('pedido.compras.autorizar', $pedido) }}" method="POST">
-            @csrf
-            @method('PATCH')
-            <button type="submit" class="icono-accion" title="Autorizar pedido" aria-label="Autorizar pedido">
-                @include('Compras.Pedido.partials.icono', ['icono' => 'autorizar'])
-            </button>
-        </form>
-
-        <form
-            action="{{ route('pedido.compras.rechazar', $pedido) }}"
-            method="POST"
-            onsubmit="return confirm('El rechazo de Compras es definitivo y el pedido no podrá editarse. ¿Continuar?');"
-        >
-            @csrf
-            @method('PATCH')
-            <button type="submit" class="icono-accion" title="Rechazar pedido definitivamente" aria-label="Rechazar pedido definitivamente">
-                @include('Compras.Pedido.partials.icono', ['icono' => 'rechazar'])
-            </button>
-        </form>
+    @can('procesar', $pedido)
+        @if ($autorizacionPendiente)
+            <a
+                href="{{ route('autorizacion.edit', $autorizacionPendiente) }}"
+                class="icono-accion"
+                title="Revisar pedido y registrar su recepción"
+                aria-label="Revisar pedido y registrar su recepción"
+            >
+                @include('Compras.Pedido.partials.icono', ['icono' => 'ver'])
+            </a>
+        @endif
     @endcan
 </div>

@@ -93,7 +93,7 @@
 
                                     <form action="{{ route('pago.destroy', $pago->id) }}"
                                           method="POST"
-                                          onsubmit="return confirm('¿Deseas eliminar este pago?')">
+                                          data-system-confirm="¿Deseas eliminar este pago?">
 
                                         @csrf
                                         @method('DELETE')
@@ -137,6 +137,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

@@ -138,9 +138,7 @@
                                                 $trabajador
                                             ) }}"
                                             method="POST"
-                                            onsubmit="return confirm(
-                                                '¿Deseas eliminar este trabajador?'
-                                            );"
+                                            data-system-confirm="¿Deseas eliminar este trabajador?"
                                         >
 
                                             @csrf
@@ -193,6 +191,8 @@
         </section>
 
     </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

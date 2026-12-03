@@ -128,7 +128,7 @@
                                     <form
                                         action="{{ route('cotizaciones.destroy', $cotizacion) }}"
                                         method="POST"
-                                        onsubmit="return confirm('¿Deseas eliminar esta cotización?');"
+                                        data-system-confirm="¿Deseas eliminar esta cotización?"
                                     >
 
                                         @csrf
@@ -180,6 +180,8 @@
     {{ $cotizaciones->links() }}
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 

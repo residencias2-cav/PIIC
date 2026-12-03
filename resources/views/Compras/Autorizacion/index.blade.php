@@ -4,19 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Autorizaciones pendientes</title>
+    <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
 <body>
 
+<div class="cavi-page cavi-page-interna">
+<x-cavi-background />
 <main class="catalogo-contenedor">
 
     <header class="catalogo-header">
         <div class="catalogo-header-info">
             <div class="catalogo-linea"></div>
             <div>
-                <h1 class="catalogo-titulo">Autorizaciones pendientes</h1>
+                <h1 class="catalogo-titulo">
+                    Autorizaciones pendientes
+                </h1>
                 <p class="catalogo-descripcion">
-                    Pedidos que requieren revisión y autorización.
+                    Revisa los pedidos pendientes de decisión gerencial o de recepción por Compras.
                 </p>
             </div>
         </div>
@@ -45,8 +50,8 @@
                             <th>ID</th>
                             <th>Usuario</th>
                             <th>Pedido</th>
-                            <th>Proceso autorizado</th>
-                            <th>Fecha de autorización</th>
+                            <th>Etapa</th>
+                            <th>Fecha de recepción</th>
                             <th>Observaciones</th>
                             <th>Acciones</th>
                         </tr>
@@ -71,7 +76,11 @@
                                     {{ $autorizacion->pedido?->folio ?? 'Sin pedido' }}
                                 </td>
 
-                                <td>Pendiente</td>
+                                <td>
+                                    {{ $autorizacion->tipo_autorizacion === 'Compras'
+                                        ? 'Pendiente de recepción'
+                                        : 'Pendiente de autorización gerencial' }}
+                                </td>
 
                                 <td>{{ $autorizacion->fecha_autorizacion }}</td>
 
@@ -101,7 +110,7 @@
                 </h2>
 
                 <p class="estado-vacio-texto">
-                    Actualmente no hay pedidos que requieran autorización.
+                    Actualmente no hay pedidos pendientes de recepción ni de autorización gerencial.
                 </p>
             </div>
 
@@ -110,6 +119,7 @@
     </section>
 
 </main>
+</div>
 
 </body>
 </html>

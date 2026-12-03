@@ -26,19 +26,13 @@ class UpdatePedidoRequest extends FormRequest
             ? $pedido->getKey()
             : null;
         $tipoPedido = TipoPedido::find($this->input('tipo_pedido_id'));
-        $esAlmacen = strtolower(trim($tipoPedido?->nombre ?? '')) === 'pedido almacen';
+        $nombreTipoPedido = strtolower(trim($tipoPedido?->nombre ?? ''));
+        $requierePartidas = $tipoPedido !== null;
 
         $rules = [
             'fecha' => [
                 'required',
                 'date'
-            ],
-
-            'folio' => [
-                'required',
-                'string',
-                'max:20',
-                Rule::unique('pedidos', 'folio')->ignore($pedido?->id)
             ],
 
             'tipo_pedido_id' => [
@@ -77,12 +71,6 @@ class UpdatePedidoRequest extends FormRequest
                 'exists:tipo_compras,id'
             ],
 
-            'estado_id' => [
-                'required',
-                'integer',
-                'exists:estados,id'
-            ],
-
             'observaciones' => [
                 'required',
                 'string',
@@ -105,14 +93,18 @@ class UpdatePedidoRequest extends FormRequest
                 'sometimes',
                 'boolean',
             ],
+
+            'detalles_presente' => [
+                'sometimes',
+                'boolean',
+            ],
         ];
 
-        if ($esAlmacen) {
+        if ($requierePartidas) {
             $rules = array_merge($rules, [
                 'detalles' => [
-                    'required',
+                    'sometimes',
                     'array',
-                    'min:1',
                 ],
 
                 'detalles.*.id' => [
@@ -124,12 +116,6 @@ class UpdatePedidoRequest extends FormRequest
                             ->where('pedido_id', $pedidoId)
                             ->whereNull('deleted_at')
                     ),
-                ],
-
-                'detalles.*.partida' => [
-                    'required',
-                    'integer',
-                    'min:1',
                 ],
 
                 'detalles.*.cantidad' => [
@@ -186,9 +172,6 @@ class UpdatePedidoRequest extends FormRequest
             'fecha.required' => 'El campo fecha es requerido.',
             'fecha.date' => 'La fecha no tiene un formato válido.',
 
-            'folio.required' => 'El campo folio es requerido.',
-            'folio.unique' => 'Este folio ya está registrado.',
-
             'tipo_pedido_id.required' => 'El campo tipo de pedido es requerido.',
             'tipo_pedido_id.exists' => 'El tipo de pedido seleccionado no existe.',
 
@@ -207,9 +190,6 @@ class UpdatePedidoRequest extends FormRequest
             'tipo_compra_id.required' => 'El campo tipo de compra es requerido.',
             'tipo_compra_id.exists' => 'El tipo de compra seleccionado no existe.',
 
-            'estado_id.required' => 'El campo estado es requerido.',
-            'estado_id.exists' => 'El estado seleccionado no existe.',
-
             'observaciones.required' => 'El campo observaciones es requerido.',
             'observaciones.max' => 'Las observaciones no deben superar los 200 caracteres.',
 
@@ -223,15 +203,4 @@ class UpdatePedidoRequest extends FormRequest
         ];
     }
 
-    /**
-     * Preparar datos antes de validar.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'folio' => $this->folio
-                ? strtoupper(trim($this->folio))
-                : null,
-        ]);
-    }
 }

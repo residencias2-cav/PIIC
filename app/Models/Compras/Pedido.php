@@ -30,6 +30,8 @@ class Pedido extends Model
     /** @use HasFactory<\Database\Factories\PedidoFactory> */
     use HasFactory, SoftDeletes;
 
+    public const BORRADOR_DURACION_DIAS = 7;
+
     protected $table = 'pedidos';
 
     protected $fillable = [
@@ -49,10 +51,26 @@ class Pedido extends Model
         'created_by',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Pedido $pedido) {
+            if (
+                ($pedido->getAttributes()['estado_solicitud'] ?? null)
+                    === EstadoSolicitudPedido::BORRADOR->value
+                && ! $pedido->borrador_expira_at
+            ) {
+                $pedido->borrador_expira_at = now()->addDays(
+                    self::BORRADOR_DURACION_DIAS
+                );
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'fecha' => 'date',
+            'borrador_expira_at' => 'datetime',
             'estado_solicitud'=>EstadoSolicitudPedido::class,
             'monto_credito' => 'integer',
             'monto' => 'integer',
@@ -63,6 +81,7 @@ class Pedido extends Model
     protected $hidden = [
         'updated_at',
         'created_at',
+        'borrador_expira_at',
     ];
 
     public function tipoPedido()
@@ -125,6 +144,16 @@ class Pedido extends Model
         return $this->hasOne(Autorizacion::class, 'pedidos_id');
     }
 
+    public function autorizaciones()
+    {
+        return $this->hasMany(Autorizacion::class, 'pedidos_id');
+    }
+
+    public function eventos()
+    {
+        return $this->hasMany(PedidoEvento::class);
+    }
+
     public function creador()
     {
         return $this->belongsTo(Usuario::class, 'created_by');
@@ -147,4 +176,53 @@ class Pedido extends Model
     public function scopeCreadosPor(Builder $query, Usuario $usuario): Builder {
         return $query->where('created_by', $usuario->getKey());
 }
+
+    public function scopeSinBorradoresVencidos(Builder $query): Builder
+    {
+        $fechaLimite = now()->subDays(self::BORRADOR_DURACION_DIAS);
+        $ahora = now();
+
+        return $query->where(function (Builder $query) use ($fechaLimite, $ahora) {
+            $query
+                ->where(
+                    'estado_solicitud',
+                    '!=',
+                    EstadoSolicitudPedido::BORRADOR->value
+                )
+                ->orWhere(function (Builder $query) use ($fechaLimite, $ahora) {
+                    $query
+                        ->where(
+                            'estado_solicitud',
+                            EstadoSolicitudPedido::BORRADOR->value
+                        )->where(function (Builder $query) use ($fechaLimite, $ahora) {
+                            $query
+                                ->where('borrador_expira_at', '>', $ahora)
+                                ->orWhere(function (Builder $query) use ($fechaLimite) {
+                                    $query
+                                        ->whereNull('borrador_expira_at')
+                                        ->where('created_at', '>', $fechaLimite);
+                                });
+                        });
+                });
+        });
+    }
+
+    public function borradorVencido(): bool
+    {
+        if (
+            $this->getRawOriginal('estado_solicitud')
+            !== EstadoSolicitudPedido::BORRADOR->value
+        ) {
+            return false;
+        }
+
+        $fechaExpiracion = $this->borrador_expira_at;
+        if ($fechaExpiracion === null && $this->created_at !== null) {
+            $fechaExpiracion = $this->created_at->copy()->addDays(
+                self::BORRADOR_DURACION_DIAS
+            );
+        }
+
+        return $fechaExpiracion !== null && $fechaExpiracion->lte(now());
+    }
 }

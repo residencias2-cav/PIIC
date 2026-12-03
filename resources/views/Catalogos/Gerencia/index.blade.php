@@ -167,6 +167,8 @@
 
     </div>
 
+    @include('Components.system-dialogs')
+
 </body>
 
 </html>

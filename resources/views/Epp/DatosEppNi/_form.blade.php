@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function () {
     botonAgregar.addEventListener('click', function () {
 
         if (!trabajador.value || !articulo.value || !supInt.value) {
-            alert('Completa todos los campos del formulario NI.');
+            window.systemDialogs.notice('Completa todos los campos del formulario NI.');
             return;
         }
 
@@ -221,3 +221,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+@include('Components.system-dialogs')

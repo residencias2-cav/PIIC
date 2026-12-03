@@ -102,6 +102,11 @@
                                     <td>
 
                                         <div class="acciones">
+                                        <form
+                                            action="{{ route('articulo.destroy', $articulo) }}"
+                                            method="POST"
+                                            data-system-confirm="¿Deseas eliminar este artículo?"
+                                        >
 
                                             <a
                                                 href="{{ route('articulo.edit', $articulo) }}"
@@ -169,6 +174,8 @@
         </main>
 
     </div>
+
+    @include('Components.system-dialogs')
 
 </body>
 

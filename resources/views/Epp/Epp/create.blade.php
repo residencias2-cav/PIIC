@@ -717,7 +717,7 @@
                         !estadoId
                     ) {
 
-                        window.alert(
+                        window.systemDialogs.notice(
                             'Completa todos los campos del elemento EPP TR.'
                         );
 
@@ -730,7 +730,7 @@
                         Number(cantidad) < 1
                     ) {
 
-                        window.alert(
+                        window.systemDialogs.notice(
                             'La cantidad debe ser un número entero mayor a cero.'
                         );
 
@@ -959,7 +959,7 @@
 
                         event.preventDefault();
 
-                        window.alert(
+                        window.systemDialogs.notice(
                             'Debes agregar al menos un elemento EPP TR.'
                         );
 
@@ -975,6 +975,8 @@
 
         });
     </script>
+
+    @include('Components.system-dialogs')
 
 </body>
 

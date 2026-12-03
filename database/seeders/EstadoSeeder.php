@@ -20,6 +20,14 @@ class EstadoSeeder extends Seeder
             'Enviado',
             'Recibido',
             'Cancelado',
+            'Revisión Solicitante',
+            'Detenido',
+            'Surtido en Almacén',
+            'Solicitud Surtido',
+            'En Almacén',
+            'Recabando doctos',
+            'Cotizando',
+            'En proceso de surtir',
         ];
 
         foreach ($estado as $nombre) {

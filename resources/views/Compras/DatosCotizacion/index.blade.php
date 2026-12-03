@@ -76,7 +76,7 @@
 
                                         <form action="{{ route('datos_cotizacion.destroy', $dato->id) }}"
                                               method="POST"
-                                              onsubmit="return confirm('¿Estás seguro de eliminar este registro?')">
+                                              data-system-confirm="¿Estás seguro de eliminar este registro?">
                                             @csrf
                                             @method('DELETE')
 
@@ -106,6 +106,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

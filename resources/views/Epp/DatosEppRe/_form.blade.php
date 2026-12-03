@@ -188,19 +188,19 @@ document.addEventListener('DOMContentLoaded', function () {
             !estado.value ||
             !fechaEstado.value
         ) {
-            alert('Completa todos los campos del formulario RE.');
+            window.systemDialogs.notice('Completa todos los campos del formulario RE.');
             return;
         }
 
         if (!Number.isInteger(Number(talla.value)) || Number(talla.value) < 1) {
-            alert('La talla debe ser un número entero mayor que cero.');
+            window.systemDialogs.notice('La talla debe ser un número entero mayor que cero.');
             return;
         }
 
         const archivo = foto.files[0];
 
         if (!archivo.type.startsWith('image/')) {
-            alert('Selecciona un archivo de imagen válido.');
+            window.systemDialogs.notice('Selecciona un archivo de imagen válido.');
             return;
         }
 
@@ -317,3 +317,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+@include('Components.system-dialogs')

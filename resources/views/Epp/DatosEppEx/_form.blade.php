@@ -205,19 +205,19 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
 
         if (campos.some(valor => valor === '')) {
-            alert('Completa todos los campos de EPP EX.');
+            window.systemDialogs.notice('Completa todos los campos de EPP EX.');
             return;
         }
 
         if (Number(cantidad.value) < 1 || Number(precio.value) < 0) {
-            alert('Verifica la cantidad y el precio.');
+            window.systemDialogs.notice('Verifica la cantidad y el precio.');
             return;
         }
 
         const archivo = adjuntos.files[0];
 
         if (!archivo) {
-            alert('Selecciona un archivo PDF.');
+            window.systemDialogs.notice('Selecciona un archivo PDF.');
             return;
         }
 
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', function () {
             archivo.type !== 'application/pdf' &&
             !archivo.name.toLowerCase().endsWith('.pdf')
         ) {
-            alert('El archivo debe ser PDF.');
+            window.systemDialogs.notice('El archivo debe ser PDF.');
             return;
         }
 
@@ -342,3 +342,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+@include('Components.system-dialogs')

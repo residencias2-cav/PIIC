@@ -85,7 +85,7 @@
 
                                     <form action="{{ route('autorizado_por.destroy', $autorizado->id) }}"
                                           method="POST"
-                                          onsubmit="return confirm('¿Estás segura de eliminar esta autorización?')">
+                                          data-system-confirm="¿Estás segura de eliminar esta autorización?">
 
                                         @csrf
                                         @method('DELETE')
@@ -124,6 +124,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

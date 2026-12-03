@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api\Oficios;
 
 use App\Http\Controllers\Controller;
+use App\Services\FolioService;
 
 use App\Http\Requests\Oficios\StoreOficiosRequest;
 use App\Http\Requests\Oficios\UpdateOficiosRequest;
@@ -126,17 +127,9 @@ class OficiosController extends Controller
      */
     private function generarFolio()
     {
-        $ultimoNumero = Oficios::selectRaw(
-            'MAX(CAST(SUBSTRING(folio, 5) AS UNSIGNED)) as ultimo_numero'
-        )->value('ultimo_numero');
-
-        $siguienteNumero = ($ultimoNumero ?? 0) + 1;
-
-        return 'OFI-' . str_pad(
-            $siguienteNumero,
-            3,
-            '0',
-            STR_PAD_LEFT
+        return app(FolioService::class)->generarSiguiente(
+            'OFI',
+            Oficios::query()->pluck('folio')
         );
     }
 

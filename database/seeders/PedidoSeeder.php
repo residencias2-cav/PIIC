@@ -12,6 +12,7 @@ use App\Models\Catalogos\TipoPedido;
 use App\Models\Catalogos\TipoServicio;
 use App\Models\Catalogos\Ubicacion;
 use App\Models\Catalogos\Unidad;
+use App\Models\Compras\Autorizacion;
 use App\Models\Compras\Pedido;
 use App\Models\Usuarios\Usuario;
 use Illuminate\Database\Seeder;
@@ -668,7 +669,7 @@ class PedidoSeeder extends Seeder
         int $montoCredito,
         int $monto
     ): Pedido {
-        return Pedido::updateOrCreate(
+        $pedido = Pedido::updateOrCreate(
             [
                 'folio' => $folio,
             ],
@@ -688,6 +689,49 @@ class PedidoSeeder extends Seeder
                 'created_by' => $createdBy,
             ]
         );
+
+        $tipoPedido = TipoPedido::findOrFail($tipoPedidoId);
+        if (
+            strtolower(trim($tipoPedido->nombre)) !== 'pedido almacen'
+            && !$pedido->detallesPedido()->exists()
+        ) {
+            $unidad = Unidad::where('nombre', 'Pieza')->firstOrFail();
+            $this->crearDetalle(
+                pedidoId: $pedido->id,
+                partida: 1,
+                cantidad: 1,
+                unidadId: $unidad->id,
+                descripcion: 'Partida de muestra '.$pedido->folio,
+                uso: $observaciones,
+                credito: false,
+                fechaPago: $fecha,
+                codigo: 'SEED-'.$pedido->id
+            );
+        }
+
+        if ($estadoSolicitud === EstadoSolicitudPedido::PENDIENTE_GERENCIA) {
+            $gerente = Usuario::where('gerencia_id', $gerenciaId)
+                ->whereHas('tipoUsuario', function ($query) {
+                    $query->where('nombre', 'Gerente');
+                })
+                ->firstOrFail();
+
+            Autorizacion::updateOrCreate(
+                [
+                    'pedidos_id' => $pedido->id,
+                    'tipo_autorizacion' => 'Gerencia',
+                    'resultado' => 'Pendiente',
+                ],
+                [
+                    'usuarios_id' => $gerente->id,
+                    'proceso_autorizado' => false,
+                    'fecha_autorizacion' => '',
+                    'observaciones' => '',
+                ]
+            );
+        }
+
+        return $pedido;
     }
 
     /**

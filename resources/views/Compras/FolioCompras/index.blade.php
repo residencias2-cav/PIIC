@@ -83,7 +83,7 @@
 
                                     <form action="{{ route('folio_compras.destroy', $folioCompra->id) }}"
                                           method="POST"
-                                          onsubmit="return confirm('¿Estás segura de eliminar este folio de compra?')">
+                                          data-system-confirm="¿Estás segura de eliminar este folio de compra?">
 
                                         @csrf
                                         @method('DELETE')
@@ -122,6 +122,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 </html>

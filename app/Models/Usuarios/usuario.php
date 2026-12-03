@@ -124,6 +124,15 @@ class Usuario extends Authenticatable
     {
         return $this->tipoUsuario?->nombre === 'Gerente';
     }
+
+    public function esGerenteCompras(): bool
+    {
+        return $this->esGerente()
+            && strcasecmp(
+                trim((string) $this->gerencia?->code),
+                'GComp'
+            ) === 0;
+    }
     
     public function esOperativo(): bool
     {
@@ -148,6 +157,15 @@ class Usuario extends Authenticatable
     public function esCompras(): bool
     {
         return $this->tipoUsuario?->nombre === 'Compras';
+    }
+
+    public function esAlmacen(): bool
+    {
+        return in_array(
+            mb_strtolower(trim((string) $this->tipoUsuario?->nombre)),
+            ['almacen', 'almacén'],
+            true
+        );
     }
 
     public function routeNotificationForMail(

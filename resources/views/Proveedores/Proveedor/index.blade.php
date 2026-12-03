@@ -124,9 +124,7 @@
                                             $proveedor
                                         ) }}"
                                         method="POST"
-                                        onsubmit="return confirm(
-                                            '¿Deseas eliminar este proveedor?'
-                                        );"
+                                        data-system-confirm="¿Deseas eliminar este proveedor?"
                                     >
                                         @csrf
                                         @method('DELETE')
@@ -176,6 +174,8 @@
     </section>
 
 </main>
+
+    @include('Components.system-dialogs')
 
 </body>
 
