@@ -474,15 +474,7 @@ class PanelController extends Controller
             'puedeAutorizarPedidos',
             'puedeProcesarPedidos'
         );
-
-        /*
-         * SELECCIÓN DEL PANEL SEGÚN EL USUARIO
-         */
         
-        if ($esAdmin) {
-            return view('auth.paneladmin', $datosPanel);
-            }
-            
-            return view('auth.panel', $datosPanel);
+        return view('auth.panel', $datosPanel);
     }
 }

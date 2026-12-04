@@ -94,6 +94,114 @@
 
     </aside>
 
+    {{-- =====================================================
+     CATÁLOGOS ADMINISTRATIVOS
+     ===================================================== --}}
+
+    @can('administrar-catalogos')
+
+        <div class="menu-titulo">
+            CATÁLOGOS
+        </div>
+
+        <a
+            href="{{ route('articulo.index') }}"
+            class="menu-opcion"
+        >
+            Artículos
+        </a>
+
+        <a
+            href="{{ route('empresa.index') }}"
+            class="menu-opcion"
+        >
+            Empresas
+        </a>
+
+        <a
+            href="{{ route('lugar.index') }}"
+            class="menu-opcion"
+        >
+            Lugares
+        </a>
+
+        <a
+            href="{{ route('gerencia.index') }}"
+            class="menu-opcion"
+        >
+            Gerencias
+        </a>
+
+        <a
+            href="{{ route('ubicacion.index') }}"
+            class="menu-opcion"
+        >
+            Ubicaciones
+        </a>
+
+        <a
+            href="{{ route('proyecto.index') }}"
+            class="menu-opcion"
+        >
+            Proyectos
+        </a>
+
+        <a
+            href="{{ route('obra.index') }}"
+            class="menu-opcion"
+        >
+            Obras
+        </a>
+
+        <a
+            href="{{ route('inf_contrato.index') }}"
+            class="menu-opcion"
+        >
+            Información de contratos
+        </a>
+
+        <a
+            href="{{ route('inf_credito.index') }}"
+            class="menu-opcion"
+        >
+            Información de créditos
+        </a>
+
+        <a
+            href="{{ route('producto_servicio.index') }}"
+            class="menu-opcion"
+        >
+            Productos y servicios
+        </a>
+
+    @endcan
+
+    {{-- =====================================================
+     ADMINISTRACIÓN DE USUARIOS
+     ===================================================== --}}
+
+    @can('administrar-usuarios')
+
+        <div class="menu-titulo">
+            ADMINISTRACIÓN DE USUARIOS
+        </div>
+
+        <a
+            href="{{ route('admin.usuarios.index') }}"
+            class="menu-opcion"
+        >
+            Consultar usuarios
+        </a>
+
+        <a
+            href="{{ route('admin.usuarios.create') }}"
+            class="menu-opcion"
+        >
+            Registrar usuario
+        </a>
+
+    @endcan
+
     {{-- CONTENIDO PRINCIPAL --}}
     <main class="contenido">
 
@@ -149,30 +257,58 @@
         {{-- INICIO --}}
         <section id="inicio" class="inicio">
 
-            @if($puedeCrearPedidos)
-                <section class="tarjeta actividad">
-                    <h2>Accesos rápidos</h2>
-                    <div class="acciones-rapidas">
-                        <a href="{{ route('pedido.create') }}" class="acceso-rapido">
-                            <span class="acceso-rapido-icono">+</span>
+            {{-- =====================================================
+            ACCESOS RÁPIDOS
+            ===================================================== --}}
+
+        @if($puedeCrearPedidos || $puedeCrearOficios)
+            <section class="tarjeta actividad">
+                <h2>
+                    Accesos rápidos
+                </h2>
+                <div class="acciones-rapidas">
+                    {{-- Crear pedido --}}
+                    @can('create', App\Models\Compras\Pedido::class)
+                        <a
+                            href="{{ route('pedido.create') }}"
+                            class="acceso-rapido"
+                        >
+                            <span class="acceso-rapido-icono">
+                                +
+                            </span>
                             <span class="acceso-rapido-texto">
-                                <strong>Crear pedido</strong>
-                                <small>General, interno o almacén</small>
+                                <strong>
+                                    Crear pedido
+                                </strong>
+                                <small>
+                                    General, interno o almacén
+                                </small>
                             </span>
                         </a>
+                    @endcannot
 
-                        @if($puedeCrearOficios)
-                            <a href="{{ route('oficios.create') }}" class="acceso-rapido">
-                                <span class="acceso-rapido-icono">+</span>
-                                <span class="acceso-rapido-texto">
-                                    <strong>Crear oficio</strong>
-                                    <small>Registrar un nuevo oficio</small>
-                                </span>
-                            </a>
-                        @endif
-                    </div>
-                </section>
-            @endif
+                    {{-- Crear oficio --}}
+                    @if($puedeCrearOficios)
+                        <a
+                            href="{{ route('oficios.create') }}"
+                            class="acceso-rapido"
+                        >
+                            <span class="acceso-rapido-icono">
+                                +
+                            </span>
+                            <span class="acceso-rapido-texto">
+                                <strong>
+                                    Crear oficio
+                                </strong>
+                                <small>
+                                    Registrar un nuevo oficio
+                                </small>
+                            </span>
+                        </a>
+                    @endif
+                </div>
+            </section>
+        @endif
 
             {{-- RESUMEN --}}
             <div class="resumen">
