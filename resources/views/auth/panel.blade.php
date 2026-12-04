@@ -92,119 +92,119 @@
             Historial
         </button>
 
-    </aside>
-
+        
     {{-- =====================================================
-     CATÁLOGOS ADMINISTRATIVOS
-     ===================================================== --}}
+    CATÁLOGOS ADMINISTRATIVOS
+    ===================================================== --}}
 
-    @can('administrar-catalogos')
+@can('administrar-catalogos')
 
-        <div class="menu-titulo">
-            CATÁLOGOS
-        </div>
+    <div class="menu-titulo">
+        CATÁLOGOS
+    </div>
 
-        <a
-            href="{{ route('articulo.index') }}"
-            class="menu-opcion"
-        >
-            Artículos
-        </a>
+    <a
+        href="{{ route('articulo.index') }}"
+        class="menu-opcion"
+    >
+        Artículos
+    </a>
 
-        <a
-            href="{{ route('empresa.index') }}"
-            class="menu-opcion"
-        >
-            Empresas
-        </a>
+    <a
+        href="{{ route('empresa.index') }}"
+        class="menu-opcion"
+    >
+        Empresas
+    </a>
 
-        <a
-            href="{{ route('lugar.index') }}"
-            class="menu-opcion"
-        >
-            Lugares
-        </a>
+    <a
+        href="{{ route('lugar.index') }}"
+        class="menu-opcion"
+    >
+        Lugares
+    </a>
 
-        <a
-            href="{{ route('gerencia.index') }}"
-            class="menu-opcion"
-        >
-            Gerencias
-        </a>
+    <a
+        href="{{ route('gerencia.index') }}"
+        class="menu-opcion"
+    >
+        Gerencias
+    </a>
 
-        <a
-            href="{{ route('ubicacion.index') }}"
-            class="menu-opcion"
-        >
-            Ubicaciones
-        </a>
+    <a
+        href="{{ route('ubicacion.index') }}"
+        class="menu-opcion"
+    >
+        Ubicaciones
+    </a>
 
-        <a
-            href="{{ route('proyecto.index') }}"
-            class="menu-opcion"
-        >
-            Proyectos
-        </a>
+    <a
+        href="{{ route('proyecto.index') }}"
+        class="menu-opcion"
+    >
+        Proyectos
+    </a>
 
-        <a
-            href="{{ route('obra.index') }}"
-            class="menu-opcion"
-        >
-            Obras
-        </a>
+    <a
+        href="{{ route('obra.index') }}"
+        class="menu-opcion"
+    >
+        Obras
+    </a>
 
-        <a
-            href="{{ route('inf_contrato.index') }}"
-            class="menu-opcion"
-        >
-            Información de contratos
-        </a>
+    <a
+        href="{{ route('inf_contrato.index') }}"
+        class="menu-opcion"
+    >
+        Información de contratos
+    </a>
 
-        <a
-            href="{{ route('inf_credito.index') }}"
-            class="menu-opcion"
-        >
-            Información de créditos
-        </a>
+    <a
+        href="{{ route('inf_credito.index') }}"
+        class="menu-opcion"
+    >
+        Información de créditos
+    </a>
 
-        <a
-            href="{{ route('producto_servicio.index') }}"
-            class="menu-opcion"
-        >
-            Productos y servicios
-        </a>
+    <a
+        href="{{ route('producto_servicio.index') }}"
+        class="menu-opcion"
+    >
+        Productos y servicios
+    </a>
 
-    @endcan
+@endcan
 
-    {{-- =====================================================
-     ADMINISTRACIÓN DE USUARIOS
-     ===================================================== --}}
+{{-- =====================================================
+    ADMINISTRACIÓN DE USUARIOS
+    ===================================================== --}}
 
-    @can('administrar-usuarios')
+@can('administrar-usuarios')
 
-        <div class="menu-titulo">
-            ADMINISTRACIÓN DE USUARIOS
-        </div>
+    <div class="menu-titulo">
+        ADMINISTRACIÓN DE USUARIOS
+    </div>
 
-        <a
-            href="{{ route('admin.usuarios.index') }}"
-            class="menu-opcion"
-        >
-            Consultar usuarios
-        </a>
+    <a
+        href="{{ route('admin.usuarios.index') }}"
+        class="menu-opcion"
+    >
+        Consultar usuarios
+    </a>
 
-        <a
-            href="{{ route('admin.usuarios.create') }}"
-            class="menu-opcion"
-        >
-            Registrar usuario
-        </a>
+    <a
+        href="{{ route('admin.usuarios.create') }}"
+        class="menu-opcion"
+    >
+        Registrar usuario
+    </a>
 
-    @endcan
+@endcan
+</aside>
 
     {{-- CONTENIDO PRINCIPAL --}}
     <main class="contenido">
-
+        
         <header class="topbar">
 
             <div class="titulo-panel">
@@ -285,7 +285,7 @@
                                 </small>
                             </span>
                         </a>
-                    @endcannot
+                    @endcan
 
                     {{-- Crear oficio --}}
                     @if($puedeCrearOficios)
