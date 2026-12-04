@@ -7,7 +7,9 @@ use App\Models\Compras\FolioCompras;
 use App\Models\Catalogos\Estado;
 use App\Enums\EstadoSolicitudPedido;
 use App\Models\Usuarios\Usuario;
+use App\Notifications\PedidoSiguienteFase;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PedidoTrackingService
 {
@@ -58,12 +60,48 @@ class PedidoTrackingService
         Pedido $pedido,
         string $destinatario,
         ?int $usuarioId = null
-    ): void {
-        Log::info('Notificación de pedido simulada; no se envió correo.', [
+    ): bool {
+        try {
+            $usuario = $usuarioId !== null
+                ? Usuario::find($usuarioId)
+                : null;
+
+            if (
+                $usuario === null
+                || ! filter_var($usuario->correo, FILTER_VALIDATE_EMAIL)
+            ) {
+                Log::warning('No se pudo notificar el siguiente responsable del pedido.', [
+                    'pedido_id' => $pedido->getKey(),
+                    'folio' => $pedido->folio,
+                    'fase' => $destinatario,
+                    'usuario_id' => $usuarioId,
+                ]);
+
+                return false;
+            }
+
+            $pedido->refresh();
+            $pedido->load('tipoPedido');
+            $usuario->notify(new PedidoSiguienteFase($pedido, $destinatario));
+        } catch (Throwable $exception) {
+            Log::error('Falló el envío de correo de cambio de proceso del pedido.', [
+                'pedido_id' => $pedido->getKey(),
+                'folio' => $pedido->folio,
+                'fase' => $destinatario,
+                'usuario_id' => $usuarioId,
+                'exception_class' => $exception::class,
+            ]);
+
+            return false;
+        }
+
+        Log::info('Correo de cambio de proceso del pedido enviado.', [
             'pedido_id' => $pedido->getKey(),
             'folio' => $pedido->folio,
-            'destinatario' => $destinatario,
+            'fase' => $destinatario,
             'usuario_id' => $usuarioId,
         ]);
+
+        return true;
     }
 }

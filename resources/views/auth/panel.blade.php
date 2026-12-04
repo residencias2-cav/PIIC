@@ -253,6 +253,11 @@
                 {{ session('success') }}
             </div>
         @endif
+        @if (session('warning'))
+            <div class="mensaje-error" role="alert">
+                {{ session('warning') }}
+            </div>
+        @endif
 
         {{-- INICIO --}}
         <section id="inicio" class="inicio">

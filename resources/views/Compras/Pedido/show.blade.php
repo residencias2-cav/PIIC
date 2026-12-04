@@ -35,6 +35,9 @@
                     @if (session('success'))
                         <div class="mensaje-exito">{{ session('success') }}</div>
                     @endif
+                    @if (session('warning'))
+                        <div class="mensaje-error" role="alert">{{ session('warning') }}</div>
+                    @endif
                     @if ($errors->any())
                         <div class="mensaje-error">
                             <ul>

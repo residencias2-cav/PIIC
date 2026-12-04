@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\Usuarios\Usuario;
 use App\Notifications\CodigoAccesoDosFactores;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use App\Enums\EmailTwoFactorResult;
+use Throwable;
 
 class EmailTwoFactorService
 {
@@ -54,11 +56,22 @@ class EmailTwoFactorService
             'email_2fa_last_sent_at' => now(),
         ])->save();
 
-        $usuario->notify(
-            new CodigoAccesoDosFactores(
-                $codigo
-            )
-        );
+        try {
+            $usuario->notify(
+                new CodigoAccesoDosFactores(
+                    $codigo
+                )
+            );
+        } catch (Throwable $exception) {
+            $this->invalidateCode($usuario);
+
+            Log::error('Falló el envío del código de verificación de acceso.', [
+                'usuario_id' => $usuario->getKey(),
+                'exception_class' => $exception::class,
+            ]);
+
+            throw $exception;
+        }
     }
 
     /**
@@ -112,10 +125,10 @@ class EmailTwoFactorService
             return EmailTwoFactorResult::INCORRECTO;
         }
 
-    $this->invalidateCode($usuario);
+        $this->invalidateCode($usuario);
 
-    return EmailTwoFactorResult::VALIDO;
-}
+        return EmailTwoFactorResult::VALIDO;
+    }
 
     /**
      * Invalida el código después de utilizarlo
@@ -128,6 +141,7 @@ class EmailTwoFactorService
             'email_2fa_code_hash' => null,
             'email_2fa_expires_at' => null,
             'email_2fa_attempts' => 0,
+            'email_2fa_last_sent_at' => null,
         ])->save();
     }
 }

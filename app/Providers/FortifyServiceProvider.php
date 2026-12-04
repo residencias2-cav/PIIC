@@ -8,6 +8,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -116,7 +117,10 @@ class FortifyServiceProvider extends ServiceProvider
                             'email_2fa_started_at',
                         ]);
 
-                        report($exception);
+                        Log::error('No se pudo enviar el código inicial de verificación.', [
+                            'usuario_id' => $usuarioId,
+                            'exception_class' => $exception::class,
+                        ]);
 
                         return redirect()
                             ->route('login')

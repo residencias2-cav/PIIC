@@ -19,8 +19,8 @@ PIIC es una aplicación web basada en Laravel para gestionar pedidos, autorizaci
 | Folios de pedidos y otros módulos | Servicio común de generación; pedido muestra folio estimado y genera el folio al guardar. | Confirmar prefijos por tipo y verificar concurrencia en la base de producción. |
 | Reportes de pedidos PDF y Excel | Rutas y controlador disponibles; PDF depende de un archivo de membrete. | Probar ambos formatos y revisar el recurso requerido en cada ambiente. |
 | Segundo factor por correo | Código, desafío, límites y verificación diaria están implementados. | Validar canal de correo productivo y probar casos de extremo a extremo. |
-| Avisos por cambios de pedido | El servicio de seguimiento registra notificaciones simuladas; no equivale al envío de correo. | Implementar y probar el mecanismo corporativo/Thunderbird antes de documentarlo como envío real. |
-| Módulo general de oficios | Rutas y formularios para tipos existentes están presentes. | Confirmar permisos y flujo departamental de Compras y DLyA; agregar generación/envío PDF según el diseño final. |
+| Avisos por cambios de pedido | El servicio de seguimiento envía correo a la cuenta responsable de la siguiente fase y registra el resultado. | Probar las direcciones y el transporte del ambiente final; confirmar la matriz de eventos con el área funcional. |
+| Módulo general de oficios | Formularios existentes; al crear, guarda destinatarios seleccionados y envía el PDF generado como adjunto. Reporta fallos parciales. | Confirmar permisos y flujo departamental de Compras y DLyA; probar tipos y datos reales del formato. |
 | Administración de usuarios | Rutas web y formularios protegidos por permiso existen en el código. | Confirmar acceso, permisos, validaciones y experiencia funcional en el ambiente final. |
 
 ## 2. Tecnologías y arquitectura
@@ -82,7 +82,7 @@ Documentar los nombres y propósito de las variables sin publicar sus valores:
 - Driver de sesión, caché, colas y almacenamiento.
 - Parámetros de HTTPS y cookies, cuando correspondan.
 
-La configuración real de SMTP o del mecanismo corporativo debe mantenerse fuera del repositorio. Registrar quién la administra y cómo se rota, no los secretos.
+La configuración real de SMTP debe mantenerse fuera del repositorio. `config/mail.php` consume `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME`, `MAIL_FROM_ADDRESS` y `MAIL_FROM_NAME`. Registrar quién administra estos valores y cómo se rotan, no los secretos. La aplicación envía por SMTP; no inicia ni automatiza la interfaz de escritorio Thunderbird.
 
 ## 4. Modelo de datos
 
@@ -218,7 +218,7 @@ El envío utiliza el canal `mail` de Laravel y la dirección de correo del usuar
 
 ## 10. Notificaciones de pedidos y correo corporativo
 
-`PedidoTrackingService::registrarNotificacion` actualmente escribe un registro informativo indicando que la notificación está simulada y que no se envió un correo. Por tanto, las transiciones de pedido no deben documentarse como correos enviados hasta que se implemente y valide la integración.
+`PedidoTrackingService::registrarNotificacion` resuelve el usuario responsable, valida que tenga correo y envía una notificación mediante el canal mail de Laravel. Si falta la cuenta/dirección o falla el transporte, registra el evento de error sin exponer datos SMTP y devuelve un resultado de fallo al controlador. El cambio del pedido se conserva y el usuario recibe una advertencia para evitar que vuelva a enviar la misma transición.
 
 ### 10.1 Matriz requerida al implementar el envío
 
@@ -226,29 +226,29 @@ Completar una fila por evento:
 
 | Evento | Estado origen/destino | Destinatario(s) | Contenido/plantilla | Adjuntos | Reintento y registro |
 |---|---|---|---|---|---|
-| Envío a Gerencia | Completar | Gerente responsable | Completar | No definido | Completar |
-| Resolución de Gerencia | Completar | Supervisor solicitante | Completar | No definido | Completar |
-| Confirmación a Compras | Completar | Gerente GComp | Completar | No definido | Completar |
-| Recepción/devolución/rechazo de Compras | Completar | Supervisor solicitante | Completar | No definido | Completar |
-| Cambio de seguimiento o surtido | Completar | Destinatario por definir | Completar | No definido | Completar |
-| Envío de oficio | Completar | Destinatarios del oficio | Completar | PDF del oficio | Completar |
+| Envío a Gerencia | Pedido pasa a pendiente de Gerencia | Gerente asignado a la gerencia del pedido | `PedidoSiguienteFase` | No | Resultado en logs; fallo devuelto a la interfaz |
+| Resolución de Gerencia | Autorizado o devuelto/rechazado | Supervisor creador | `PedidoSiguienteFase` | No | Resultado en logs; fallo devuelto a la interfaz |
+| Confirmación a Compras | Supervisor confirma pedido autorizado | Gerente de GComp | `PedidoSiguienteFase` | No | Resultado en logs; fallo devuelto a la interfaz |
+| Recepción/devolución/rechazo de Compras | Cambio en autorización de Compras | Supervisor creador | `PedidoSiguienteFase` | No | Resultado en logs; fallo devuelto a la interfaz |
+| Cambio de seguimiento | Seguimiento actualizado | Supervisor creador | `PedidoSiguienteFase` | No | Resultado en logs; fallo devuelto a la interfaz |
+| Envío de oficio | Creación del oficio | Usuarios seleccionados que tengan correo válido | `OficioGenerado` | PDF creado desde los datos generales y el detalle del oficio | Resultado en logs; el oficio se conserva si falla el correo |
 | Código de segundo factor | Login/desafío | Correo del usuario | `CodigoAccesoDosFactores` | No | Código temporal; registrar resultado sin exponerlo |
 
-Documentar si Thunderbird es cliente de correo o parte del mecanismo de envío; no inferir protocolos ni arquitectura antes de tener la configuración aprobada. Proteger credenciales, evitar registrar códigos o contenido sensible y definir qué ocurre cuando el correo falla después de cambiar el estado.
+Las notificaciones utilizan los valores cargados por `config/mail.php` desde `.env`. Al cambiar dichos valores, reconstruir o limpiar la caché de configuración según el procedimiento de despliegue. Proteger credenciales, evitar registrar códigos o contenido sensible y recordar que un error de correo no revierte una transición ya confirmada.
 
 ## 11. Oficios
 
-Existe un módulo general de oficios con tipos y detalles específicos, incluidos Repse, productos, comisiones y rutas. El controlador obtiene catálogos, calcula el folio siguiente con prefijo `OFI` y guarda el oficio y su detalle en una transacción.
+Existe un módulo general de oficios con tipos y detalles específicos, incluidos Repse, productos, comisiones y rutas. El controlador obtiene catálogos, calcula el folio siguiente con prefijo `OFI`, guarda el oficio, el detalle y las relaciones de destinatarios en una transacción. Después, `OficioCorreoService` crea un PDF en memoria y lo envía como adjunto a cada usuario seleccionado que tenga una dirección válida.
 
-La implementación de permisos y flujo para crear oficios específicamente desde usuarios de Compras y DLyA, y el envío del PDF por correo, debe revisarse como alcance propio. Antes de marcarlo como completado, documentar:
+La implementación de permisos y flujo para crear oficios específicamente desde usuarios de Compras y DLyA debe revisarse como alcance propio. Antes de marcarlo como completado, documentar:
 
 1. Perfiles y permisos de consulta, creación, edición y envío.
 2. Tipos de oficio disponibles para cada departamento.
 3. Campos generales y campos específicos por tipo.
 4. Reglas de folio y generación del documento.
-5. Destinatarios y tratamiento de datos de contacto.
-6. Generación, almacenamiento temporal y envío del PDF.
-7. Registro de auditoría, reintentos y errores de correo.
+5. Destinatarios seleccionados y tratamiento de datos de contacto.
+6. Validación del correo, generación del PDF en memoria y envío por SMTP.
+7. Registro de auditoría, reintentos manuales y errores de correo.
 
 Las políticas genéricas de oficios deben revisarse junto con las rutas y middleware reales antes de concluir cuál es el acceso efectivo en producción.
 
