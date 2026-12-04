@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Pedidos | Grupo CAVI</title>
     <link
-    rel="stylesheet"
-    href="{{ asset('css/cavi.css') }}"
+        rel="stylesheet"
+        href="{{ asset('css/cavi.css') }}"
     >
     <link
         rel="stylesheet"
@@ -87,54 +87,54 @@
         {{-- CATÁLOGOS --}}
         <div class="menu-titulo">CATÁLOGOS</div>
 
-        <a href="{{ route('articulo.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('articulo.index') }}" class="menu-opcion" style="text-decoration: none;">
             Artículos
         </a>
 
-        <a href="{{ route('empresa.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('empresa.index') }}" class="menu-opcion" style="text-decoration: none;">
             Empresas
         </a>
 
-        <a href="{{ route('lugar.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('lugar.index') }}" class="menu-opcion" style="text-decoration: none;">
             Lugares
         </a>
 
-        <a href="{{ route('gerencia.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('gerencia.index') }}" class="menu-opcion" style="text-decoration: none;">
             Gerencias
         </a>
 
-        <a href="{{ route('ubicacion.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('ubicacion.index') }}" class="menu-opcion" style="text-decoration: none;">
             Ubicaciones
         </a>
 
-        <a href="{{ route('proyecto.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('proyecto.index') }}" class="menu-opcion" style="text-decoration: none;">
             Proyectos
         </a>
 
-        <a href="{{ route('obra.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('obra.index') }}" class="menu-opcion" style="text-decoration: none;">
             Obras
         </a>
 
-        <a href="{{ route('inf_contrato.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('inf_contrato.index') }}" class="menu-opcion" style="text-decoration: none;">
             Información de contratos
         </a>
 
-        <a href="{{ route('inf_credito.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('inf_credito.index') }}" class="menu-opcion" style="text-decoration: none;">
             Información de créditos
         </a>
 
-        <a href="{{ route('producto_servicio.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('producto_servicio.index') }}" class="menu-opcion" style="text-decoration: none;">
             Productos y servicios
         </a>
 
         {{-- ADMINISTRACIÓN DE USUARIOS --}}
         <div class="menu-titulo">ADMINISTRACIÓN DE USUARIOS</div>
 
-        <a href="{{ route('admin.usuarios.index') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('admin.usuarios.index') }}" class="menu-opcion" style="text-decoration: none;">
             Consultar usuarios
         </a>
 
-        <a href="{{ route('admin.usuarios.create') }}" class="menu-opcion"style="text-decoration: none;">
+        <a href="{{ route('admin.usuarios.create') }}" class="menu-opcion" style="text-decoration: none;">
             Registrar usuario
         </a>
 
@@ -195,7 +195,7 @@
         {{-- INICIO --}}
         <section id="inicio" class="inicio">
 
-            {{-- ACCESOS RÁPIDOS: SOLO SUPERVISOR --}}
+            {{-- ACCESOS RÁPIDOS --}}
             @if($puedeCrearPedidos)
 
                 <section class="tarjeta actividad">
@@ -208,29 +208,40 @@
 
                     <div class="acciones-rapidas">
 
-    <a href="{{ route('pedido.create') }}" class="acceso-rapido">
+                        <a href="{{ route('pedido.create') }}" class="acceso-rapido">
 
-        <span class="acceso-rapido-icono">+</span>
+                            <span class="acceso-rapido-icono">+</span>
 
-        <span class="acceso-rapido-texto">
-            <strong>Crear pedido</strong>
-            <small>General, interno o almacén</small>
-        </span>
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear pedido</strong>
+                                <small>General, interno o almacén</small>
+                            </span>
 
-    </a>
+                        </a>
 
-    <a href="{{ route('oficios.create') }}" class="acceso-rapido">
+                        <a href="{{ route('oficios.create') }}" class="acceso-rapido">
 
-        <span class="acceso-rapido-icono">+</span>
+                            <span class="acceso-rapido-icono">+</span>
 
-        <span class="acceso-rapido-texto">
-            <strong>Crear oficio</strong>
-            <small>Registrar un nuevo oficio</small>
-        </span>
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear oficio</strong>
+                                <small>Registrar un nuevo oficio</small>
+                            </span>
 
-    </a>
+                        </a>
 
-</div>
+                        <a href="{{ route('admin.usuarios.create') }}" class="acceso-rapido">
+
+                            <span class="acceso-rapido-icono">+</span>
+
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear usuario</strong>
+                                <small>Registrar un nuevo usuario</small>
+                            </span>
+
+                        </a>
+
+                    </div>
 
                 </section>
 
@@ -279,10 +290,13 @@
                         <div class="actividad-item">
                             <strong>{{ $pedido->tipoPedido?->nombre ?? 'Pedido' }}</strong>
                             <span>{{ $pedido->folio }}</span>
+
                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                             </span>
+
                             @include('Compras.Pedido.partials.acciones', [
                                 'pedido' => $pedido,
                                 'mostrarVer' => $usuario->esGerente(),
@@ -294,9 +308,11 @@
                         <div class="actividad-item">
                             <strong>{{ $autorizacion->pedido?->tipoPedido?->nombre ?? 'Pedido' }}</strong>
                             <span>{{ $autorizacion->pedido?->folio ?? 'Sin folio' }}</span>
+
                             <span class="estado estado-pendiente">
                                 Autorización pendiente
                             </span>
+
                             <a
                                 href="{{ route('autorizacion.edit', $autorizacion) }}"
                                 class="icono-accion"
@@ -353,6 +369,7 @@
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
@@ -412,6 +429,7 @@
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
@@ -475,6 +493,7 @@
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
@@ -534,6 +553,7 @@
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
@@ -597,6 +617,7 @@
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
@@ -656,6 +677,7 @@
                                         <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                                         <td>
                                             @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
+
                                             <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
                                                 {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
                                             </span>
