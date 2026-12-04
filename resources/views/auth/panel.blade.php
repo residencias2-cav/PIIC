@@ -160,6 +160,16 @@
                                 <small>General, interno o almacén</small>
                             </span>
                         </a>
+
+                        @if($puedeCrearOficios)
+                            <a href="{{ route('oficios.create') }}" class="acceso-rapido">
+                                <span class="acceso-rapido-icono">+</span>
+                                <span class="acceso-rapido-texto">
+                                    <strong>Crear oficio</strong>
+                                    <small>Registrar un nuevo oficio</small>
+                                </span>
+                            </a>
+                        @endif
                     </div>
                 </section>
             @endif
