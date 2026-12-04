@@ -183,6 +183,14 @@ class PanelController extends Controller
                     );
                 }
             });
+
+        } elseif ($usuario->esCompras()) {
+
+            $pedidosPendientesAccionQuery->where(
+                'estado_solicitud',
+                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+            );
+
         } else {
 
             $pedidosPendientesAccionQuery->whereRaw('1 = 0');
@@ -369,6 +377,26 @@ class PanelController extends Controller
         }
 
         /*
+         * SEPARACIÓN POR TIPO DE PEDIDO
+         *
+         * 1 = Pedido general
+         * 2 = Pedido interno
+         * 3 = Pedido almacén
+         */
+
+        $pedidosGenerales = $pedidos
+            ->where('tipo_pedido_id', 1)
+            ->values();
+
+        $pedidosInternos = $pedidos
+            ->where('tipo_pedido_id', 2)
+            ->values();
+
+        $pedidosAlmacen = $pedidos
+            ->where('tipo_pedido_id', 3)
+            ->values();
+
+        /*
          * CONTADORES
          */
 
@@ -428,7 +456,6 @@ class PanelController extends Controller
             'pedidosActuales',
             'pedidosHistorial',
             'pedidosPendientesAccion',
-
             'pedidosGeneral',
             'pedidosAlm',
             'pedidosInt',
