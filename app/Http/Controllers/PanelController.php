@@ -71,7 +71,6 @@ class PanelController extends Controller
 
             // Administrador y Subdirector: consulta global.
 
-<<<<<<< HEAD
         } elseif ($usuario->esCompras()) {
 
             $pedidosQuery->whereIn('estado_solicitud', [
@@ -87,7 +86,6 @@ class PanelController extends Controller
                 'gerencia_id',
                 $usuario->gerencia_id
             );
-=======
         } elseif ($usuario->esGerente()) {
 
             $pedidosQuery->where(function ($query) use (
@@ -103,7 +101,6 @@ class PanelController extends Controller
                     );
                 }
             });
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         } elseif ($usuario->esSupervisor()) {
 
@@ -152,7 +149,6 @@ class PanelController extends Controller
                 ]);
 
         } elseif ($usuario->esGerente()) {
-<<<<<<< HEAD
 
             $pedidosPendientesAccionQuery
                 ->where('gerencia_id', $usuario->gerencia_id)
@@ -168,7 +164,6 @@ class PanelController extends Controller
                 EstadoSolicitudPedido::ENVIADO_COMPRAS->value
             );
 
-=======
             $pedidosPendientesAccionQuery->where(function ($query) use (
                 $usuario
             ) {
@@ -188,7 +183,6 @@ class PanelController extends Controller
                     );
                 }
             });
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
         } else {
 
             $pedidosPendientesAccionQuery->whereRaw('1 = 0');
@@ -205,7 +199,6 @@ class PanelController extends Controller
         $autorizaciones = collect();
         $tiposAutorizacion = [];
 
-<<<<<<< HEAD
         if ($usuario->esGerente() || $usuario->esCompras()) {
 
             $tipoAutorizacion = $usuario->esGerente()
@@ -215,7 +208,6 @@ class PanelController extends Controller
             $estadoPendiente = $usuario->esGerente()
                 ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
                 : EstadoSolicitudPedido::ENVIADO_COMPRAS;
-=======
         if ($usuario->esGerente()) {
             $tiposAutorizacion[] = [
                 'tipo' => 'Gerencia',
@@ -224,7 +216,6 @@ class PanelController extends Controller
                 'solo_asignadas_al_usuario' => true,
             ];
         }
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         if ($usuario->esGerenteCompras()) {
             $tiposAutorizacion[] = [
@@ -298,7 +289,6 @@ class PanelController extends Controller
                 ->values();
         }
 
-<<<<<<< HEAD
         /*
          * TODOS LOS PEDIDOS VISIBLES
          */
@@ -344,7 +334,6 @@ class PanelController extends Controller
         $pedidosAlmacen = $pedidos
             ->where('tipo_pedido_id', 3)
             ->values();
-=======
         /*
          * PEDIDOS ACTUALES
          */
@@ -378,18 +367,15 @@ class PanelController extends Controller
                     ->get()
             );
         }
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         /*
          * CONTADORES
          */
-<<<<<<< HEAD
 
         $pedidosGeneral = $pedidosGenerales->count();
         $pedidosInt = $pedidosInternos->count();
         $pedidosAlm = $pedidosAlmacen->count();
         $totalPedidos = $pedidos->count();
-=======
         $pedidosGeneral = (clone $pedidosQuery)
             ->where('tipo_pedido_id', 1)
             ->count();
@@ -400,7 +386,6 @@ class PanelController extends Controller
             ->where('tipo_pedido_id', 3)
             ->count();
         $totalPedidos = (clone $pedidosQuery)->count();
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
 
         /*
          * CONTADORES POR ESTADO
@@ -431,7 +416,6 @@ class PanelController extends Controller
          * DATOS QUE SE ENVÍAN A LAS VISTAS
          */
 
-<<<<<<< HEAD
         $datosPanel = compact(
             'usuario',
             'pedidos',
@@ -441,12 +425,10 @@ class PanelController extends Controller
             'pedidosGenerales',
             'pedidosInternos',
             'pedidosAlmacen',
-=======
             'pedidosActuales',
             'pedidosHistorial',
             'pedidosPendientesAccion',
 
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
             'pedidosGeneral',
             'pedidosAlm',
             'pedidosInt',
@@ -455,13 +437,10 @@ class PanelController extends Controller
             'pedidosAutorizados',
             'pedidosEnProceso',
             'autorizaciones',
-<<<<<<< HEAD
             'esAdmin',
-=======
 
             'puedeVerPedidos',
             'tiposPedidoVisibles',
->>>>>>> cf430aad14864f51ad438398c338ebd5655092aa
             'puedeCrearPedidos',
             'puedeCrearOficios',
             'puedeAutorizarPedidos',
@@ -478,4 +457,5 @@ class PanelController extends Controller
 
         return view('auth.panel', $datosPanel);
     }
+}
 }
