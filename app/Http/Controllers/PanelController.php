@@ -216,6 +216,7 @@ class PanelController extends Controller
             $estadoPendiente = $usuario->esGerente()
                 ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
                 : EstadoSolicitudPedido::ENVIADO_COMPRAS;
+        }
         if ($usuario->esGerente()) {
             $tiposAutorizacion[] = [
                 'tipo' => 'Gerencia',
@@ -477,12 +478,11 @@ class PanelController extends Controller
         /*
          * SELECCIÓN DEL PANEL SEGÚN EL USUARIO
          */
-
+        
         if ($esAdmin) {
             return view('auth.paneladmin', $datosPanel);
-        }
-
-        return view('auth.panel', $datosPanel);
+            }
+            
+            return view('auth.panel', $datosPanel);
     }
-}
 }
