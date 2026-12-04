@@ -9,173 +9,184 @@
 
     <link
         rel="stylesheet"
+        href="{{ asset('css/cavi.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
         href="{{ asset('css/catalogos.css') }}"
     >
 </head>
 
 <body>
 
-<main class="catalogo-contenedor">
+<div class="cavi-page cavi-page-interna">
 
-    <header class="catalogo-header">
+    <x-cavi-background />
 
-        <div class="catalogo-header-info">
+    <main class="catalogo-contenedor">
 
-            <div class="catalogo-linea"></div>
+        <header class="catalogo-header">
 
-            <div>
-                <h1 class="catalogo-titulo">
-                    Proveedores
-                </h1>
+            <div class="catalogo-header-info">
 
-                <p class="catalogo-descripcion">
-                    Consulta y administra los proveedores registrados.
-                </p>
+                <div class="catalogo-linea"></div>
+
+                <div>
+                    <h1 class="catalogo-titulo">
+                        Proveedores
+                    </h1>
+
+                    <p class="catalogo-descripcion">
+                        Consulta y administra los proveedores registrados.
+                    </p>
+                </div>
+
             </div>
 
-        </div>
+            <a
+                href="{{ route('proveedor.create') }}"
+                class="btn btn-principal"
+            >
+                Registrar proveedor
+            </a>
 
-        <a
-            href="{{ route('proveedor.create') }}"
-            class="btn btn-principal"
-        >
-            Registrar proveedor
-        </a>
-
-    </header>
+        </header>
 
 
-    @if (session('success'))
+        @if (session('success'))
 
-        <div class="mensaje-exito">
-            {{ session('success') }}
-        </div>
+            <div class="mensaje-exito">
+                {{ session('success') }}
+            </div>
 
-    @endif
+        @endif
 
 
-    <section class="catalogo-card">
+        <section class="catalogo-card">
 
-        <div class="tabla-responsive">
+            <div class="tabla-responsive">
 
-            <table class="catalogo-tabla">
+                <table class="catalogo-tabla">
 
-                <thead>
-
-                    <tr>
-                        <th>Nombre</th>
-                        <th>Razón social</th>
-                        <th>RFC</th>
-                        <th>Área</th>
-                        <th>Vigencia SAT</th>
-                        <th>Registrado</th>
-                        <th>Acciones</th>
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                    @forelse ($proveedores as $proveedor)
+                    <thead>
 
                         <tr>
+                            <th>Nombre</th>
+                            <th>Razón social</th>
+                            <th>RFC</th>
+                            <th>Área</th>
+                            <th>Vigencia SAT</th>
+                            <th>Registrado</th>
+                            <th>Acciones</th>
+                        </tr>
 
-                            <td>
-                                {{ $proveedor->nombre }}
-                            </td>
+                    </thead>
 
-                            <td>
-                                {{ $proveedor->razon_social }}
-                            </td>
+                    <tbody>
 
-                            <td>
-                                {{ $proveedor->rfc }}
-                            </td>
+                        @forelse ($proveedores as $proveedor)
 
-                            <td>
-                                {{ $proveedor->area }}
-                            </td>
+                            <tr>
 
-                            <td>
-                                {{ $proveedor->vigencia_sat?->format('d/m/Y') }}
-                            </td>
+                                <td>
+                                    {{ $proveedor->nombre }}
+                                </td>
 
-                            <td>
-                                {{ $proveedor->registrado ? 'Sí' : 'No' }}
-                            </td>
+                                <td>
+                                    {{ $proveedor->razon_social }}
+                                </td>
 
-                            <td>
+                                <td>
+                                    {{ $proveedor->rfc }}
+                                </td>
 
-                                <div class="acciones">
+                                <td>
+                                    {{ $proveedor->area }}
+                                </td>
 
-                                    <a
-                                        href="{{ route(
-                                            'proveedor.edit',
-                                            $proveedor
-                                        ) }}"
-                                        class="btn btn-editar"
-                                    >
-                                        Editar
-                                    </a>
+                                <td>
+                                    {{ $proveedor->vigencia_sat?->format('d/m/Y') }}
+                                </td>
 
-                                    <form
-                                        action="{{ route(
-                                            'proveedor.destroy',
-                                            $proveedor
-                                        ) }}"
-                                        method="POST"
-                                        data-system-confirm="¿Deseas eliminar este proveedor?"
-                                    >
-                                        @csrf
-                                        @method('DELETE')
+                                <td>
+                                    {{ $proveedor->registrado ? 'Sí' : 'No' }}
+                                </td>
 
-                                        <button
-                                            type="submit"
-                                            class="btn btn-eliminar"
+                                <td>
+
+                                    <div class="acciones">
+
+                                        <a
+                                            href="{{ route(
+                                                'proveedor.edit',
+                                                $proveedor
+                                            ) }}"
+                                            class="btn btn-editar"
                                         >
-                                            Eliminar
-                                        </button>
+                                            Editar
+                                        </a>
 
-                                    </form>
+                                        <form
+                                            action="{{ route(
+                                                'proveedor.destroy',
+                                                $proveedor
+                                            ) }}"
+                                            method="POST"
+                                            data-system-confirm="¿Deseas eliminar este proveedor?"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
 
-                                </div>
+                                            <button
+                                                type="submit"
+                                                class="btn btn-eliminar"
+                                            >
+                                                Eliminar
+                                            </button>
 
-                            </td>
+                                        </form>
 
-                        </tr>
+                                    </div>
 
-                    @empty
+                                </td>
 
-                        <tr>
+                            </tr>
 
-                            <td
-                                colspan="7"
-                                class="estado-vacio"
-                            >
-                                <p class="estado-vacio-titulo">
-                                    No hay proveedores registrados
-                                </p>
+                        @empty
 
-                                <p class="estado-vacio-texto">
-                                    Registra un proveedor para comenzar.
-                                </p>
-                            </td>
+                            <tr>
 
-                        </tr>
+                                <td
+                                    colspan="7"
+                                    class="estado-vacio"
+                                >
+                                    <p class="estado-vacio-titulo">
+                                        No hay proveedores registrados
+                                    </p>
 
-                    @endforelse
+                                    <p class="estado-vacio-texto">
+                                        Registra un proveedor para comenzar.
+                                    </p>
+                                </td>
 
-                </tbody>
+                            </tr>
 
-            </table>
+                        @endforelse
 
-        </div>
+                    </tbody>
 
-    </section>
+                </table>
 
-</main>
+            </div>
+
+        </section>
+
+    </main>
 
     @include('Components.system-dialogs')
+
+</div>
 
 </body>
 

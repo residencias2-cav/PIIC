@@ -7,15 +7,16 @@
 
     <title>Editar proveedor</title>
 
-    <link
-        rel="stylesheet"
-        href="{{ asset('css/catalogos.css') }}"
-    >
+    <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
 
 <body>
 
-<main class="formulario-card">
+<div class="cavi-page cavi-page-interna">
+    <x-cavi-background />
+
+    <main class="formulario-card">
 
     <header class="formulario-header">
 
@@ -415,7 +416,8 @@
 
     </form>
 
-</main>
+    </main>
+</div>
 
 </body>
 

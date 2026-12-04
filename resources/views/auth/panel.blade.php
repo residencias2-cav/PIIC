@@ -192,11 +192,23 @@
         Consultar usuarios
     </a>
 
+@endcan
+
+{{-- =====================================================
+    ADMINISTRACIÓN DE PROVEEDORES
+    ===================================================== --}}
+
+@can('administrar-catalogos')
+
+    <div class="menu-titulo">
+        ADMINISTRACIÓN DE PROVEEDORES
+    </div>
+
     <a
-        href="{{ route('admin.usuarios.create') }}"
+        href="{{ route('proveedor.index') }}"
         class="menu-opcion"
     >
-        Registrar usuario
+        Consultar proveedores
     </a>
 
 @endcan
@@ -261,51 +273,81 @@
             ACCESOS RÁPIDOS
             ===================================================== --}}
 
-        @if($puedeCrearPedidos || $puedeCrearOficios)
+        @if(
+            $puedeCrearPedidos ||
+            $puedeCrearOficios ||
+            $usuario->can('administrar-usuarios') ||
+            $usuario->can('administrar-catalogos')
+        )
             <section class="tarjeta actividad">
                 <h2>
                     Accesos rápidos
                 </h2>
-                <div class="acciones-rapidas">
-                    {{-- Crear pedido --}}
-                    @can('create', App\Models\Compras\Pedido::class)
-                        <a
-                            href="{{ route('pedido.create') }}"
-                            class="acceso-rapido"
-                        >
-                            <span class="acceso-rapido-icono">
-                                +
-                            </span>
-                            <span class="acceso-rapido-texto">
-                                <strong>
-                                    Crear pedido
-                                </strong>
-                                <small>
-                                    General, interno o almacén
-                                </small>
-                            </span>
-                        </a>
-                    @endcan
 
-                    {{-- Crear oficio --}}
-                    @if($puedeCrearOficios)
-                        <a
-                            href="{{ route('oficios.create') }}"
-                            class="acceso-rapido"
-                        >
-                            <span class="acceso-rapido-icono">
-                                +
-                            </span>
-                            <span class="acceso-rapido-texto">
-                                <strong>
-                                    Crear oficio
-                                </strong>
-                                <small>
-                                    Registrar un nuevo oficio
-                                </small>
-                            </span>
-                        </a>
-                    @endif
+                <div class="acciones-rapidas">
+
+                    {{-- Primera columna: pedido y usuario --}}
+                    <div class="columna-accesos-rapidos" style="display: flex; flex-direction: column; gap: 12px;">
+
+                        @can('create', App\Models\Compras\Pedido::class)
+                            <a
+                                href="{{ route('pedido.create') }}"
+                                class="acceso-rapido"
+                            >
+                                <span class="acceso-rapido-icono">+</span>
+                                <span class="acceso-rapido-texto">
+                                    <strong>Crear pedido</strong>
+                                    <small>General, interno o almacén</small>
+                                </span>
+                            </a>
+                        @endcan
+
+                        @can('administrar-usuarios')
+                            <a
+                                href="{{ route('admin.usuarios.create') }}"
+                                class="acceso-rapido"
+                            >
+                                <span class="acceso-rapido-icono">+</span>
+                                <span class="acceso-rapido-texto">
+                                    <strong>Crear usuario</strong>
+                                    <small>Registrar un nuevo usuario</small>
+                                </span>
+                            </a>
+                        @endcan
+
+                    </div>
+
+                    {{-- Segunda columna: oficio y proveedor --}}
+                    <div class="columna-accesos-rapidos" style="display: flex; flex-direction: column; gap: 12px;">
+
+                        @if($puedeCrearOficios)
+                            <a
+                                href="{{ route('oficios.create') }}"
+                                class="acceso-rapido"
+                            >
+                                <span class="acceso-rapido-icono">+</span>
+                                <span class="acceso-rapido-texto">
+                                    <strong>Crear oficio</strong>
+                                    <small>Registrar un nuevo oficio</small>
+                                </span>
+                            </a>
+                        @endif
+
+                        @can('administrar-catalogos')
+                            <a
+                                href="{{ route('proveedor.create') }}"
+                                class="acceso-rapido"
+                            >
+                                <span class="acceso-rapido-icono">+</span>
+                                <span class="acceso-rapido-texto">
+                                    <strong>Crear proveedor</strong>
+                                    <small>Registrar un nuevo proveedor</small>
+                                </span>
+                            </a>
+                        @endcan
+
+                    </div>
+
                 </div>
             </section>
         @endif
