@@ -15,6 +15,13 @@
 
 <body>
 
+@php
+    $destinatariosSeleccionados = array_map(
+        'strval',
+        (array) old('destinatarios', [])
+    );
+@endphp
+
 <main class="formulario-card">
 
     <header class="formulario-header">
@@ -257,6 +264,47 @@
 
             </div>
 
+        </section>
+
+        <section class="formulario-seccion">
+            <h2 class="formulario-seccion-titulo">
+                Destinatarios del oficio
+            </h2>
+
+            <p>Selecciona al menos una cuenta con correo registrado. Se enviará a cada destinatario el PDF generado.</p>
+
+            <div class="formulario-grid">
+                @forelse ($usuariosDestinatarios as $usuarioDestinatario)
+                    @php
+                        $trabajador = $usuarioDestinatario->trabajador;
+                        $nombreDestinatario = $trabajador
+                            ? trim(implode(' ', array_filter([
+                                $trabajador->nombre,
+                                $trabajador->apellido_paterno,
+                                $trabajador->apellido_materno,
+                            ])))
+                            : $usuarioDestinatario->usuario;
+                    @endphp
+
+                    <label class="campo">
+                        <span>
+                            <input
+                                type="checkbox"
+                                name="destinatarios[]"
+                                value="{{ $usuarioDestinatario->id }}"
+                                @checked(in_array(
+                                    (string) $usuarioDestinatario->id,
+                                    $destinatariosSeleccionados,
+                                    true
+                                ))
+                            >
+                            {{ $nombreDestinatario }} ({{ $usuarioDestinatario->correo }})
+                        </span>
+                    </label>
+                @empty
+                    <p>No hay usuarios con correo registrado para seleccionar.</p>
+                @endforelse
+            </div>
         </section>
 
         {{-- DETALLES SEGÚN EL TIPO DE OFICIO --}}

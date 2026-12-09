@@ -67,12 +67,12 @@ class Oficios extends Model
 
     public function oficiosRutas()
     {
-        return $this->hasMany(OficiosRutas::class);
+        return $this->hasMany(OficiosRutas::class, 'oficio_id');
     }
 
     public function oficiosComisiones()
     {
-        return $this->hasMany(OficiosComisiones::class);
+        return $this->hasMany(OficiosComisiones::class, 'oficio_id');
     }
 
     public function categoria()
@@ -82,6 +82,11 @@ class Oficios extends Model
 
     public function destinatarios()
     {
-        return $this->belongsToMany(Usuario::class, 'destinatarios', 'oficio_id', 'usuario_id');
+        return $this->belongsToMany(
+            Usuario::class,
+            'destinatarios',
+            'oficios_id',
+            'usuario_id'
+        );
     }
 }

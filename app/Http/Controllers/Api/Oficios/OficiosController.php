@@ -22,6 +22,8 @@ use App\Models\Catalogos\{
 
 use App\Models\Proveedores\Proveedor;
 use App\Models\Usuarios\Trabajador;
+use App\Models\Usuarios\Usuario;
+use App\Services\OficioCorreoService;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,6 +64,13 @@ class OficiosController extends Controller
             ->orderBy('apellido_materno')
             ->get();
 
+        $usuariosDestinatarios = Usuario::query()
+            ->whereNotNull('correo')
+            ->where('correo', '<>', '')
+            ->with('trabajador')
+            ->orderBy('usuario')
+            ->get();
+
         $siguienteFolio = $this->generarFolio();
 
         $fechaInicial = now()->toDateString();
@@ -73,6 +82,7 @@ class OficiosController extends Controller
             'proveedores',
             'empresas',
             'trabajadores',
+            'usuariosDestinatarios',
             'siguienteFolio',
             'fechaInicial'
         ));
@@ -162,8 +172,32 @@ class OficiosController extends Controller
     public function store(StoreOficiosRequest $request)
     {
         $datos = $request->validated();
+        $idsDestinatarios = array_values(array_unique(
+            array_map('intval', $datos['destinatarios'])
+        ));
+        $destinatarios = Usuario::query()
+            ->whereIn('id', $idsDestinatarios)
+            ->whereNotNull('correo')
+            ->where('correo', '<>', '')
+            ->get();
 
-        $oficio = DB::transaction(function () use ($datos) {
+        if (
+            $destinatarios->count() !== count($idsDestinatarios)
+            || $destinatarios->contains(
+                fn (Usuario $usuario) => ! filter_var(
+                    $usuario->correo,
+                    FILTER_VALIDATE_EMAIL
+                )
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'destinatarios' => 'Selecciona destinatarios con un correo válido.',
+            ]);
+        }
+
+        unset($datos['destinatarios']);
+
+        $oficio = DB::transaction(function () use ($datos, $idsDestinatarios) {
 
             // Obtener el tipo de oficio seleccionado.
             $tipoOficio = TipoOficio::findOrFail(
@@ -211,7 +245,7 @@ class OficiosController extends Controller
 
                 case 'repse':
 
-                    $detalle['oficio_id'] = $oficio->id;
+                    $detalle['oficios_id'] = $oficio->id;
 
                     OficiosRepse::create($detalle);
 
@@ -242,12 +276,40 @@ class OficiosController extends Controller
                     break;
             }
 
+            $oficio->destinatarios()->sync($idsDestinatarios);
+
             return $oficio;
         });
 
-        return redirect()
+        $correoEnviado = app(OficioCorreoService::class)
+            ->enviarPdf($oficio);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => true,
+                'message' => $correoEnviado
+                    ? 'Oficio registrado y enviado a sus destinatarios.'
+                    : 'El oficio se registró, pero no se pudo confirmar el envío a todos sus destinatarios.',
+                'mail_sent' => $correoEnviado,
+                'data' => $oficio->load('destinatarios'),
+            ], 201);
+        }
+
+        $respuesta = redirect()
             ->route('oficios.index')
-            ->with('success', 'Oficio registrado correctamente.');
+            ->with(
+                'success',
+                $correoEnviado
+                    ? 'Oficio registrado y enviado a sus destinatarios.'
+                    : 'El oficio se registró, pero no se pudo confirmar el envío a todos sus destinatarios.'
+            );
+
+        return $correoEnviado
+            ? $respuesta
+            : $respuesta->with(
+                'warning',
+                'Verifica con soporte qué destinatarios recibieron el correo antes de volver a enviarlo, para evitar duplicados.'
+            );
     }
 
     /**

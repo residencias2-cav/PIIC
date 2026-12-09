@@ -234,7 +234,7 @@ class AutorizacionController extends Controller
             );
         });
 
-        app(PedidoTrackingService::class)->registrarNotificacion(
+        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Supervisor',
             (int) $pedido->created_by
@@ -250,9 +250,16 @@ class AutorizacionController extends Controller
                     ? 'Compras devolvió el pedido para correcciones.'
                     : 'El pedido fue rechazado definitivamente por Compras.'));
 
-        return redirect()
+        $respuesta = redirect()
             ->route('autorizacion.index')
             ->with('success', $mensaje);
+
+        return $notificacionEnviada
+            ? $respuesta
+            : $respuesta->with(
+                'warning',
+                'El cambio se guardó, pero no fue posible enviar el correo. Contacta al área de soporte.'
+            );
     }
 
     /**

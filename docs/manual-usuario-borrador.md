@@ -165,18 +165,17 @@ El acceso al reporte conserva las mismas restricciones de consulta que el pedido
 
 ## 9. Oficios
 
-El proyecto contiene un módulo general de oficios y formularios asociados a distintos tipos. La habilitación del flujo específico para usuarios de los departamentos de Compras y DLyA, así como el envío del oficio en PDF por correo, debe confirmarse antes de considerar esta sección operativa.
+El módulo contiene formularios para distintos tipos de oficio. Cuando la opción esté habilitada para la cuenta:
 
-Cuando el proceso esté disponible, documentar aquí:
-
-1. Quién puede crear un oficio y desde qué menú.
-2. Qué tipo de oficio debe seleccionar.
-3. Qué datos generales y detalles debe capturar.
-4. Cómo revisar el folio, guardar y consultar el oficio.
-5. Cómo generar el PDF.
-6. Cómo se envía, quién lo recibe y qué hacer si el envío falla.
+1. Abrir **Oficios** y elegir **Nuevo oficio**.
+2. Seleccionar el tipo y estado que correspondan.
+3. Capturar asunto, cuerpo y los datos específicos del tipo seleccionado.
+4. Seleccionar al menos un destinatario de la lista de usuarios con correo registrado.
+5. Guardar el oficio. El sistema genera el folio y envía a cada destinatario seleccionado un correo con el PDF adjunto.
+6. Volver al listado para consultar el oficio.
 
 No asumir que todos los oficios tienen el mismo formulario: los datos dependen del tipo de oficio.
+Si el envío falla total o parcialmente, el oficio queda registrado y el sistema muestra una advertencia. Consultar con soporte qué destinatarios recibieron el correo antes de solicitar otro envío, para evitar duplicados. El acceso específico de Compras y DLyA debe validarse con los permisos de la versión desplegada.
 
 ## 10. Usuarios y seguridad de cuentas
 
@@ -193,15 +192,9 @@ No registrar contraseñas ni códigos de verificación en documentos o solicitud
 
 ## 11. Correos y notificaciones
 
-Actualmente, el código registra algunos avisos de cambios de pedido como notificaciones simuladas en los registros de la aplicación; eso no confirma que se envíe un correo al usuario. El correo de verificación en dos pasos sí utiliza el canal de correo configurado para la aplicación.
+Los cambios principales de proceso de un pedido envían avisos a la persona responsable de la siguiente acción: Gerencia al enviar un pedido, GComp al confirmar el Supervisor y el Supervisor al resolverse una autorización o cambiar el seguimiento. El correo de verificación en dos pasos también usa el servicio de correo de la aplicación.
 
-La integración futura con Thunderbird debe documentar, una vez implementada y probada:
-
-- Qué cambios de proceso generan un correo.
-- Quién recibe cada notificación.
-- Qué información incluye.
-- Cómo se adjunta el PDF de un oficio.
-- Qué hacer si el correo no llega.
+El envío utiliza el transporte SMTP configurado para la aplicación; no abre ni controla el programa Thunderbird del usuario. Si el aviso no se pudo enviar, el cambio del pedido se conserva y se muestra una advertencia para contactar al área de soporte.
 
 ## 12. Ayuda y problemas frecuentes
 

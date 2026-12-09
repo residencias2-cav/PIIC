@@ -20,6 +20,11 @@ class UsuarioSeeder extends Seeder
             'PIIC-Pruebas-2026!'
         );
 
+        $correo = env(
+            'SEED_TEST_CORREO',
+            'prueba@grupocavi.com.mx',
+            );
+
         /*
          * Conserva la cuenta personal que ya utilizabas.
          */
@@ -28,7 +33,7 @@ class UsuarioSeeder extends Seeder
             nt: 'TEST-MARCO-01',
             gerenciaCode: 'GTI',
             tipoUsuario: 'ADMIN',
-            correo: 'amadorantonio169@gmail.com',
+            correo: $correo,
             password: $password
         );
 
@@ -57,8 +62,7 @@ class UsuarioSeeder extends Seeder
                 ),
                 gerenciaCode: $gerencia->code,
                 tipoUsuario: 'Supervisor',
-                correo:
-                    'sup.'.$codigoUsuario.'@piic.test',
+                correo: $correo,
                 password: $password
             );
 
@@ -71,9 +75,7 @@ class UsuarioSeeder extends Seeder
                 ),
                 gerenciaCode: $gerencia->code,
                 tipoUsuario: 'Gerente',
-                correo:
-                    'ger.'.$codigoUsuario.'@piic.test',
-                password: $password
+                correo: $correo,                password: $password
             );
         }
 
@@ -85,7 +87,7 @@ class UsuarioSeeder extends Seeder
             nt: 'DIR-SUBDIR',
             gerenciaCode: 'Subdir',
             tipoUsuario: 'Director',
-            correo: 'director@piic.test',
+            correo: $correo,
             password: $password
         );
 
@@ -97,7 +99,7 @@ class UsuarioSeeder extends Seeder
             nt: 'COM-GCOMP',
             gerenciaCode: 'GComp',
             tipoUsuario: 'Compras',
-            correo: 'compras@piic.test',
+            correo: $correo,
             password: $password
         );
 
@@ -109,7 +111,7 @@ class UsuarioSeeder extends Seeder
             nt: 'ADM-GTI',
             gerenciaCode: 'GTI',
             tipoUsuario: 'ADMIN',
-            correo: 'admin@piic.test',
+            correo: $correo,
             password: $password
         );
 

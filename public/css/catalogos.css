@@ -665,10 +665,15 @@ body {
 }
 
 .campo-bloqueado input {
-    background-color: #f1f5f9;
-    color: #64748b;
-
+    background-color: #e2e8f0;
+    color: #475569;
+    border: 1px solid #cbd5e1;
     cursor: not-allowed;
+}
+
+.campo-bloqueado:focus {
+    outline: none;
+    box-shadow: none;
 }
 
 .campo-ayuda {

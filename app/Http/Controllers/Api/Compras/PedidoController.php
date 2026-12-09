@@ -327,6 +327,7 @@ class PedidoController extends Controller
         /** @var Usuario $usuario */
         $usuario = Auth::user();
         $enviarARevision = $request->boolean('enviar_a_gerencia');
+        $notificacionEnviada = null;
 
         $pedido = DB::transaction(function () use (
             $request,
@@ -395,7 +396,7 @@ class PedidoController extends Controller
                 ->latest('id')
                 ->first();
 
-            app(PedidoTrackingService::class)->registrarNotificacion(
+            $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
                 $pedido,
                 'Gerencia',
                 $autorizacionGerencia?->usuarios_id
@@ -420,11 +421,15 @@ class PedidoController extends Controller
                 'message' => $enviarARevision
                     ? "Pedido registrado y enviado a Gerencia. Folio asignado: {$pedido->folio}."
                     : "Pedido guardado como borrador. Folio asignado: {$pedido->folio}.",
+                'mail_sent' => $notificacionEnviada,
+                'notification_warning' => $notificacionEnviada !== false
+                    ? null
+                    : $this->mensajeFalloCorreo(),
                 'data' => $pedido,
             ], 201);
         }
 
-        return redirect()
+        $respuesta = redirect()
             ->route($enviarARevision ? 'panel' : 'pedido.index')
             ->with(
                 'success',
@@ -432,6 +437,10 @@ class PedidoController extends Controller
                     ? "Pedido registrado y enviado a Gerencia. Folio asignado: {$pedido->folio}."
                     : "Pedido guardado como borrador. Folio asignado: {$pedido->folio}."
             );
+
+        return $notificacionEnviada === false
+            ? $respuesta->with('warning', $this->mensajeFalloCorreo())
+            : $respuesta;
     }
 
     /**
@@ -507,6 +516,7 @@ class PedidoController extends Controller
             $datos['enviar_a_gerencia']
         );
 
+        $notificacionEnviada = null;
         if ($enviarARevision) {
             Gate::authorize('enviarARevision', $pedido);
         }
@@ -581,7 +591,7 @@ class PedidoController extends Controller
                 ->latest('id')
                 ->first();
 
-            app(PedidoTrackingService::class)->registrarNotificacion(
+            $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
                 $pedido,
                 'Gerencia',
                 $autorizacionGerencia?->usuarios_id
@@ -594,6 +604,10 @@ class PedidoController extends Controller
                 'message' => $enviarARevision
                     ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
                     : 'Pedido actualizado correctamente.',
+                'mail_sent' => $notificacionEnviada,
+                'notification_warning' => $notificacionEnviada !== false
+                    ? null
+                    : $this->mensajeFalloCorreo(),
                 'data' => $pedido->fresh(),
             ], 200);
         }
@@ -603,7 +617,7 @@ class PedidoController extends Controller
             ? []
             : ['pedido' => $pedido];
 
-        return redirect()
+        $respuesta = redirect()
             ->route($ruta, $parametrosRuta)
             ->with(
                 'success',
@@ -611,6 +625,10 @@ class PedidoController extends Controller
                     ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
                     : 'Pedido actualizado correctamente.'
             );
+
+        return $notificacionEnviada === false
+            ? $respuesta->with('warning', $this->mensajeFalloCorreo())
+            : $respuesta;
     }
 
     /**
@@ -717,7 +735,7 @@ class PedidoController extends Controller
             ->where('resultado', 'Pendiente')
             ->latest('id')
             ->first();
-        app(PedidoTrackingService::class)->registrarNotificacion(
+        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Gerencia',
             $autorizacionGerencia?->usuarios_id
@@ -726,7 +744,8 @@ class PedidoController extends Controller
         return $this->respuestaTransicion(
             $request,
             $pedido,
-            'El pedido quedó pendiente de revisión gerencial.'
+            'El pedido quedó pendiente de revisión gerencial.',
+            $notificacionEnviada
         );
     }
 
@@ -762,7 +781,7 @@ class PedidoController extends Controller
             ->where('resultado', 'Pendiente')
             ->latest('id')
             ->first();
-        app(PedidoTrackingService::class)->registrarNotificacion(
+        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Compras',
             $autorizacionCompras?->usuarios_id
@@ -771,7 +790,8 @@ class PedidoController extends Controller
         return $this->respuestaTransicion(
             $request,
             $pedido,
-            'El pedido fue confirmado y enviado a Compras.'
+            'El pedido fue confirmado y enviado a Compras.',
+            $notificacionEnviada
         );
     }
 
@@ -902,7 +922,7 @@ class PedidoController extends Controller
             );
         });
 
-        app(PedidoTrackingService::class)->registrarNotificacion(
+        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Supervisor',
             (int) $pedido->created_by
@@ -912,13 +932,21 @@ class PedidoController extends Controller
             return response()->json([
                 'status' => true,
                 'message' => 'El seguimiento del pedido fue actualizado.',
+                'mail_sent' => $notificacionEnviada,
+                'notification_warning' => $notificacionEnviada
+                    ? null
+                    : $this->mensajeFalloCorreo(),
                 'data' => $pedido->fresh(['estado', 'detallesPedido']),
             ]);
         }
 
-        return redirect()
+        $respuesta = redirect()
             ->route('pedido.show', $pedido)
             ->with('success', 'El seguimiento del pedido fue actualizado.');
+
+        return $notificacionEnviada
+            ? $respuesta
+            : $respuesta->with('warning', $this->mensajeFalloCorreo());
     }
 
     public function confirmarSurtido(
@@ -1064,7 +1092,7 @@ class PedidoController extends Controller
             );
         });
 
-        app(PedidoTrackingService::class)->registrarNotificacion(
+        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Supervisor',
             (int) $pedido->created_by
@@ -1073,7 +1101,8 @@ class PedidoController extends Controller
         return $this->respuestaTransicion(
             $request,
             $pedido,
-            'Compras registró la recepción del pedido.'
+            'Compras registró la recepción del pedido.',
+            $notificacionEnviada
         );
     }
 
@@ -1143,13 +1172,18 @@ class PedidoController extends Controller
             );
         });
 
-        app(PedidoTrackingService::class)->registrarNotificacion(
+        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Supervisor',
             (int) $pedido->created_by
         );
 
-        return $this->respuestaTransicion($request, $pedido, $mensaje);
+        return $this->respuestaTransicion(
+            $request,
+            $pedido,
+            $mensaje,
+            $notificacionEnviada
+        );
     }
 
     private function crearAutorizacionGerencia(Pedido $pedido): void
@@ -1301,7 +1335,8 @@ class PedidoController extends Controller
     private function respuestaTransicion(
         Request $request,
         Pedido $pedido,
-        string $mensaje
+        string $mensaje,
+        bool $notificacionEnviada = true
     ): JsonResponse|RedirectResponse {
         $pedido->refresh();
         $pedido->load([
@@ -1320,13 +1355,26 @@ class PedidoController extends Controller
             return response()->json([
                 'status' => true,
                 'message' => $mensaje,
+                'mail_sent' => $notificacionEnviada,
+                'notification_warning' => $notificacionEnviada
+                    ? null
+                    : $this->mensajeFalloCorreo(),
                 'data' => $pedido,
             ], 200);
         }
 
-        return redirect()
+        $respuesta = redirect()
             ->route('panel')
             ->with('success', $mensaje);
+
+        return $notificacionEnviada
+            ? $respuesta
+            : $respuesta->with('warning', $this->mensajeFalloCorreo());
+    }
+
+    private function mensajeFalloCorreo(): string
+    {
+        return 'El cambio se guardó, pero no fue posible enviar el correo. Contacta al área de soporte.';
     }
 
     private function generarFolio(

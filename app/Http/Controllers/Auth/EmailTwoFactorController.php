@@ -9,9 +9,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use App\Enums\EmailTwoFactorResult;
 use App\Services\EmailTwoFactorPolicy;
+use Throwable;
 
 class EmailTwoFactorController extends Controller
 {
@@ -172,7 +175,20 @@ class EmailTwoFactorController extends Controller
             return redirect()->route('login');
         }
 
-        $service->sendCode($usuario);
+        try {
+            $service->sendCode($usuario);
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            Log::error('No se pudo reenviar el código de verificación.', [
+                'usuario_id' => $usuario->getKey(),
+                'exception_class' => $exception::class,
+            ]);
+
+            return back()->withErrors([
+                'codigo' => 'No se pudo enviar el código. Inténtalo nuevamente o contacta al área de soporte.',
+            ]);
+        }
 
         return back()->with(
             'status',

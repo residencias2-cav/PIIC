@@ -31,6 +31,14 @@ class StoreOficiosRequest extends FormRequest
                 'exists:estados,id'
             ],
 
+            'destinatarios' => ['required', 'array', 'min:1'],
+            'destinatarios.*' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:usuarios,id',
+            ],
+
             'observaciones' => ['nullable', 'string', 'max:200'],
             'cargos_generales' => ['nullable', 'string', 'max:150'],
 
