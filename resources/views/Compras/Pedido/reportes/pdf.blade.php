@@ -4,18 +4,39 @@
     <meta charset="UTF-8">
     <style>
         @page {
-            margin: 30mm 12mm 18mm;
+            size: letter portrait;
+            margin: 0;
         }
 
         body {
-            color: #1f2937;
+            margin: 0;
+
             font-family: DejaVu Sans, sans-serif;
             font-size: 9px;
         }
 
-        .membrete {
-            margin: -25mm -7mm 8mm;
-            width: 100%;
+        .membrete-fondo {
+            position: fixed;
+
+            top: 0;
+            left: 0;
+
+            width: 215.9mm;
+            height: 279.4mm;
+
+            z-index: -1;
+        }
+
+        .contenido-reporte {
+            position: relative;
+            z-index: 1;
+
+            margin: 0;
+
+            padding:
+                38mm
+                15mm
+                25mm;
         }
 
         h1 {
@@ -71,23 +92,46 @@
         }
 
         .firmas {
-            margin-top: 40px;
+            width: 100%;
+            margin-top: 30px;
+            page-break-inside: avoid;
         }
 
         .firmas td {
-            padding: 24px 12px 4px;
-            text-align: center;
             width: 33.33%;
+            padding: 40px 15px 5px;
+            text-align: center;
+            vertical-align: bottom;
         }
 
         .linea {
             border-top: 1px solid #475569;
-            padding-top: 5px;
+            padding-top: 7px;
+        }
+
+        h1,
+        h2 {
+            page-break-after: avoid;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        .datos,
+        .observaciones,
+        .firmas {
+            page-break-inside: avoid;
         }
     </style>
 </head>
 <body>
-    <img class="membrete" src="{{ $membrete }}" alt="Membrete">
+    <img
+        class="membrete-fondo"
+        src="{{ $membrete }}"
+        alt=""
+    >
+    <div class="contenido-reporte">
     <h1>
         {{ $pedido->tipoPedido?->nombre === 'Pedido almacen'
             ? 'Pedido de Productos Almacén'
@@ -123,32 +167,31 @@
         </tbody>
     </table>
 
-    <h2>Relación de partidas</h2>
-    <table class="partidas">
-        <thead>
-            <tr>
-                <th>Partida</th><th>Cantidad</th><th>Unidad</th><th>Descripción</th>
-                <th>Uso</th><th>A crédito</th><th>Fecha de pago</th><th>Código</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($pedido->detallesPedido as $detalle)
+    @if ($pedido->detallesPedido->isNotEmpty())
+        <h2>Relación de partidas</h2>
+        <table class="partidas">
+            <thead>
                 <tr>
-                    <td>{{ $detalle->partida }}</td>
-                    <td>{{ $detalle->cantidad }}</td>
-                    <td>{{ $detalle->unidad?->nombre ?? '—' }}</td>
-                    <td>{{ $detalle->descripcion }}</td>
-                    <td>{{ $detalle->uso }}</td>
-                    <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
-                    <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? '—' }}</td>
-                    <td>{{ $detalle->codigo }}</td>
+                    <th>Partida</th><th>Cantidad</th><th>Unidad</th><th>Descripción</th>
+                    <th>Uso</th><th>A crédito</th><th>Fecha de pago</th><th>Código</th>
                 </tr>
-            @empty
-                <tr><td colspan="8">Sin partidas registradas.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-
+            </thead>
+            <tbody>
+                @foreach ($pedido->detallesPedido as $detalle)
+                    <tr>
+                        <td>{{ $detalle->partida }}</td>
+                        <td>{{ $detalle->cantidad }}</td>
+                        <td>{{ $detalle->unidad?->nombre ?? '—' }}</td>
+                        <td>{{ $detalle->descripcion }}</td>
+                        <td>{{ $detalle->uso }}</td>
+                        <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
+                        <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? '—' }}</td>
+                        <td>{{ $detalle->codigo }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
     @if ($pedido->pedidosInternos->isNotEmpty())
         <h2>Detalle del servicio interno</h2>
         <table class="servicio">
@@ -183,5 +226,6 @@
             </tr>
         </tbody>
     </table>
+    </div>
 </body>
 </html>

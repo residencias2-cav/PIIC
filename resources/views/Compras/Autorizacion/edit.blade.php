@@ -257,7 +257,7 @@
 
                 <div class="formulario-grid">
 
-                    <div class="campo">
+                    <div class="campo campo-bloqueado">
                         <label>Tipo de autorización</label>
                         <input type="text"
                                value="{{ $tipoAutorizacion }}"

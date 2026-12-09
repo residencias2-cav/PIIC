@@ -35,8 +35,8 @@
             Cambiar formato
         </a>
 
-                <a href="{{ route('pedido.index') }}" class="btn btn-eliminar">
-                    ← Regresar a pedidos
+                <a href="{{ route('pedido.index') }}" class="btn btn-principal">
+                    Regresar a pedidos
                 </a>
         
     </header>
@@ -96,14 +96,8 @@
                     <small
                         id="folio_estimado_ayuda"
                         class="campo-ayuda"
-                        data-resumen="{{ $resumenFoliosEstimados }}"
+                        data-resumen="Selecciona un tipo de pedido"
                     >
-                        @if (old('tipo_pedido_id') && isset($foliosEstimados[old('tipo_pedido_id')]))
-                            Estimación actual para
-                            {{ $tiposPedido->firstWhere('id', old('tipo_pedido_id'))?->nombre }}.
-                        @else
-                            Estimaciones al abrir: {{ $resumenFoliosEstimados }}.
-                        @endif
                         No se reserva; el folio definitivo se confirma al guardar.
                     </small>
                 </div>
@@ -163,7 +157,7 @@
 
             <div class="formulario-grid">
 
-                <div class="campo">
+                <div class="campo campo-bloqueado">
                     <label for="gerencia_visual">Gerencia</label>
                     <input
                         type="text"
