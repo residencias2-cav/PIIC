@@ -97,7 +97,7 @@
     CATÁLOGOS ADMINISTRATIVOS
     ===================================================== --}}
 
-@if($usuario->esGerenteCompras())
+@can('administrar-catalogos')
 
     <div class="menu-titulo">
         CATEGORÍAS
@@ -173,7 +173,7 @@
         Productos y servicios
     </a>
 
-@endif
+@endcan
 
 {{-- =====================================================
     ADMINISTRACIÓN DE USUARIOS
@@ -280,7 +280,8 @@
 
         @if(
             $puedeCrearPedidos ||
-            $puedeCrearOficios ||
+            $usuario->esGerenteCompras() ||
+            ($usuario->esGerente() && $usuario->gerencia?->code === 'DLyA') ||
             $usuario->can('administrar-usuarios') ||
             $usuario->can('administrar-catalogos')
         )
@@ -325,19 +326,6 @@
                     {{-- Segunda columna: oficio y proveedor --}}
                     <div class="columna-accesos-rapidos" style="display: flex; flex-direction: column; gap: 12px;">
 
-                        @if($puedeCrearOficios)
-                            <a
-                                href="{{ route('oficios.create') }}"
-                                class="acceso-rapido"
-                            >
-                                <span class="acceso-rapido-icono">+</span>
-                                <span class="acceso-rapido-texto">
-                                    <strong>Crear oficio</strong>
-                                    <small>Registrar un nuevo oficio</small>
-                                </span>
-                            </a>
-                        @endif
-
                         @can('administrar-catalogos')
                             <a
                                 href="{{ route('proveedor.create') }}"
@@ -352,6 +340,20 @@
                         @endcan
 
                     </div>
+
+                    @if($usuario->esGerenteCompras() || ($usuario->esGerente() && $usuario->gerencia?->code === 'DLyA'))
+                        <a
+                            href="{{ route('oficios.create') }}"
+                            class="acceso-rapido"
+                            style="grid-column: 1 / -1; width: 100%;"
+                        >
+                            <span class="acceso-rapido-icono">+</span>
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear oficio</strong>
+                                <small>Registrar un nuevo oficio</small>
+                            </span>
+                        </a>
+                    @endif
 
                 </div>
             </section>
