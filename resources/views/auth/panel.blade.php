@@ -97,7 +97,7 @@
     CATÁLOGOS ADMINISTRATIVOS
     ===================================================== --}}
 
-@can('administrar-catalogos')
+@if($usuario->can('administrar-catalogos') || $usuario->esGerenteCompras())
 
     <div class="menu-titulo">
         CATÁLOGOS
@@ -173,7 +173,7 @@
         Productos y servicios
     </a>
 
-@endcan
+@endif
 
 {{-- =====================================================
     ADMINISTRACIÓN DE USUARIOS
