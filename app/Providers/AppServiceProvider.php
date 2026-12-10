@@ -25,31 +25,6 @@ class AppServiceProvider extends ServiceProvider
     {
         /*
         |--------------------------------------------------------------------------
-        | Acceso global del administrador
-        |--------------------------------------------------------------------------
-        |
-        | Antes de ejecutar cualquier Gate o Policy, Laravel comprobará
-        | si el usuario autenticado es administrador.
-        |
-        | Si es administrador, se autoriza la operación.
-        | Si no lo es, se devuelve null para que Laravel continúe evaluando
-        | la Policy o el Gate correspondiente.
-        |
-        */
-
-        Gate::before(function (
-            Usuario $usuario,
-            string $ability
-        ): ?bool {
-            if ($usuario->esAdmin()) {
-                return true;
-            }
-
-            return null;
-        });
-
-        /*
-        |--------------------------------------------------------------------------
         | Registro de Policies
         |--------------------------------------------------------------------------
         |
@@ -79,21 +54,22 @@ class AppServiceProvider extends ServiceProvider
         Gate::define(
             'administrar-usuarios',
             function (Usuario $usuario): bool {
-                return false;
+                return $usuario->esAdmin();
             }
         );
 
         Gate::define(
             'administrar-catalogos',
             function (Usuario $usuario): bool {
-                return false;
+                return $usuario->esGerenteCompras();
             }
         );
 
         Gate::define(
             'consulta-global',
             function (Usuario $usuario): bool {
-                return $usuario->esConsultaGlobal();
+                return $usuario->esConsultaGlobal() 
+                    || $usuario->esGerenteCompras();
             }
         );
     }

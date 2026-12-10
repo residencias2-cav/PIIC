@@ -97,10 +97,10 @@
     CATÁLOGOS ADMINISTRATIVOS
     ===================================================== --}}
 
-@if($usuario->can('administrar-catalogos') || $usuario->esGerenteCompras())
+@if($usuario->esGerenteCompras())
 
     <div class="menu-titulo">
-        CATÁLOGOS
+        CATEGORÍAS
     </div>
 
     <a
