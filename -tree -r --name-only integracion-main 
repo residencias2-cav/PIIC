@@ -1,0 +1,9 @@
+[33mcommit d5c1658e64d7c378906dc12f90b755596b7ab9bf[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mintegracion-main[m[33m)[m
+Author: residencias2-cav <residencias2@gcsistemas.onmicrosoft.com>
+Date:   Thu Dec 10 08:59:26 2026 -0600
+
+    Configuracion de la vista del correo del proceso de pedidos
+
+ app/Notifications/PedidoSiguienteFase.php          |  11 [32m+[m[31m-[m
+ resources/views/emails/auth/notificacion.blade.php | 138 [32m+++++++++++++++++++++[m
+ 2 files changed, 148 insertions(+), 1 deletion(-)
