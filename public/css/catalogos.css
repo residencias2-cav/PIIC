@@ -904,4 +904,176 @@ body {
     .pagina-interna .linea-diagonal {
         opacity: .35;
     }
+
+    /* =========================================================
+    PAGINACIÓN INSTITUCIONAL PIIC
+    ========================================================= */
+
+    .paginacion-pedidos {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+
+        gap: 16px;
+
+        margin-top: 22px;
+        padding: 18px 4px 4px;
+
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .paginacion-info {
+        font-size: 13px;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+}
+
+.paginacion-controles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.paginacion-controles nav {
+    display: block;
+    width: auto;
+}
+
+.paginacion-controles ul.pagination {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+
+    list-style: none;
+}
+
+.paginacion-controles .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.paginacion-controles .page-item {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.paginacion-controles .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 36px;
+    height: 36px;
+
+    padding: 0 12px;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+
+    background: #ffffff;
+    color: #475569;
+
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.paginacion-controles .page-link:hover {
+    background: #fef2f2;
+    border-color: #991b1b;
+    color: #991b1b;
+}
+
+.paginacion-controles .page-item.active .page-link {
+    background: #991b1b;
+    border-color: #991b1b;
+    color: #ffffff;
+}
+
+.paginacion-controles .page-item.disabled .page-link {
+    background: #f8fafc;
+    color: #94a3b8;
+    border-color: #e2e8f0;
+
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.paginacion-controles .page-link:focus-visible {
+    outline: 2px solid #991b1b;
+    outline-offset: 2px;
+}
+
+/* =========================================================
+ADAPTACIÓN A PANTALLAS PEQUEÑAS
+========================================================= */
+
+@media (max-width: 700px) {
+
+    .paginacion-pedidos {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+
+        margin-top: 22px;
+        padding: 18px 16px 24px;
+
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .paginacion-controles .pagination {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .paginacion-info {
+        text-align: center;
+    }
+}
+
+/* =========================================================
+CORRECCIÓN PAGINACIÓN BOOTSTRAP SIN BOOTSTRAP
+========================================================= */
+
+/* Ocultar navegación móvil en escritorio */
+@media (min-width: 576px) {
+
+    .paginacion-controles .d-sm-none {
+        display: none !important;
+    }
+
+}
+
+/* Ocultar navegación de escritorio en móvil */
+@media (max-width: 575.98px) {
+
+    .paginacion-controles .d-none {
+        display: none !important;
+    }
+
 }

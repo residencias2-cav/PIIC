@@ -41,12 +41,16 @@
 
         <div class="acciones">
 
-            <a
-                href="{{ route('pedido.create') }}"
-                class="btn btn-principal"
-            >
-                Nuevo pedido
-            </a>
+            @can('create', \App\Models\Compras\Pedido::class)
+
+                <a
+                    href="{{ route('pedido.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nuevo pedido
+                </a>
+
+            @endcan
 
         </div>
 
@@ -70,12 +74,38 @@
     <section class="catalogo-card">
 
         <div class="filtros">
-            <input
-                type="search"
-                placeholder="Buscar pedidos..."
-                data-busqueda="tabla-pedidos"
-                aria-label="Buscar pedidos en la tabla"
+
+            <form
+                method="GET"
+                action="{{ route('pedido.index') }}"
+                class="formulario-busqueda"
             >
+
+                @if (request()->filled('tipo'))
+                    <input
+                        type="hidden"
+                        name="tipo"
+                        value="{{ request('tipo') }}"
+                    >
+                @endif
+
+                <input
+                    type="search"
+                    name="buscar"
+                    value="{{ request('buscar') }}"
+                    placeholder="Buscar pedidos..."
+                    aria-label="Buscar pedidos"
+                >
+
+                <button
+                    type="submit"
+                    class="btn btn-principal"
+                >
+                    Buscar
+                </button>
+
+            </form>
+
         </div>
 
         <div class="tabla-responsive">
@@ -180,31 +210,29 @@
             </table>
 
         </div>
+        
+        <div class="paginacion-info">
+            Mostrando {{ $pedidos->firstItem() }}
+            a {{ $pedidos->lastItem() }}
+            de {{ $pedidos->total() }} pedidos
+        </div>
+
+        {{-- PAGINACIÓN --}}
+        @if ($pedidos->hasPages())
+
+            <div class="paginacion-pedidos">
+
+                <div class="paginacion-controles">
+                    {{ $pedidos->links('pagination::bootstrap-5') }}
+                </div>
+
+            </div>
+
+        @endif
 
     </section>
 
 </main>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const buscador = document.querySelector('[data-busqueda="tabla-pedidos"]');
-    const tabla = document.getElementById('tabla-pedidos');
-
-    if (!buscador || !tabla) {
-        return;
-    }
-
-    buscador.addEventListener('input', function () {
-        const termino = buscador.value.toLocaleLowerCase().trim();
-
-        tabla.querySelectorAll('tbody tr').forEach(function (fila) {
-            fila.style.display = fila.textContent.toLocaleLowerCase().includes(termino)
-                ? ''
-                : 'none';
-        });
-    });
-});
-</script>
 
     @include('Components.system-dialogs')
 

@@ -84,8 +84,20 @@
                                 font-size: 15px;
                                 line-height: 1.6;
                             ">
-                                folio: {{ $folio }} <br>
-                                tipo de pedido: {{ $tipo }} <br>
+                                folio: {{ $folio }}
+                            </p>
+                            
+                            <p style="
+                                font-size: 15px;
+                                line-height: 1.6;
+                            ">
+                                tipo de pedido: {{ $tipo }}
+                            </p>
+                            
+                            <p style="
+                                font-size: 15px;
+                                line-height: 1.6;
+                            ">
                                 estado actual: {{ $estado }}
                             </p>
 

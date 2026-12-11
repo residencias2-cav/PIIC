@@ -55,6 +55,7 @@ class OficioCorreoService
                 'oficio_id' => $oficio->getKey(),
                 'folio' => $oficio->folio,
                 'exception_class' => $exception::class,
+                'error' => $exception->getMessage(),
             ]);
 
             return false;
@@ -79,6 +80,7 @@ class OficioCorreoService
                     'folio' => $oficio->folio,
                     'usuario_id' => $destinatario->getKey(),
                     'exception_class' => $exception::class,
+                    'error' => $exception->getMessage(),
                 ]);
             }
         }

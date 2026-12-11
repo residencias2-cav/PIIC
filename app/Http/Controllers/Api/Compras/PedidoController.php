@@ -44,11 +44,13 @@ class PedidoController extends Controller
     {
         Gate::authorize('viewAny', Pedido::class);
 
+        // Consulta con los permisos correspondientes
         $consulta = $this->consultaPedidosPermitidos();
 
+        // Restricción para gerentes que no son de Compras
         if (
             Auth::user()->esGerente()
-            && ! Auth::user()->esGerenteCompras()
+            && !Auth::user()->esGerenteCompras()
         ) {
             $consulta->where(
                 'estado_solicitud',
@@ -56,6 +58,30 @@ class PedidoController extends Controller
             );
         }
 
+        // Búsqueda de pedidos
+        if ($buscar = request('buscar')) {
+
+            $consulta->where(function ($filtro) use ($buscar) {
+
+                $filtro
+                    ->where('folio', 'like', "%{$buscar}%")
+
+                    ->orWhereHas('gerencia', function ($gerencia) use ($buscar) {
+                        $gerencia->where('nombre', 'like', "%{$buscar}%");
+                    })
+
+                    ->orWhereHas('empresa', function ($empresa) use ($buscar) {
+                        $empresa->where('nombre', 'like', "%{$buscar}%");
+                    })
+
+                    ->orWhereHas('proyecto', function ($proyecto) use ($buscar) {
+                        $proyecto->where('nombre', 'like', "%{$buscar}%");
+                    });
+
+            });
+        }
+
+        // Obtener resultados paginados
         $pedidos = $consulta
             ->with([
                 'tipoPedido',
@@ -68,8 +94,9 @@ class PedidoController extends Controller
                 'pedidosInternos',
                 'detallesPedido',
             ])
-            ->latest('fecha')
-            ->get();
+            ->latest('created_at')
+            ->paginate(10)
+            ->withQueryString();
 
         return response()->json([
             'status' => true,
@@ -107,7 +134,8 @@ class PedidoController extends Controller
                 'estado',
             ])
             ->latest('created_at')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         $tipoPedido = $tipoPedidoId !== null
             ? TipoPedido::findOrFail($tipoPedidoId)

@@ -635,6 +635,12 @@ th {
         border-color 0.18s ease;
 }
 
+@media (max-width: 700px) {
+    .acciones-rapidas {
+        grid-template-columns: 1fr;
+    }
+}
+
 .acceso-rapido:hover {
     transform: translateY(-2px);
     border-color: #991b1b;

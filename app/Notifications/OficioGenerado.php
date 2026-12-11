@@ -26,16 +26,25 @@ class OficioGenerado extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $folioParaArchivo = str_replace('/', '-', $this->folio);
-        $nombreArchivo = 'oficio-'.(Str::slug($folioParaArchivo) ?: 'documento').'.pdf';
+
+        $nombreArchivo = 'oficio-' .
+            (Str::slug($folioParaArchivo) ?: 'documento') .
+            '.pdf';
 
         return (new MailMessage)
             ->subject("Oficio {$this->folio}: {$this->asunto}")
-            ->greeting('Notificación de PIIC')
-            ->line('Se adjunta el oficio generado en PIIC.')
-            ->line("Folio: {$this->folio}")
-            ->line("Asunto: {$this->asunto}")
-            ->attachData($this->pdf, $nombreArchivo, [
-                'mime' => 'application/pdf',
-            ]);
+            ->view('emails.auth.notificacion-oficio', [
+                'mensaje' => 'Se adjunta el oficio generado en PIIC.',
+                'folio' => $this->folio,
+                'asunto' => $this->asunto,
+                'nombreArchivo' => $nombreArchivo,
+            ])
+            ->attachData(
+                $this->pdf,
+                $nombreArchivo,
+                [
+                    'mime' => 'application/pdf',
+                ]
+            );
     }
 }

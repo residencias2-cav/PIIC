@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
                 return $usuario->esAdmin();
             }
         );
-
+        
         Gate::define(
             'administrar-catalogos',
             function (Usuario $usuario): bool {

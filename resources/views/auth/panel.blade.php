@@ -292,62 +292,65 @@
 
                 <div class="acciones-rapidas">
 
-                    {{-- Primera columna: pedido y usuario --}}
-                    <div class="columna-accesos-rapidos" style="display: flex; flex-direction: column; gap: 12px;">
+                    {{-- CREAR PEDIDO --}}
+                    @can('create', App\Models\Compras\Pedido::class)
+                        <a
+                            href="{{ route('pedido.create') }}"
+                            class="acceso-rapido"
+                        >
+                            <span class="acceso-rapido-icono">+</span>
 
-                        @can('create', App\Models\Compras\Pedido::class)
-                            <a
-                                href="{{ route('pedido.create') }}"
-                                class="acceso-rapido"
-                            >
-                                <span class="acceso-rapido-icono">+</span>
-                                <span class="acceso-rapido-texto">
-                                    <strong>Crear pedido</strong>
-                                    <small>General, interno o almacén</small>
-                                </span>
-                            </a>
-                        @endcan
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear pedido</strong>
+                                <small>General, interno o almacén</small>
+                            </span>
+                        </a>
+                    @endcan
 
-                        @can('administrar-usuarios')
-                            <a
-                                href="{{ route('admin.usuarios.create') }}"
-                                class="acceso-rapido"
-                            >
-                                <span class="acceso-rapido-icono">+</span>
-                                <span class="acceso-rapido-texto">
-                                    <strong>Crear usuario</strong>
-                                    <small>Registrar un nuevo usuario</small>
-                                </span>
-                            </a>
-                        @endcan
 
-                    </div>
+                    {{-- CREAR USUARIO --}}
+                    @can('administrar-usuarios')
+                        <a
+                            href="{{ route('admin.usuarios.create') }}"
+                            class="acceso-rapido"
+                        >
+                            <span class="acceso-rapido-icono">+</span>
 
-                    {{-- Segunda columna: oficio y proveedor --}}
-                    <div class="columna-accesos-rapidos" style="display: flex; flex-direction: column; gap: 12px;">
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear usuario</strong>
+                                <small>Registrar un nuevo usuario</small>
+                            </span>
+                        </a>
+                    @endcan
 
-                        @can('administrar-catalogos')
-                            <a
-                                href="{{ route('proveedor.create') }}"
-                                class="acceso-rapido"
-                            >
-                                <span class="acceso-rapido-icono">+</span>
-                                <span class="acceso-rapido-texto">
-                                    <strong>Crear proveedor</strong>
-                                    <small>Registrar un nuevo proveedor</small>
-                                </span>
-                            </a>
-                        @endcan
 
-                    </div>
+                    {{-- CREAR PROVEEDOR --}}
+                    @can('administrar-catalogos')
+                        <a
+                            href="{{ route('proveedor.create') }}"
+                            class="acceso-rapido"
+                        >
+                            <span class="acceso-rapido-icono">+</span>
 
-                    @if($usuario->esGerenteCompras() || ($usuario->esGerente() && $usuario->gerencia?->code === 'DLyA'))
+                            <span class="acceso-rapido-texto">
+                                <strong>Crear proveedor</strong>
+                                <small>Registrar un nuevo proveedor</small>
+                            </span>
+                        </a>
+                    @endcan
+
+
+                    {{-- CREAR OFICIO --}}
+                    @if(
+                        $usuario->esGerenteCompras() ||
+                        ($usuario->esGerente() && $usuario->gerencia?->code === 'DLyA')
+                    )
                         <a
                             href="{{ route('oficios.create') }}"
                             class="acceso-rapido"
-                            style="grid-column: 1 / -1; width: 100%;"
                         >
                             <span class="acceso-rapido-icono">+</span>
+
                             <span class="acceso-rapido-texto">
                                 <strong>Crear oficio</strong>
                                 <small>Registrar un nuevo oficio</small>

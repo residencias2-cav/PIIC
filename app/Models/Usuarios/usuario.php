@@ -169,8 +169,8 @@ class Usuario extends Authenticatable
     }
 
     public function routeNotificationForMail(
-        mixed $notification = null
-    ): string {
+        $notification
+    ): ?string {
         return $this->correo;
     }
 }
