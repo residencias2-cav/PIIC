@@ -63,4 +63,18 @@ class PagoPolicy
     {
         return false;
     }
+    public function actualizarDatosCompras(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return $usuario->esGerenteCompras()
+            && in_array(
+                $pedido->getRawOriginal('estado_solicitud'),
+                [
+                    EstadoSolicitudPedido::EN_PROCESO->value,
+                    EstadoSolicitudPedido::ATENDIDO->value,
+                ],
+                true
+            );
+    }
 }

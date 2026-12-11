@@ -314,19 +314,21 @@ Route::prefix('admin/usuarios')
     Route::get('/pedidos/{pedido}/edit',[PedidoController::class, 'vistaEdit'])
         ->name('pedido.edit');
     Route::post('/pedidos',[PedidoController::class, 'store'])
-    ->name('pedido.store');
-Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
-    ->name('pedido.update');
-Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
-    ->name('pedido.destroy');
-Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
-    ->name('pedido.enviarGerencia');
-Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
-    ->name('pedido.confirmar');
-Route::patch('/pedidos/{pedido}/seguimiento', [PedidoController::class, 'actualizarSeguimiento'])
-    ->name('pedido.seguimiento');
-Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'confirmarSurtido'])
-    ->name('pedido.confirmarSurtido');
+        ->name('pedido.store');
+    Route::put('/pedidos/{pedido}',[PedidoController::class, 'update'])
+        ->name('pedido.update');
+    Route::delete('/pedidos/{pedido}',[PedidoController::class, 'destroy'])
+        ->name('pedido.destroy');
+    Route::post('/pedidos/{pedido}/enviar-gerencia', [PedidoController::class,'enviarAGerencia'])
+        ->name('pedido.enviarGerencia');
+    Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPedido'])
+        ->name('pedido.confirmar');
+    Route::patch('/pedidos/{pedido}/seguimiento', [PedidoController::class, 'actualizarSeguimiento'])
+        ->name('pedido.seguimiento');
+    Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'confirmarSurtido'])
+        ->name('pedido.confirmarSurtido');
+    Route::patch('/pedidos/{pedido}/datos-compras',[PedidoController::class, 'actualizarDatosCompras'])
+        ->name('pedido.datos-compras.update');
 
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])
         ->name('cotizaciones.index');

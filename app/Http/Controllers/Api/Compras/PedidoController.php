@@ -775,6 +775,49 @@ class PedidoController extends Controller
         );
     }
 
+    /**
+     * Actualizar exclusivamente los datos económicos
+     * del pedido desde Gerente de Compras.
+     */
+    public function actualizarDatosCompras(
+        Request $request,
+        Pedido $pedido
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize('actualizarDatosCompras', $pedido);
+
+        $datos = $request->validate([
+            'monto' => ['required', 'numeric', 'min:0'],
+            'monto_credito' => ['required', 'numeric', 'min:0'],
+            'observaciones' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        DB::transaction(function () use ($pedido, $datos) {
+            $pedidoBloqueado = Pedido::whereKey($pedido->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Gate::authorize('actualizarDatosCompras', $pedidoBloqueado);
+
+            $pedidoBloqueado->update([
+                'monto' => $datos['monto'],
+                'monto_credito' => $datos['monto_credito'],
+                'observaciones' => $datos['observaciones'] ?? null,
+            ]);
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => true,
+                'message' => 'Los datos económicos fueron actualizados.',
+                'data' => $pedido->fresh(),
+            ]);
+        }
+
+        return redirect()
+            ->route('pedido.show', $pedido)
+            ->with('success', 'Los datos económicos fueron actualizados.');
+    }
+
     public function actualizarSeguimiento(
         Request $request,
         Pedido $pedido
