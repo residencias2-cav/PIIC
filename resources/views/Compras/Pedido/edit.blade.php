@@ -380,63 +380,6 @@
         </section>
 
 
-        {{-- ECONÓMICO --}}
-
-        <section id="seccion-economica" class="formulario-seccion">
-
-            <h2 class="formulario-seccion-titulo">
-                Información económica
-            </h2>
-
-
-            <div class="formulario-grid">
-
-                <div class="campo">
-
-                    <label for="monto_credito">
-                        Monto de crédito
-                    </label>
-
-                    <input
-                        type="number"
-                        id="monto_credito"
-                        name="monto_credito"
-                        value="{{ old(
-                            'monto_credito',
-                            $pedido->monto_credito
-                        ) }}"
-                        min="0"
-                        step="1"
-                    >
-
-                </div>
-
-
-                <div class="campo">
-
-                    <label for="monto">
-                        Monto
-                    </label>
-
-                    <input
-                        type="number"
-                        id="monto"
-                        name="monto"
-                        value="{{ old(
-                            'monto',
-                            $pedido->monto
-                        ) }}"
-                        min="0"
-                        step="0.01"
-                        required
-                    >
-
-                </div>
-
-            </div>
-
-        </section>
-
         @if ($pedidoTienePartidas)
             <section id="seccion-partidas" class="formulario-seccion">
                 <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
@@ -600,33 +543,6 @@
                 </div>
             </template>
         @endif
-
-
-        <section id="seccion-observaciones" class="formulario-seccion">
-
-            <h2 class="formulario-seccion-titulo">
-                Detalle
-            </h2>
-
-            <div class="campo">
-
-                <label for="observaciones">
-                    Observaciones
-                </label>
-
-                <textarea
-                    id="observaciones"
-                    name="observaciones"
-                    rows="4"
-                    required
-                >{{ old(
-                    'observaciones',
-                    $pedido->observaciones
-                ) }}</textarea>
-
-            </div>
-
-        </section>
 
 
         <div class="formulario-acciones">

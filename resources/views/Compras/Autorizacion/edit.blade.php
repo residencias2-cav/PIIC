@@ -17,6 +17,7 @@
         $pedido = $autorizacion->pedido;
         $tipoPedido = $pedido?->tipoPedido?->nombre;
         $tipoAutorizacion = $autorizacion->tipo_autorizacion;
+        $esCompras = $tipoAutorizacion === 'Compras';
     @endphp
 
     <header class="formulario-header">
@@ -24,7 +25,7 @@
         <div>
             <h1 class="formulario-titulo">Revisar pedido</h1>
             <p class="formulario-descripcion">
-                {{ $tipoAutorizacion === 'Compras'
+                {{ $esCompras
                     ? 'Revisa la solicitud completa antes de registrar su recepción, devolverla o rechazarla.'
                     : 'Consulta la información completa antes de autorizar o devolver el pedido al supervisor.' }}
             </p>
@@ -118,20 +119,6 @@
                 </div>
 
                 <div class="campo">
-                    <label>Monto</label>
-                    <input type="text"
-                           value="${{ number_format($pedido->monto ?? 0, 2) }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
-                    <label>Monto de crédito</label>
-                    <input type="text"
-                           value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
                     <label>Usuario solicitante</label>
                     <input
                         type="text"
@@ -153,16 +140,33 @@
                            readonly>
                 </div>
 
-                <div class="campo">
-                    <label>Observaciones del pedido</label>
-                    <textarea rows="3" readonly>{{ $pedido->observaciones }}</textarea>
-                </div>
+                @if($esCompras)
+                    <div class="campo">
+                        <label>Monto registrado</label>
+                        <input type="text"
+                               value="${{ number_format($pedido->monto ?? 0, 2) }}"
+                               readonly>
+                    </div>
+
+                    <div class="campo">
+                        <label>Monto de crédito registrado</label>
+                        <input type="text"
+                               value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
+                               readonly>
+                    </div>
+
+                    <div class="campo">
+                        <label>Observaciones actuales del pedido</label>
+                        <textarea rows="3" readonly>{{ $pedido->observaciones }}</textarea>
+                    </div>
+                @endif
 
             </div>
         </section>
 
         <section class="formulario-seccion">
             <h2 class="formulario-seccion-titulo">Partidas del pedido</h2>
+
             @if($pedido->detallesPedido->isNotEmpty())
                 <div class="tabla-responsive">
                     <table class="catalogo-tabla">
@@ -252,7 +256,7 @@
             <section class="formulario-seccion">
 
                 <h2 class="formulario-seccion-titulo">
-                    {{ $tipoAutorizacion === 'Compras' ? 'Atención de Compras' : 'Decisión de Gerencia' }}
+                    {{ $esCompras ? 'Atención de Compras' : 'Decisión de Gerencia' }}
                 </h2>
 
                 <div class="formulario-grid">
@@ -265,12 +269,14 @@
                     </div>
 
                     <div class="campo">
-                        <label for="resultado">{{ $tipoAutorizacion === 'Compras' ? 'Acción' : 'Decisión' }}</label>
+                        <label for="resultado">
+                            {{ $esCompras ? 'Acción' : 'Decisión' }}
+                        </label>
 
                         <select name="resultado" id="resultado" required>
                             <option value="">Selecciona una opción</option>
 
-                            @if ($tipoAutorizacion === 'Compras')
+                            @if($esCompras)
                                 <option value="Recibido"
                                     @selected(old('resultado') === 'Recibido')>
                                     Registrar como recibido
@@ -300,9 +306,69 @@
                         @enderror
                     </div>
 
+                    @if($esCompras)
+
+                        <div class="campo">
+                            <label for="monto">Monto</label>
+                            <input
+                                type="number"
+                                name="monto"
+                                id="monto"
+                                min="0"
+                                step="0.01"
+                                value="{{ old('monto', $pedido->monto) }}"
+                                data-recepcion-compras
+                                disabled
+                            >
+
+                            @error('monto')
+                                <span class="mensaje-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="campo">
+                            <label for="monto_credito">Monto de crédito</label>
+                            <input
+                                type="number"
+                                name="monto_credito"
+                                id="monto_credito"
+                                min="0"
+                                step="0.01"
+                                value="{{ old('monto_credito', $pedido->monto_credito) }}"
+                                data-recepcion-compras
+                                disabled
+                            >
+
+                            @error('monto_credito')
+                                <span class="mensaje-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="campo">
+                            <label for="observaciones_pedido">
+                                Observaciones del pedido
+                            </label>
+
+                            <textarea
+                                name="observaciones_pedido"
+                                id="observaciones_pedido"
+                                rows="4"
+                                maxlength="200"
+                                placeholder="Escribe las observaciones del pedido..."
+                                data-recepcion-compras
+                                disabled
+                            >{{ old('observaciones_pedido', $pedido->observaciones) }}</textarea>
+
+                            @error('observaciones_pedido')
+                                <span class="mensaje-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                    @endif
+
                     <div class="campo">
                         <label for="observaciones">
-                            Observaciones
+                            Observaciones de la autorización
                         </label>
 
                         <textarea name="observaciones"
@@ -330,7 +396,7 @@
                 <button type="submit"
                         class="btn btn-principal"
                         data-system-confirm="¿Confirmas la decisión seleccionada para este pedido?">
-                    {{ $tipoAutorizacion === 'Compras' ? 'Registrar acción de Compras' : 'Registrar decisión' }}
+                    {{ $esCompras ? 'Registrar acción de Compras' : 'Registrar decisión' }}
                 </button>
 
             </div>
@@ -354,6 +420,31 @@
 
 </main>
 </div>
+
+@if($esCompras)
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const resultado = document.getElementById('resultado');
+    const camposRecepcion = document.querySelectorAll('[data-recepcion-compras]');
+
+    function actualizarCamposRecepcion() {
+        const recibido = resultado.value === 'Recibido';
+
+        camposRecepcion.forEach(function (campo) {
+            campo.disabled = !recibido;
+
+            if (campo.id === 'monto' || campo.id === 'monto_credito') {
+                campo.required = recibido;
+            }
+        });
+    }
+
+    resultado.addEventListener('change', actualizarCamposRecepcion);
+
+    actualizarCamposRecepcion();
+});
+</script>
+@endif
 
 </body>
 </html>

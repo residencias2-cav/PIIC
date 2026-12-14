@@ -65,7 +65,10 @@ class AutorizacionController extends Controller
     {
         return redirect()
             ->route('autorizacion.index')
-            ->with('error', 'Las autorizaciones se generan mediante el proceso de pedidos.');
+            ->with(
+                'error',
+                'Las autorizaciones se generan mediante el proceso de pedidos.'
+            );
     }
 
     /**
@@ -97,11 +100,14 @@ class AutorizacionController extends Controller
             'pedido.pedidosInternos.tipoServicio',
         ]);
 
-        return view('Compras.Autorizacion.edit', compact('autorizacion'));
+        return view(
+            'Compras.Autorizacion.edit',
+            compact('autorizacion')
+        );
     }
 
     /**
-     * Autorizar o rechazar un pedido.
+     * Autorizar, rechazar o recibir un pedido.
      */
     public function update(Request $request, Autorizacion $autorizacion)
     {
@@ -123,42 +129,88 @@ class AutorizacionController extends Controller
                 ->with('error', 'No se encontró el pedido relacionado.');
         }
 
-        $resultadosPermitidos = $autorizacion->tipo_autorizacion === 'Compras'
+        $esCompras = $autorizacion->tipo_autorizacion === 'Compras';
+
+        $resultadosPermitidos = $esCompras
             ? ['Recibido', 'Devuelto', 'Rechazado']
             : ['Autorizado', 'Rechazado'];
 
-        $datos = $request->validate([
-            'resultado' => ['required', 'in:'.implode(',', $resultadosPermitidos)],
+        $reglas = [
+            'resultado' => [
+                'required',
+                'in:' . implode(',', $resultadosPermitidos),
+            ],
             'observaciones' => [
                 'nullable',
                 'string',
                 'max:150',
                 'required_if:resultado,Devuelto,Rechazado',
             ],
-        ]);
+        ];
+
+        /*
+         * Los datos económicos solamente pueden capturarse
+         * cuando Gerencia de Compras recibe el pedido.
+         */
+        if ($esCompras) {
+            $reglas['monto'] = [
+                'required_if:resultado,Recibido',
+                'numeric',
+                'min:0',
+            ];
+
+            $reglas['monto_credito'] = [
+                'required_if:resultado,Recibido',
+                'numeric',
+                'min:0',
+            ];
+
+            $reglas['observaciones_pedido'] = [
+                'nullable',
+                'string',
+                'max:200',
+            ];
+        } else {
+            $reglas['monto'] = ['prohibited'];
+            $reglas['monto_credito'] = ['prohibited'];
+            $reglas['observaciones_pedido'] = ['prohibited'];
+        }
+
+        $datos = $request->validate($reglas);
 
         $resultado = $datos['resultado'];
 
+        /*
+         * Validar permisos y determinar el nuevo estado.
+         */
         if ($autorizacion->tipo_autorizacion === 'Gerencia') {
             Gate::authorize(
-                $resultado === 'Autorizado' ? 'autorizar' : 'rechazar',
+                $resultado === 'Autorizado'
+                    ? 'autorizar'
+                    : 'rechazar',
                 $pedido
             );
 
             $nuevoEstado = $resultado === 'Autorizado'
                 ? EstadoSolicitudPedido::AUTORIZADO_GERENCIA
                 : EstadoSolicitudPedido::RECHAZADO_GERENCIA;
-        } elseif ($autorizacion->tipo_autorizacion === 'Compras') {
+
+        } elseif ($esCompras) {
             Gate::authorize(
-                $resultado === 'Rechazado' ? 'rechazarCompras' : 'procesar',
+                $resultado === 'Rechazado'
+                    ? 'rechazarCompras'
+                    : 'procesar',
                 $pedido
             );
 
             $nuevoEstado = $resultado === 'Recibido'
                 ? EstadoSolicitudPedido::EN_PROCESO
-                : ($resultado === 'Devuelto'
-                    ? EstadoSolicitudPedido::DEVUELTO_COMPRAS
-                    : EstadoSolicitudPedido::RECHAZADO_COMPRAS);
+                : (
+                    $resultado === 'Devuelto'
+                        ? EstadoSolicitudPedido::DEVUELTO_COMPRAS
+                        : EstadoSolicitudPedido::RECHAZADO_COMPRAS
+                );
+
         } else {
             return redirect()
                 ->route('autorizacion.index')
@@ -183,7 +235,8 @@ class AutorizacionController extends Controller
                 || $autorizacionBloqueada->resultado !== 'Pendiente'
             ) {
                 throw ValidationException::withMessages([
-                    'autorizacion' => 'Esta autorización ya no está disponible para procesarse.',
+                    'autorizacion' =>
+                        'Esta autorización ya no está disponible para procesarse.',
                 ]);
             }
 
@@ -191,15 +244,33 @@ class AutorizacionController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $esAutorizacionGerencia =
+                $autorizacionBloqueada->tipo_autorizacion === 'Gerencia';
+
             Gate::authorize(
-                $autorizacionBloqueada->tipo_autorizacion === 'Gerencia'
-                    ? ($resultado === 'Autorizado' ? 'autorizar' : 'rechazar')
-                    : ($resultado === 'Rechazado' ? 'rechazarCompras' : 'procesar'),
+                $esAutorizacionGerencia
+                    ? (
+                        $resultado === 'Autorizado'
+                            ? 'autorizar'
+                            : 'rechazar'
+                    )
+                    : (
+                        $resultado === 'Rechazado'
+                            ? 'rechazarCompras'
+                            : 'procesar'
+                    ),
                 $pedidoBloqueado
             );
 
-            $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
-            $observaciones = $datos['observaciones'] ?? '';
+            $estadoAnterior = $pedidoBloqueado
+                ->getRawOriginal('estado_solicitud');
+
+            /*
+             * Estas observaciones pertenecen a la autorización,
+             * no al campo observaciones del pedido.
+             */
+            $observacionesAutorizacion =
+                $datos['observaciones'] ?? '';
 
             $autorizacionBloqueada->update([
                 'proceso_autorizado' => in_array(
@@ -209,15 +280,28 @@ class AutorizacionController extends Controller
                 ),
                 'resultado' => $resultado,
                 'fecha_autorizacion' => now()->format('d/m/Y H:i'),
-                'observaciones' => $observaciones,
+                'observaciones' => $observacionesAutorizacion,
             ]);
 
+            /*
+             * Cuando Compras recibe el pedido,
+             * guarda los datos económicos y las observaciones
+             * directamente en el pedido.
+             */
             if (
                 $autorizacionBloqueada->tipo_autorizacion === 'Compras'
                 && $resultado === 'Recibido'
             ) {
+                $pedidoBloqueado->update([
+                    'monto' => $datos['monto'],
+                    'monto_credito' => $datos['monto_credito'],
+                    'observaciones' =>
+                        $datos['observaciones_pedido'] ?? null,
+                ]);
+
                 app(PedidoTrackingService::class)
                     ->registrarRecepcionCompras($pedidoBloqueado);
+
             } else {
                 $pedidoBloqueado->update([
                     'estado_solicitud' => $nuevoEstado,
@@ -227,10 +311,12 @@ class AutorizacionController extends Controller
             app(PedidoTrackingService::class)->registrarEvento(
                 $pedidoBloqueado,
                 Auth::user(),
-                strtolower($autorizacionBloqueada->tipo_autorizacion).'_'.$resultado,
+                strtolower(
+                    $autorizacionBloqueada->tipo_autorizacion
+                ) . '_' . $resultado,
                 $estadoAnterior,
                 $nuevoEstado->value,
-                $observaciones
+                $observacionesAutorizacion
             );
         });
 
@@ -241,14 +327,20 @@ class AutorizacionController extends Controller
         );
 
         $mensaje = $autorizacion->tipo_autorizacion === 'Gerencia'
-            ? ($resultado === 'Autorizado'
-                ? 'El pedido fue autorizado por Gerencia.'
-                : 'Gerencia devolvió el pedido al supervisor para correcciones.')
-            : ($resultado === 'Recibido'
-                ? 'Compras registró la recepción del pedido.'
-                : ($resultado === 'Devuelto'
-                    ? 'Compras devolvió el pedido para correcciones.'
-                    : 'El pedido fue rechazado definitivamente por Compras.'));
+            ? (
+                $resultado === 'Autorizado'
+                    ? 'El pedido fue autorizado por Gerencia.'
+                    : 'Gerencia devolvió el pedido al supervisor para correcciones.'
+            )
+            : (
+                $resultado === 'Recibido'
+                    ? 'Compras registró la recepción del pedido y sus datos económicos.'
+                    : (
+                        $resultado === 'Devuelto'
+                            ? 'Compras devolvió el pedido para correcciones.'
+                            : 'El pedido fue rechazado definitivamente por Compras.'
+                    )
+            );
 
         return redirect()
             ->route('autorizacion.index')
@@ -262,7 +354,10 @@ class AutorizacionController extends Controller
     {
         return redirect()
             ->route('autorizacion.index')
-            ->with('error', 'No se permite eliminar autorizaciones desde este módulo.');
+            ->with(
+                'error',
+                'No se permite eliminar autorizaciones desde este módulo.'
+            );
     }
 
     /**

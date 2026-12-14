@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Requests\Compras;
 
 use App\Models\Catalogos\TipoPedido;
@@ -36,7 +37,9 @@ class StorePedidoRequest extends FormRequest
                 'date',
             ],
 
-            'folio' => ['prohibited'],
+            'folio' => [
+                'prohibited',
+            ],
 
             'tipo_pedido_id' => [
                 'required',
@@ -74,22 +77,21 @@ class StorePedidoRequest extends FormRequest
                 'exists:tipo_compras,id',
             ],
 
+            /*
+             * Los datos económicos y las observaciones del pedido
+             * no se capturan durante su creación.
+             * Gerencia de Compras los registra al recibirlo.
+             */
             'observaciones' => [
-                'required',
-                'string',
-                'max:200',
+                'prohibited',
             ],
 
             'monto_credito' => [
-                'required',
-                'integer',
-                'min:0',
+                'prohibited',
             ],
 
             'monto' => [
-                'required',
-                'integer',
-                'min:0',
+                'prohibited',
             ],
 
             'enviar_a_gerencia' => [
@@ -97,7 +99,6 @@ class StorePedidoRequest extends FormRequest
                 'boolean',
             ],
         ];
-
 
         // ==========================================
         // PEDIDO INTERNO
@@ -145,8 +146,12 @@ class StorePedidoRequest extends FormRequest
             ];
         }
 
+        // ==========================================
+        // PARTIDAS
+        // ==========================================
 
-        // Las partidas son opcionales; las enviadas deben estar completas.
+        // Las partidas son opcionales;
+        // las enviadas deben estar completas.
 
         if ($requierePartidas) {
 
@@ -237,17 +242,13 @@ class StorePedidoRequest extends FormRequest
             'tipo_compra_id.required' => 'El campo tipo de compra es requerido.',
             'tipo_compra_id.exists' => 'El tipo de compra seleccionado no existe.',
 
-            'observaciones.required' => 'El campo observaciones es requerido.',
-            'observaciones.max' => 'Las observaciones no deben superar los 200 caracteres.',
+            'observaciones.prohibited' => 'Las observaciones del pedido serán registradas por Gerencia de Compras al recibirlo.',
 
-            'monto_credito.required' => 'El campo monto del crédito es requerido.',
-            'monto_credito.integer' => 'El monto del crédito debe ser un número entero.',
-            'monto_credito.min' => 'El monto del crédito no puede ser negativo.',
+            'monto.prohibited' => 'El monto será registrado por Gerencia de Compras al recibir el pedido.',
 
-            'monto.required' => 'El campo monto es requerido.',
-            'monto.integer' => 'El monto debe ser un número entero.',
-            'monto.min' => 'El monto no puede ser negativo.',
+            'monto_credito.prohibited' => 'El monto de crédito será registrado por Gerencia de Compras al recibir el pedido.',
 
+            'folio.prohibited' => 'El folio se genera automáticamente.',
 
             // PEDIDO INTERNO
             'pedido_interno.required' => 'La información del pedido interno es requerida.',
@@ -264,7 +265,6 @@ class StorePedidoRequest extends FormRequest
 
             'pedido_interno.fecha_entrega.required' => 'La fecha de entrega es requerida.',
             'pedido_interno.fecha_entrega.date' => 'La fecha de entrega no es válida.',
-
 
             // PARTIDAS
             'detalles.array' => 'Las partidas deben tener un formato válido.',
@@ -288,7 +288,6 @@ class StorePedidoRequest extends FormRequest
             'detalles.*.fecha_pago.date' => 'La fecha de pago no es válida.',
 
             'detalles.*.codigo.required' => 'El código de la partida es requerido.',
-
         ];
     }
 

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Requests\Compras;
 
 use App\Models\Catalogos\TipoPedido;
@@ -9,7 +10,7 @@ use Illuminate\Validation\Rule;
 class UpdatePedidoRequest extends FormRequest
 {
     /**
-     * Determine if el usuario está autorizado.
+     * Determinar si el usuario está autorizado.
      */
     public function authorize(): bool
     {
@@ -22,71 +23,79 @@ class UpdatePedidoRequest extends FormRequest
     public function rules(): array
     {
         $pedido = $this->route('pedido');
+
         $pedidoId = $pedido instanceof Pedido
             ? $pedido->getKey()
             : null;
-        $tipoPedido = TipoPedido::find($this->input('tipo_pedido_id'));
-        $nombreTipoPedido = strtolower(trim($tipoPedido?->nombre ?? ''));
+
+        $tipoPedido = TipoPedido::find(
+            $this->input('tipo_pedido_id')
+        );
+
+        $nombreTipoPedido = strtolower(
+            trim($tipoPedido?->nombre ?? '')
+        );
+
         $requierePartidas = $tipoPedido !== null;
 
         $rules = [
+
+            // DATOS GENERALES
             'fecha' => [
                 'required',
-                'date'
+                'date',
             ],
 
             'tipo_pedido_id' => [
                 'required',
                 'integer',
-                'exists:tipo_pedidos,id'
+                'exists:tipo_pedidos,id',
             ],
 
             'gerencia_id' => [
                 'required',
                 'integer',
-                'exists:gerencias,id'
+                'exists:gerencias,id',
             ],
 
             'empresa_id' => [
                 'required',
                 'integer',
-                'exists:empresas,id'
+                'exists:empresas,id',
             ],
 
             'proyecto_id' => [
                 'required',
                 'integer',
-                'exists:proyectos,id'
+                'exists:proyectos,id',
             ],
 
             'ubicacion_id' => [
                 'required',
                 'integer',
-                'exists:ubicacions,id'
+                'exists:ubicacions,id',
             ],
 
             'tipo_compra_id' => [
                 'required',
                 'integer',
-                'exists:tipo_compras,id'
+                'exists:tipo_compras,id',
             ],
 
+            /*
+             * Los siguientes campos son exclusivos del proceso
+             * de recepción de Gerencia de Compras.
+             */
             'observaciones' => [
-                'required',
-                'string',
-                'max:200'
+                'prohibited',
             ],
 
             'monto_credito' => [
-                'required',
-                'integer',
-                'min:0'
+                'prohibited',
             ],
 
             'monto' => [
-                'required',
-                'integer',
-                'min:0'
+                'prohibited',
             ],
 
             'enviar_a_gerencia' => [
@@ -100,8 +109,14 @@ class UpdatePedidoRequest extends FormRequest
             ],
         ];
 
+        // ==========================================
+        // PARTIDAS
+        // ==========================================
+
         if ($requierePartidas) {
+
             $rules = array_merge($rules, [
+
                 'detalles' => [
                     'sometimes',
                     'array',
@@ -155,9 +170,15 @@ class UpdatePedidoRequest extends FormRequest
                     'required',
                     'string',
                 ],
+
             ]);
+
         } else {
-            $rules['detalles'] = ['prohibited'];
+
+            // No permitir partidas si el tipo no existe.
+            $rules['detalles'] = [
+                'prohibited',
+            ];
         }
 
         return $rules;
@@ -169,6 +190,8 @@ class UpdatePedidoRequest extends FormRequest
     public function messages(): array
     {
         return [
+
+            // DATOS GENERALES
             'fecha.required' => 'El campo fecha es requerido.',
             'fecha.date' => 'La fecha no tiene un formato válido.',
 
@@ -190,17 +213,38 @@ class UpdatePedidoRequest extends FormRequest
             'tipo_compra_id.required' => 'El campo tipo de compra es requerido.',
             'tipo_compra_id.exists' => 'El tipo de compra seleccionado no existe.',
 
-            'observaciones.required' => 'El campo observaciones es requerido.',
-            'observaciones.max' => 'Las observaciones no deben superar los 200 caracteres.',
+            'observaciones.prohibited' => 'Las observaciones del pedido solamente pueden ser modificadas por Gerencia de Compras.',
 
-            'monto_credito.required' => 'El campo monto del crédito es requerido.',
-            'monto_credito.integer' => 'El monto del crédito debe ser un número entero.',
-            'monto_credito.min' => 'El monto del crédito no puede ser negativo.',
+            'monto.prohibited' => 'El monto solamente puede ser modificado por Gerencia de Compras.',
 
-            'monto.required' => 'El campo monto es requerido.',
-            'monto.integer' => 'El monto debe ser un número entero.',
-            'monto.min' => 'El monto no puede ser negativo.',
+            'monto_credito.prohibited' => 'El monto de crédito solamente puede ser modificado por Gerencia de Compras.',
+
+            // PARTIDAS
+            'detalles.array' => 'Las partidas deben tener un formato válido.',
+
+            'detalles.*.id.integer' => 'El identificador de la partida no es válido.',
+            'detalles.*.id.distinct' => 'No puedes enviar una partida más de una vez.',
+            'detalles.*.id.exists' => 'La partida seleccionada no pertenece a este pedido.',
+
+            'detalles.*.cantidad.required' => 'La cantidad es requerida.',
+            'detalles.*.cantidad.integer' => 'La cantidad debe ser un número entero.',
+            'detalles.*.cantidad.min' => 'La cantidad debe ser mayor que cero.',
+
+            'detalles.*.unidad_id.required' => 'Selecciona una unidad.',
+            'detalles.*.unidad_id.exists' => 'La unidad seleccionada no existe.',
+
+            'detalles.*.descripcion.required' => 'La descripción de la partida es requerida.',
+            'detalles.*.descripcion.max' => 'La descripción no debe superar los 100 caracteres.',
+
+            'detalles.*.uso.required' => 'El uso de la partida es requerido.',
+
+            'detalles.*.credito.required' => 'Indica si la partida es a crédito.',
+            'detalles.*.credito.boolean' => 'El valor de crédito no es válido.',
+
+            'detalles.*.fecha_pago.required' => 'La fecha de pago es requerida.',
+            'detalles.*.fecha_pago.date' => 'La fecha de pago no es válida.',
+
+            'detalles.*.codigo.required' => 'El código de la partida es requerido.',
         ];
     }
-
 }

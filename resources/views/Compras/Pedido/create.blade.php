@@ -236,63 +236,6 @@
             </div>
         </section>
 
-        {{-- INFORMACIÓN ECONÓMICA --}}
-        <section id="seccion-economica" class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">Información económica</h2>
-
-            <div class="formulario-grid">
-
-                <div class="campo">
-                    <label for="monto_credito">Monto de crédito</label>
-
-                    <input
-                        type="number"
-                        id="monto_credito"
-                        name="monto_credito"
-                        value="{{ old('monto_credito') }}"
-                        min="0"
-                        step="1"
-                        placeholder="0"
-                        required
-                    >
-                </div>
-
-                <div class="campo">
-                    <label for="monto">Monto</label>
-
-                    <input
-                        type="number"
-                        id="monto"
-                        name="monto"
-                        value="{{ old('monto') }}"
-                        min="0"
-                        step="1"
-                        placeholder="0"
-                        required
-                    >
-                </div>
-
-            </div>
-        </section>
-
-        {{-- OBSERVACIONES --}}
-        <section id="seccion-observaciones" class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">Detalle</h2>
-
-            <div class="campo">
-                <label for="observaciones">Observaciones</label>
-
-                <textarea
-                    id="observaciones"
-                    name="observaciones"
-                    rows="4"
-                    maxlength="200"
-                    placeholder="Observaciones del pedido"
-                    required
-                >{{ old('observaciones') }}</textarea>
-            </div>
-        </section>
-
         {{-- PEDIDO INTERNO --}}
         <section
             id="seccion-pedido-interno"
