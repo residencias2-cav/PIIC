@@ -1,23 +1,9 @@
 <?php
 namespace App\Http\Controllers\Api\Compras;
 
-use App\Models\Compras\Autorizacion;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
-
 use App\Enums\EstadoSolicitudPedido;
 use App\Enums\EstadoSurtidoPartida;
-use App\Services\Compras\PedidoTrackingService;
-use App\Services\FolioService;
-use App\Services\PedidoRetentionService;
-use App\Models\Usuarios\Usuario;
-use Illuminate\Database\Eloquent\Builder;
 use App\Http\Controllers\Controller;
-use App\Models\Compras\Pedido;
-use App\Http\Requests\Compras\{
-    StorePedidoRequest,
-    UpdatePedidoRequest
-};
 use App\Models\Catalogos\{
     Empresa,
     Estado,
@@ -29,11 +15,24 @@ use App\Models\Catalogos\{
     Ubicacion,
     Unidad
 };
+use App\Models\Compras\Pedido;
+use App\Http\Requests\Compras\{
+    StorePedidoRequest,
+    UpdatePedidoRequest
+};
+use App\Services\Compras\PedidoAutorizacionService;
+use App\Services\Compras\PedidoFolioService;
+use App\Services\Compras\PedidoQueryService;
+use App\Services\Compras\PedidoTrackingService;
+use App\Services\PedidoRetentionService;
+use App\Models\Usuarios\Usuario;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class PedidoController extends Controller
 {
@@ -44,14 +43,15 @@ class PedidoController extends Controller
     {
         Gate::authorize('viewAny', Pedido::class);
 
-        // Consulta con los permisos correspondientes
-        $consulta = $this->consultaPedidosPermitidos();
+        app(PedidoRetentionService::class)->expireDrafts();
 
-        // Restricción para gerentes que no son de Compras
-        if (
-            Auth::user()->esGerente()
-            && !Auth::user()->esGerenteCompras()
-        ) {
+        /** @var Usuario $usuario */
+        $usuario = Auth::user();
+        $consulta = app(PedidoQueryService::class)->consulta($usuario);
+
+        // Restricción adicional para gerentes que no son de Compras:
+        // solo ven los pedidos en espera de su revisión.
+        if ($usuario->esGerente() && ! $usuario->esGerenteCompras()) {
             $consulta->where(
                 'estado_solicitud',
                 EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
@@ -60,24 +60,18 @@ class PedidoController extends Controller
 
         // Búsqueda de pedidos
         if ($buscar = request('buscar')) {
-
             $consulta->where(function ($filtro) use ($buscar) {
-
                 $filtro
                     ->where('folio', 'like', "%{$buscar}%")
-
                     ->orWhereHas('gerencia', function ($gerencia) use ($buscar) {
                         $gerencia->where('nombre', 'like', "%{$buscar}%");
                     })
-
                     ->orWhereHas('empresa', function ($empresa) use ($buscar) {
                         $empresa->where('nombre', 'like', "%{$buscar}%");
                     })
-
                     ->orWhereHas('proyecto', function ($proyecto) use ($buscar) {
                         $proyecto->where('nombre', 'like', "%{$buscar}%");
                     });
-
             });
         }
 
@@ -112,15 +106,39 @@ class PedidoController extends Controller
         Gate::authorize('viewAny', Pedido::class);
 
         $filtros = $request->validate([
-            'tipo' => ['nullable', 'integer', 'exists:tipo_pedidos,id'],
+            'tipo'   => ['nullable', 'integer', 'exists:tipo_pedidos,id'],
+            'buscar' => ['nullable', 'string', 'max:100'],
         ]);
         $tipoPedidoId = isset($filtros['tipo'])
             ? (int) $filtros['tipo']
             : null;
+        $buscar = $filtros['buscar'] ?? null;
 
-        $consulta = $this->consultaPedidosPermitidos();
+        app(PedidoRetentionService::class)->expireDrafts();
+
+        /** @var Usuario $usuario */
+        $usuario = Auth::user();
+        $consulta = app(PedidoQueryService::class)->consulta($usuario);
+
         if ($tipoPedidoId !== null) {
             $consulta->where('tipo_pedido_id', $tipoPedidoId);
+        }
+
+        // Búsqueda sobre todos los pedidos permitidos (no solo la página actual)
+        if ($buscar !== null && $buscar !== '') {
+            $consulta->where(function ($filtro) use ($buscar) {
+                $filtro
+                    ->where('folio', 'like', "%{$buscar}%")
+                    ->orWhereHas('gerencia', function ($gerencia) use ($buscar) {
+                        $gerencia->where('nombre', 'like', "%{$buscar}%");
+                    })
+                    ->orWhereHas('empresa', function ($empresa) use ($buscar) {
+                        $empresa->where('nombre', 'like', "%{$buscar}%");
+                    })
+                    ->orWhereHas('proyecto', function ($proyecto) use ($buscar) {
+                        $proyecto->where('nombre', 'like', "%{$buscar}%");
+                    });
+            });
         }
 
         $pedidos = $consulta
@@ -172,7 +190,7 @@ class PedidoController extends Controller
         $foliosEstimadosPorTipo = [];
 
         foreach ($tiposPedido as $tipoPedido) {
-            $foliosEstimados[$tipoPedido->id] = $this->generarFolio(
+            $foliosEstimados[$tipoPedido->id] = app(PedidoFolioService::class)->generar(
                 $usuario,
                 (int) $tipoPedido->id
             );
@@ -378,7 +396,7 @@ class PedidoController extends Controller
             $datos['created_by'] = $usuario->id;
             $datos['gerencia_id'] = $usuario->gerencia_id;
             $datos['estado_solicitud'] = EstadoSolicitudPedido::BORRADOR;
-            $datos['folio'] = $this->generarFolio(
+            $datos['folio'] = app(PedidoFolioService::class)->generar(
                 $usuario,
                 (int) $datos['tipo_pedido_id'],
                 true
@@ -411,18 +429,15 @@ class PedidoController extends Controller
             );
 
             if ($enviarARevision) {
-                $this->crearAutorizacionGerencia($pedido);
+                app(PedidoAutorizacionService::class)->enviarAGerencia($pedido);
             }
 
             return $pedido;
         });
 
         if ($enviarARevision) {
-            $autorizacionGerencia = Autorizacion::where('pedidos_id', $pedido->id)
-                ->where('tipo_autorizacion', 'Gerencia')
-                ->where('resultado', 'Pendiente')
-                ->latest('id')
-                ->first();
+            $autorizacionGerencia = app(PedidoAutorizacionService::class)
+                ->autorizacionPendiente($pedido, 'Gerencia');
 
             $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
                 $pedido,
@@ -598,7 +613,7 @@ class PedidoController extends Controller
             }
 
             if ($enviarARevision) {
-                $this->crearAutorizacionGerencia($pedidoBloqueado);
+                app(PedidoAutorizacionService::class)->enviarAGerencia($pedidoBloqueado);
             }
 
             if (!$enviarARevision) {
@@ -613,11 +628,8 @@ class PedidoController extends Controller
         });
 
         if ($enviarARevision) {
-            $autorizacionGerencia = Autorizacion::where('pedidos_id', $pedido->id)
-                ->where('tipo_autorizacion', 'Gerencia')
-                ->where('resultado', 'Pendiente')
-                ->latest('id')
-                ->first();
+            $autorizacionGerencia = app(PedidoAutorizacionService::class)
+                ->autorizacionPendiente($pedido, 'Gerencia');
 
             $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
                 $pedido,
@@ -683,66 +695,6 @@ class PedidoController extends Controller
     }
 
     /**
-     * Construir la consulta de pedidos visibles
-     * para el usuario autenticado.
-     */
-    private function consultaPedidosPermitidos(): Builder
-    {
-        app(PedidoRetentionService::class)->expireDrafts();
-
-        /** @var Usuario $usuario */
-        $usuario = Auth::user();
-
-        $consulta = Pedido::query()
-            ->sinBorradoresVencidos()
-            ->where(function ($query) use ($usuario) {
-                $query
-                    ->where(
-                        'estado_solicitud',
-                        '!=',
-                        EstadoSolicitudPedido::BORRADOR->value
-                    )
-                    ->orWhere('created_by', $usuario->getKey());
-            });
-
-        if ($usuario->esAdmin() || $usuario->esSubDirector()) {
-            return $consulta;
-        }
-
-        if ($usuario->esSupervisor()) {
-            return $consulta->creadosPor($usuario);
-        }
-
-        if ($usuario->esGerente()) {
-            if ($usuario->esGerenteCompras()) {
-                return $consulta->where(function ($query) use ($usuario) {
-                    $query
-                        ->where('gerencia_id', $usuario->gerencia_id)
-                        ->orWhereIn('estado_solicitud', [
-                            EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                            EstadoSolicitudPedido::EN_PROCESO->value,
-                            EstadoSolicitudPedido::ATENDIDO->value,
-                            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-                        ]);
-                });
-            }
-
-            return $consulta->deGerencia($usuario);
-        }
-
-        if ($usuario->esAlmacen()) {
-            return $consulta
-                ->where('tipo_pedido_id', 3)
-                ->where(
-                    'estado_solicitud',
-                    EstadoSolicitudPedido::EN_PROCESO->value
-                );
-        }
-
-        abort(403, 'No tienes permiso para consultar pedidos.');
-    }
-
-    /**
      * Enviar un pedido a autorización de Gerencia.
      */
     public function enviarAGerencia(
@@ -755,14 +707,11 @@ class PedidoController extends Controller
                 ->firstOrFail();
 
             Gate::authorize('enviarAGerencia', $pedidoBloqueado);
-            $this->crearAutorizacionGerencia($pedidoBloqueado);
+            app(PedidoAutorizacionService::class)->enviarAGerencia($pedidoBloqueado);
         });
 
-        $autorizacionGerencia = Autorizacion::where('pedidos_id', $pedido->id)
-            ->where('tipo_autorizacion', 'Gerencia')
-            ->where('resultado', 'Pendiente')
-            ->latest('id')
-            ->first();
+        $autorizacionGerencia = app(PedidoAutorizacionService::class)
+            ->autorizacionPendiente($pedido, 'Gerencia');
         $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Gerencia',
@@ -801,14 +750,11 @@ class PedidoController extends Controller
                 ->firstOrFail();
 
             Gate::authorize('confirmarSupervisor', $pedidoBloqueado);
-            $this->crearAutorizacionCompras($pedidoBloqueado);
+            app(PedidoAutorizacionService::class)->enviarACompras($pedidoBloqueado);
         });
 
-        $autorizacionCompras = Autorizacion::where('pedidos_id', $pedido->id)
-            ->where('tipo_autorizacion', 'Compras')
-            ->where('resultado', 'Pendiente')
-            ->latest('id')
-            ->first();
+        $autorizacionCompras = app(PedidoAutorizacionService::class)
+            ->autorizacionPendiente($pedido, 'Compras');
         $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
             $pedido,
             'Compras',
@@ -1106,7 +1052,7 @@ class PedidoController extends Controller
             $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
             app(PedidoTrackingService::class)
                 ->registrarRecepcionCompras($pedidoBloqueado);
-            $this->resolverAutorizacionesPendientes(
+            app(PedidoAutorizacionService::class)->resolver(
                 $pedidoBloqueado,
                 'Compras',
                 'Recibido'
@@ -1184,7 +1130,7 @@ class PedidoController extends Controller
             $pedidoBloqueado->update([
                 'estado_solicitud' => $nuevoEstado,
             ]);
-            $this->resolverAutorizacionesPendientes(
+            app(PedidoAutorizacionService::class)->resolver(
                 $pedidoBloqueado,
                 $tipoAutorizacion,
                 $resultado,
@@ -1212,152 +1158,6 @@ class PedidoController extends Controller
             $mensaje,
             $notificacionEnviada
         );
-    }
-
-    private function crearAutorizacionGerencia(Pedido $pedido): void
-    {
-        if (
-            !in_array(
-                $pedido->getRawOriginal('estado_solicitud'),
-                [
-                    EstadoSolicitudPedido::BORRADOR->value,
-                    EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
-                    EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
-                ],
-                true
-            )
-        ) {
-            throw ValidationException::withMessages([
-                'pedido' => 'El pedido no se encuentra disponible para enviarse a Gerencia.',
-            ]);
-        }
-
-        $gerente = Usuario::where('gerencia_id', $pedido->gerencia_id)
-            ->whereHas('tipoUsuario', function ($query) {
-                $query->where('nombre', 'Gerente');
-            })
-            ->first();
-
-        if (!$gerente) {
-            throw ValidationException::withMessages([
-                'gerencia' => 'No se encontró un gerente responsable para esta gerencia.',
-            ]);
-        }
-
-        $this->registrarAutorizacionPendiente(
-            $pedido,
-            $gerente,
-            'Gerencia'
-        );
-        $estadoAnterior = $pedido->getRawOriginal('estado_solicitud');
-        $pedido->update([
-            'estado_solicitud' => EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-        ]);
-        app(PedidoTrackingService::class)->registrarEvento(
-            $pedido,
-            Auth::user(),
-            'pedido_enviado_a_gerencia',
-            $estadoAnterior,
-            EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-        );
-    }
-
-    private function crearAutorizacionCompras(Pedido $pedido): void
-    {
-        if (
-            $pedido->getRawOriginal('estado_solicitud')
-            !== EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value
-        ) {
-            throw ValidationException::withMessages([
-                'pedido' => 'El pedido no está autorizado por Gerencia o ya fue enviado a Compras.',
-            ]);
-        }
-
-        $compras = Usuario::query()
-            ->whereHas('tipoUsuario', function ($query) {
-                $query->where('nombre', 'Gerente');
-            })
-            ->whereHas('gerencia', function ($query) {
-                $query->where('code', 'GComp');
-            })
-            ->first();
-
-        if (!$compras) {
-            throw ValidationException::withMessages([
-                'compras' => 'No se encontró al gerente responsable de Compras en la gerencia GComp.',
-            ]);
-        }
-
-        $this->registrarAutorizacionPendiente(
-            $pedido,
-            $compras,
-            'Compras'
-        );
-        $estadoAnterior = $pedido->getRawOriginal('estado_solicitud');
-        $pedido->update([
-            'estado_solicitud' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
-        ]);
-        app(PedidoTrackingService::class)->registrarEvento(
-            $pedido,
-            Auth::user(),
-            'pedido_enviado_a_compras',
-            $estadoAnterior,
-            EstadoSolicitudPedido::ENVIADO_COMPRAS->value
-        );
-    }
-
-    private function registrarAutorizacionPendiente(
-        Pedido $pedido,
-        Usuario $responsable,
-        string $tipoAutorizacion
-    ): void {
-        $pendiente = Autorizacion::where('pedidos_id', $pedido->id)
-            ->where('tipo_autorizacion', $tipoAutorizacion)
-            ->where('resultado', 'Pendiente')
-            ->lockForUpdate()
-            ->exists();
-
-        if ($pendiente) {
-            throw ValidationException::withMessages([
-                'pedido' => "Este pedido ya tiene una autorización pendiente de {$tipoAutorizacion}.",
-            ]);
-        }
-
-        Autorizacion::create([
-            'usuarios_id' => $responsable->id,
-            'pedidos_id' => $pedido->id,
-            'proceso_autorizado' => false,
-            'tipo_autorizacion' => $tipoAutorizacion,
-            'resultado' => 'Pendiente',
-            'fecha_autorizacion' => '',
-            'observaciones' => '',
-        ]);
-    }
-
-    private function resolverAutorizacionesPendientes(
-        Pedido $pedido,
-        string $tipoAutorizacion,
-        string $resultado,
-        ?string $observaciones = null
-    ): void {
-        $autorizaciones = Autorizacion::where('pedidos_id', $pedido->id)
-            ->where('tipo_autorizacion', $tipoAutorizacion)
-            ->where('resultado', 'Pendiente')
-            ->lockForUpdate()
-            ->get();
-
-        foreach ($autorizaciones as $autorizacion) {
-            $autorizacion->update([
-                'proceso_autorizado' => in_array(
-                    $resultado,
-                    ['Autorizado', 'Recibido'],
-                    true
-                ),
-                'resultado' => $resultado,
-                'fecha_autorizacion' => now()->format('d/m/Y H:i'),
-                'observaciones' => $observaciones ?? '',
-            ]);
-        }
     }
 
     private function respuestaTransicion(
@@ -1405,56 +1205,4 @@ class PedidoController extends Controller
         return 'El cambio se guardó, pero no fue posible enviar el correo. Contacta al área de soporte.';
     }
 
-    private function generarFolio(
-        Usuario $usuario,
-        int $tipoPedidoId,
-        bool $bloquearRegistros = false
-    ): string {
-        $consultaGerencia = Gerencia::whereKey($usuario->gerencia_id);
-
-        if ($bloquearRegistros) {
-            $consultaGerencia->lockForUpdate();
-        }
-
-        $gerencia = $consultaGerencia->firstOrFail();
-        $tipoPedido = TipoPedido::findOrFail($tipoPedidoId);
-
-        $codigoGerencia = preg_replace(
-            '/[^A-Za-z0-9]/',
-            '',
-            (string) $gerencia->code
-        );
-
-        if ($codigoGerencia === '') {
-            throw ValidationException::withMessages([
-                'gerencia' => 'La gerencia no tiene un código válido para generar folios.',
-            ]);
-        }
-
-        $esAlmacen = in_array(
-            mb_strtolower(trim($tipoPedido->nombre)),
-            ['pedido almacen', 'pedido almacén'],
-            true
-        );
-        $prefijo = $codigoGerencia.($esAlmacen ? '-ALM' : '');
-        $consultaFolios = Pedido::withTrashed()
-            ->where('gerencia_id', $gerencia->getKey());
-
-        if ($bloquearRegistros) {
-            $consultaFolios->lockForUpdate();
-        }
-
-        $folio = app(FolioService::class)->generarSiguiente(
-            $prefijo,
-            $consultaFolios->pluck('folio')
-        );
-
-        if (strlen($folio) > 20) {
-            throw ValidationException::withMessages([
-                'gerencia' => 'El código de gerencia es demasiado largo para generar el folio del pedido.',
-            ]);
-        }
-
-        return $folio;
-    }
 }

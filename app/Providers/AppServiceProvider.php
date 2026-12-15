@@ -72,5 +72,14 @@ class AppServiceProvider extends ServiceProvider
                     || $usuario->esGerenteCompras();
             }
         );
+        
+        Gate::define(
+            'puede-gestionar-oficios',
+            function (Usuario $usuario): bool {
+                return $usuario->esDLyA()
+                    || $usuario->esGerenteCompras();
+            }
+        );
     }
+
 }

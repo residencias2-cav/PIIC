@@ -112,7 +112,7 @@
                                 color: #64748b;
                             ">
                                 Este mensaje fue generado automáticamente
-                                por el Sistema PIIC de Grupo CAVI.
+                                por el Sistema de pedidos de Grupo CAVI.
                             </p>
 
                         </td>

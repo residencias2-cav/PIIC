@@ -28,6 +28,9 @@ use App\Services\OficioCorreoService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
 class OficiosController extends Controller
 {
 
@@ -36,6 +39,8 @@ class OficiosController extends Controller
      */
     public function vistaIndex()
     {
+        Gate::authorize('viewAny', Oficios::class);
+
         $oficios = Oficios::with([
             'tipoOficio',
             'estado'
@@ -49,6 +54,8 @@ class OficiosController extends Controller
      */
     public function vistaCreate()
     {
+        Gate::authorize('create', Oficios::class);
+
         $tiposOficio = TipoOficio::orderBy('nombre')->get();
 
         $estados = Estado::orderBy('nombre_estado')->get();
@@ -94,6 +101,8 @@ class OficiosController extends Controller
     
     public function vistaEdit(Oficios $oficios)
     {
+        Gate::authorize('update', $oficios);
+
         // Catálogos
         $tiposOficio = TipoOficio::orderBy('nombre')->get();
 
@@ -133,14 +142,43 @@ class OficiosController extends Controller
 
 
     /**
-     * Generar el siguiente folio de oficio.
+     * Genera el siguiente folio de oficio.
      */
     private function generarFolio()
     {
         return app(FolioService::class)->generarSiguiente(
             'OFI',
-            Oficios::query()->pluck('folio')
+            Oficios::withTrashed()->pluck('folio')
         );
+    }
+
+    /**
+     * Crea el registro de detalle correspondiente al tipo de oficio.
+     *
+     * Cada tipo usa un campo de clave foránea distinto:
+     * - repse y productos usan oficios_id
+     * - comisiones y rutas usan oficio_id
+     */
+    private function crearDetalleOficio(
+        Oficios $oficio,
+        string $campoDetalle,
+        array $detalle
+    ): void {
+        match ($campoDetalle) {
+            'repse' => OficiosRepse::create(
+                array_merge($detalle, ['oficio_id' => $oficio->id])
+            ),
+            'productos' => OficiosProductos::create(
+                array_merge($detalle, ['oficios_id' => $oficio->id])
+            ),
+            'comisiones' => OficiosComisiones::create(
+                array_merge($detalle, ['oficio_id' => $oficio->id])
+            ),
+            'rutas' => OficiosRutas::create(
+                array_merge($detalle, ['oficio_id' => $oficio->id])
+            ),
+            default => null,
+        };
     }
 
     /**
@@ -171,6 +209,8 @@ class OficiosController extends Controller
      */
     public function store(StoreOficiosRequest $request)
     {
+
+        Gate::authorize('create', Oficios::class);
         $datos = $request->validated();
         $idsDestinatarios = array_values(array_unique(
             array_map('intval', $datos['destinatarios'])
@@ -204,24 +244,28 @@ class OficiosController extends Controller
                 $datos['tipo_oficio_id']
             );
 
+            $esOficioGeneral = $tipoOficio->nombre === 'Oficio general';
+
             // Relacionar cada tipo con su formulario.
             $detalles = [
-                'Oficios repse' => 'repse',
-                'Oficios productos' => 'productos',
+                'Oficios RepSe' => 'repse',
+                'Oficios producto' => 'productos',
                 'Oficios comisiones' => 'comisiones',
                 'Oficios rutas' => 'rutas',
             ];
 
+            $esOficioGeneral = $tipoOficio->nombre === 'Oficio general';
+
             $campoDetalle = $detalles[$tipoOficio->nombre] ?? null;
 
-            // Comprobar que exista el detalle correspondiente.
-            if (
+            if (!$esOficioGeneral && (
                 !$campoDetalle ||
                 empty($datos[$campoDetalle]) ||
                 !is_array($datos[$campoDetalle])
-            ) {
+            )) {
                 throw ValidationException::withMessages([
-                    'tipo_oficio_id' => 'Debes completar el formulario correspondiente al tipo de oficio seleccionado.'
+                    'tipo_oficio_id' =>
+                        'Debes completar el formulario correspondiente al tipo de oficio seleccionado.',
                 ]);
             }
 
@@ -238,42 +282,14 @@ class OficiosController extends Controller
             ]);
 
             // Obtener únicamente los datos del detalle seleccionado.
-            $detalle = $datos[$campoDetalle];
+            if (!$esOficioGeneral) {
+                $detalle = $datos[$campoDetalle];
 
-            // Guardar el detalle según el tipo de oficio.
-            switch ($campoDetalle) {
-
-                case 'repse':
-
-                    $detalle['oficios_id'] = $oficio->id;
-
-                    OficiosRepse::create($detalle);
-
-                    break;
-
-                case 'productos':
-
-                    $detalle['oficios_id'] = $oficio->id;
-
-                    OficiosProductos::create($detalle);
-
-                    break;
-
-                case 'comisiones':
-
-                    $detalle['oficio_id'] = $oficio->id;
-
-                    OficiosComisiones::create($detalle);
-
-                    break;
-
-                case 'rutas':
-
-                    $detalle['oficio_id'] = $oficio->id;
-
-                    OficiosRutas::create($detalle);
-
-                    break;
+                $this->crearDetalleOficio(
+                    $oficio,
+                    $campoDetalle,
+                    $detalle
+                );
             }
 
             $oficio->destinatarios()->sync($idsDestinatarios);
@@ -332,6 +348,30 @@ class OficiosController extends Controller
     }
 
     /**
+     * Eliminar lógicamente un oficio.
+     */
+    public function destroy(Request $request, Oficios $oficios)
+    {
+        Gate::authorize('delete', $oficios);
+
+        $oficios->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => true,
+                'message' => 'Oficio eliminado correctamente.',
+            ], 200);
+        }
+
+        return redirect()
+            ->route('oficios.index')
+            ->with(
+                'success',
+                'Oficio eliminado correctamente.'
+            );
+    }
+
+    /**
      * Actualizar un oficio desde el formulario web.
      */
     
@@ -339,6 +379,8 @@ class OficiosController extends Controller
         UpdateOficiosRequest $request,
         Oficios $oficios
     ) {
+
+        Gate::authorize('update', $oficios);
         $datos = $request->validated();
 
         // Identificar el tipo de oficio seleccionado.
@@ -366,19 +408,31 @@ class OficiosController extends Controller
 
         $configuracion = $tipos[$tipoOficio->nombre] ?? null;
 
-        if (!$configuracion || empty($datos[$configuracion['campo']])) {
+        $esOficioGeneral = $tipoOficio->nombre === 'Oficio general';
+
+        if (!$esOficioGeneral && (
+            !$configuracion ||
+            empty($datos[$configuracion['campo']])
+        )) {
             return back()
-                ->withErrors(['detalle' => 'Debes completar los datos del tipo de oficio seleccionado.'])
+                ->withErrors([
+                    'detalle' =>
+                        'Debes completar los datos del tipo de oficio seleccionado.'
+                ])
                 ->withInput();
         }
+
 
         \Illuminate\Support\Facades\DB::transaction(function () use (
             $datos,
             $oficios,
-            $configuracion
+            $configuracion,
+            $esOficioGeneral
         ) {
             // Separar los datos generales de los datos de detalle.
-            $detalle = $datos[$configuracion['campo']];
+            $detalle = $esOficioGeneral
+                ? null
+                : $datos[$configuracion['campo']];
 
             unset(
                 $datos['folio'],
@@ -403,7 +457,10 @@ class OficiosController extends Controller
             foreach ($relaciones as $nombreRelacion) {
                 $relacion = $oficios->{$nombreRelacion}();
 
-                if ($nombreRelacion === $configuracion['relacion']) {
+                if (
+                    !$esOficioGeneral &&
+                    $nombreRelacion === $configuracion['relacion']
+                ) {
                     // Actualizar el detalle existente o crear uno nuevo.
                     $registro = $relacion->first();
 

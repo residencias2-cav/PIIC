@@ -32,12 +32,6 @@
                 title="Descargar reporte PDF"
                 aria-label="Descargar reporte PDF de {{ $pedido->folio }}"
             >PDF</a>
-            <a
-                href="{{ route('pedido.reporte.excel', $pedido) }}"
-                class="icono-accion pedido-reporte-accion"
-                title="Descargar reporte Excel"
-                aria-label="Descargar reporte Excel de {{ $pedido->folio }}"
-            >XLSX</a>
         @endcan
     @endif
 

@@ -248,22 +248,6 @@
                 >{{ old('observaciones') }}</textarea>
 
             </div>
-
-            <div class="campo">
-
-                <label for="cargos_generales">
-                    Cargos generales
-                </label>
-
-                <textarea
-                    id="cargos_generales"
-                    name="cargos_generales"
-                    rows="3"
-                    placeholder="Cargos generales"
-                >{{ old('cargos_generales') }}</textarea>
-
-            </div>
-
         </section>
 
         <section class="formulario-seccion">

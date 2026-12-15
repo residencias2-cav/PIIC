@@ -305,8 +305,6 @@ Route::prefix('admin/usuarios')
         ->name('pedido.create.tabular');
     Route::get('/pedidos/{pedido}/reporte/pdf', [PedidoReporteController::class, 'pdf'])
         ->name('pedido.reporte.pdf');
-    Route::get('/pedidos/{pedido}/reporte/excel', [PedidoReporteController::class, 'excel'])
-        ->name('pedido.reporte.excel');
     Route::get('/pedidos/{pedido}/edit/tabular', [PedidoController::class, 'vistaEditTabular'])
         ->name('pedido.edit.tabular');
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'vistaShow'])

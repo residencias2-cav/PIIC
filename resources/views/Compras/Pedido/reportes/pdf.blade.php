@@ -123,6 +123,47 @@
         .firmas {
             page-break-inside: avoid;
         }
+
+        /* =====================================================
+        RESPONSABLES DEL DOCUMENTO
+        ===================================================== */
+
+        .responsables {
+            width: 100%;
+            margin-top: 25px;
+            border-collapse: separate;
+            border-spacing: 8px 0;
+            page-break-inside: avoid;
+        }
+
+        .responsables td {
+            width: 33.33%;
+            padding: 0;
+            vertical-align: top;
+            text-align: center;
+            border: 1px solid #cbd5e1;
+        }
+
+        .responsable-titulo {
+            background-color: #e2e8f0;
+            color: #334155;
+            font-size: 9px;
+            font-weight: bold;
+            padding: 8px 5px;
+        }
+
+        .responsable-nombre {
+            padding: 12px 6px 6px;
+            font-size: 9px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .responsable-cargo {
+            padding: 0 6px 12px;
+            font-size: 8px;
+            color: #64748b;
+        }
     </style>
 </head>
 <body>
@@ -217,12 +258,55 @@
     <h2>Observaciones</h2>
     <div class="observaciones">{{ $pedido->observaciones ?: 'Sin observaciones.' }}</div>
 
-    <table class="firmas">
+    <table class="responsables">
         <tbody>
             <tr>
-                <td><div class="linea">Solicitante</div></td>
-                <td><div class="linea">Gerencia</div></td>
-                <td><div class="linea">Compras</div></td>
+
+                {{-- SOLICITANTE --}}
+                <td>
+                    <div class="responsable-titulo">
+                        ELABORÓ
+                    </div>
+
+                    <div class="responsable-nombre">
+                        {{ $nombreSolicitante }}
+                    </div>
+
+                    <div class="responsable-cargo">
+                        Solicitante
+                    </div>
+                </td>
+
+                {{-- GERENCIA --}}
+                <td>
+                    <div class="responsable-titulo">
+                        AUTORIZÓ GERENCIA
+                    </div>
+
+                    <div class="responsable-nombre">
+                        {{ $nombreGerente ?? 'Pendiente' }}
+                    </div>
+
+                    <div class="responsable-cargo">
+                        {{ $pedido->gerencia?->nombre ?? 'Gerencia' }}
+                    </div>
+                </td>
+
+                {{-- COMPRAS --}}
+                <td>
+                    <div class="responsable-titulo">
+                        RECIBIÓ COMPRAS
+                    </div>
+
+                    <div class="responsable-nombre">
+                        {{ $nombreResponsableCompras ?? 'Pendiente' }}
+                    </div>
+
+                    <div class="responsable-cargo">
+                        Gerencia de Compras
+                    </div>
+                </td>
+
             </tr>
         </tbody>
     </table>

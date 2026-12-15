@@ -20,9 +20,6 @@
                 </p>
             </div>
         </div>
-        <div class="acciones">
-            <a href="{{ route('panel') }}" class="btn btn-secundario">Regresar al panel</a>
-        </div>
     </header>
 
     @if (session('success'))

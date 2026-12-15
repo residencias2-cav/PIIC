@@ -14,11 +14,13 @@ use App\Models\Oficios\{
 use App\Models\Usuarios\Usuario;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Oficios extends Model
 {
     /** @use HasFactory<\Database\Factories\OficiosFactory> */
-    use HasFactory;
+    use HasFactory; 
+    use SoftDeletes;
 
     protected $table = 'oficios';
 
@@ -43,6 +45,7 @@ class Oficios extends Model
     protected $hidden = [
         'updated_at',
         'created_at',
+        'deleted_at',
     ];
 
     public function tipoOficio()
@@ -57,12 +60,12 @@ class Oficios extends Model
 
     public function oficiosProducto()
     {
-        return $this->hasMany(OficiosProductos::class);
+        return $this->hasMany(OficiosProductos::class, 'oficios_id');
     }
 
     public function oficiosRepSe()
     {
-        return $this->hasMany(OficiosRepse::class);
+        return $this->hasMany(OficiosRepse::class, 'oficio_id');
     }
 
     public function oficiosRutas()

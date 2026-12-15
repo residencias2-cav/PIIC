@@ -188,14 +188,11 @@ Registrar en una tabla de mantenimiento los prefijos por tipo de pedido, oficio 
 Rutas de aplicación:
 
 - PDF: `/pedidos/{pedido}/reporte/pdf`
-- Excel: `/pedidos/{pedido}/reporte/excel`
 
 El controlador verifica `view` sobre el pedido antes de generar el archivo.
 
 - PDF: utiliza DomPDF y la vista de reporte. El archivo requiere `public/images/membrete_blanco.jpg`; debe estar presente y legible en cada ambiente.
-- Excel: utiliza OpenSpout para generar un XLSX temporal y lo elimina después de la descarga.
 - El nombre del archivo se deriva del folio.
-- El Excel incluye información general, partidas, servicio interno cuando existe, observaciones y espacios de firma.
 
 Probar archivos con datos faltantes, pedidos internos y tipos distintos. Los errores de recurso faltante deben quedar visibles para soporte y no convertirse en descargas vacías.
 
@@ -324,3 +321,91 @@ Completar según el procedimiento aprobado por infraestructura:
 |---|---|---|
 | Borrador | 03/12/2026 | Estructura inicial basada en el repositorio y los flujos revisados. |
 
+
+---
+
+## Sección agregada por PIIC-Optimizacion (diciembre 2026)
+
+### Servicios de la capa de aplicación
+
+Después de la refactorización de la rama PIIC-Optimizacion, los servicios disponibles son:
+
+| Servicio | Namespace | Responsabilidad |
+|---|---|---|
+| `FolioService` | `App\Services` | Generación de cadenas de folio con formato `PRE-NNN/AA`. No tiene efectos secundarios. |
+| `PedidoRetentionService` | `App\Services` | Expiración y eliminación de pedidos en estado Borrador vencidos. |
+| `PedidoFolioService` | `App\Services\Compras` | Generación de folios específica de pedido: resuelve gerencia, tipo, prefijo `-ALM` y aplica `lockForUpdate` cuando corresponde. |
+| `PedidoQueryService` | `App\Services\Compras` | Construye la consulta Eloquent de pedidos visible para un usuario según su perfil. Solo lectura, sin efectos secundarios. |
+| `PedidoAutorizacionService` | `App\Services\Compras` | Gestiona el ciclo de vida de los registros `Autorizacion`: crea pendientes, busca responsables, cambia `estado_solicitud` y los cierra al resolverse. |
+| `PedidoTrackingService` | `App\Services\Compras` | Recepción de pedidos por Compras, registro de eventos en `pedido_eventos` y envío de notificaciones por correo. |
+| `OficioCorreoService` | `App\Services` | Prepara el PDF de un oficio y lo envía a sus destinatarios. El oficio queda guardado aunque falle el correo. |
+| `EmailTwoFactorService` | `App\Services` | Generación, validación y gestión del código 2FA por correo. |
+
+### Dónde implementar nuevas funcionalidades
+
+- **Nueva transición de estado del pedido** → agregar la habilidad en `PedidoPolicy`, el método en `PedidoAutorizacionService` si implica crear o resolver una `Autorizacion`, y el método público en `PedidoController`.
+- **Nuevo filtro de visibilidad por perfil** → modificar `PedidoQueryService::consulta()`.
+- **Nuevo tipo de folio** → modificar `PedidoFolioService::generar()` para agregar el caso correspondiente.
+- **Nueva notificación de pedido** → agregar clase en `app/Notifications/`, llamarla desde `PedidoTrackingService::registrarNotificacion()` si es genérica o directamente desde el controlador si es específica de una transición.
+- **Nuevo tipo de oficio** → agregar caso en `OficiosController::crearDetalleOficio()`, crear modelo y migración correspondientes.
+- **Nuevo reporte de pedido** → agregar método en `PedidoReporteController` o crear un nuevo controlador bajo `Api/Compras/`.
+
+### Estrategia de pruebas
+
+#### Bloqueo conocido: incompatibilidad SQLite (DT-03)
+
+La migración `2026_11_30_140210_actualizar_estados_y_autorizaciones_pedidos.php` contiene:
+
+```sql
+ALTER TABLE pedidos MODIFY estado_solicitud ENUM(...) NOT NULL
+```
+
+SQLite no admite `MODIFY COLUMN`. Esto bloquea cualquier prueba Feature que ejecute migraciones completas con `DatabaseMigrations` usando la configuración predeterminada de `phpunit.xml` (SQLite en memoria).
+
+**Síntoma:** `SQLSTATE[HY000]: General error: 1 near "MODIFY": syntax error`
+
+#### Configuración recomendada para pruebas con MySQL
+
+1. Crear una base de datos dedicada (nunca usar la base de producción):
+   ```sql
+   CREATE DATABASE piic_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+2. Crear el archivo `.env.testing` en la raíz del proyecto con las variables de conexión MySQL:
+   ```
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=piic_testing
+   DB_USERNAME=tu_usuario
+   DB_PASSWORD=tu_contraseña
+   ```
+   Laravel usa `.env.testing` automáticamente cuando ejecuta `php artisan test`.
+
+3. Ejecutar las pruebas:
+   ```
+   php artisan test
+   ```
+
+4. Para ejecutar solo las pruebas de un módulo específico:
+   ```
+   php artisan test --filter PedidoControllerTest
+   ```
+
+**Regla absoluta:** nunca ejecutar `php artisan migrate:fresh` sobre la base de datos de producción. La base `piic_testing` es desechable; la de producción no.
+
+#### Estado de las pruebas existentes (diciembre 2026)
+
+| Prueba | Estado | Causa |
+|---|---|---|
+| `PedidoControllerTest::test_index_lists_orders` | ⚠️ Bloqueada | SQLite + `MODIFY ENUM` (DT-03) |
+| `PedidoControllerTest::test_show_update_and_destroy_order` | ⚠️ Bloqueada | SQLite + `MODIFY ENUM` (DT-03) |
+
+Problemas adicionales detectados en `PedidoControllerTest` que deben corregirse antes de ejecutar con MySQL:
+
+- El namespace importado es `App\Http\Controllers\PedidoController` pero la clase real está en `App\Http\Controllers\Api\Compras\PedidoController`.
+- El campo `creayed_by` en `createOrder()` tiene un typo; el campo real es `created_by`.
+- Los mocks de `UpdatePedidoRequest` están incompletos para el método `update()` refactorizado.
+- El método `index()` requiere un usuario autenticado con Gate; las pruebas no configuran usuario ni autenticación.
+
+Estas pruebas deben reescribirse antes de considerarlas como cobertura válida. Documentar como tarea pendiente.

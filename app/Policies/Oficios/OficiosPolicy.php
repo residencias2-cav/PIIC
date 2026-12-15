@@ -3,64 +3,71 @@
 namespace App\Policies\Oficios;
 
 use App\Models\Oficios\Oficios;
-use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Models\Usuarios\Usuario;
 
 class OficiosPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    private function puedeGestionarOficios(Usuario $user): bool
+    {
+        return $user->esGerenteCompras()
+            || (
+                $user->esGerente()
+                && strcasecmp(
+                    trim((string) $user->gerencia?->code),
+                    'DLyA'
+                ) === 0
+            );
+    }
+
+    public function viewAny(Usuario $user): bool
+    {
+        return $this->puedeGestionarOficios($user);
+    }
+
+    public function view(Usuario $user, Oficios $oficios): bool
+    {
+        return $this->puedeGestionarOficios($user);
+    }
+
+    public function create(Usuario $user): bool
+    {
+        return $this->puedeGestionarOficios($user);
+    }
+
+    public function update(Usuario $user, Oficios $oficios): bool
+    {
+        return $this->puedeGestionarOficios($user);
+    }
+
+    public function delete(Usuario $user, Oficios $oficios): bool
+    {
+        return $this->puedeGestionarOficios($user);
+    }
+
+    public function restore(Usuario $user, Oficios $oficios): bool
+    {
+        return $this->puedeGestionarOficios($user);
+    }
+
+    public function forceDelete(Usuario $user, Oficios $oficios): bool
     {
         return false;
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Oficios $oficios): bool
-    {
-        return false;
-    }
+    public function restaurar(int $id)
+{
+    $oficio = Oficios::withTrashed()
+        ->findOrFail($id);
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
-    {
-        return false;
-    }
+    Gate::authorize('restore', $oficio);
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, Oficios $oficios): bool
-    {
-        return false;
-    }
+    $oficio->restore();
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, Oficios $oficios): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, Oficios $oficios): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, Oficios $oficios): bool
-    {
-        return false;
-    }
+    return redirect()
+        ->route('oficios.index')
+        ->with(
+            'success',
+            'Oficio restaurado correctamente.'
+        );
+}
 }

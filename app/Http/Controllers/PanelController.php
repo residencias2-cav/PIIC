@@ -71,7 +71,7 @@ class PanelController extends Controller
 
             // Administrador y Subdirector: consulta global.
 
-        } elseif ($usuario->esCompras()) {
+        } elseif ($usuario->esGerenteCompras()) {
 
             $pedidosQuery->whereIn('estado_solicitud', [
                 EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
@@ -157,7 +157,7 @@ class PanelController extends Controller
                     EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
                 );
 
-        } elseif ($usuario->esCompras()) {
+        } elseif ($usuario->esGerenteCompras()) {
 
             $pedidosPendientesAccionQuery->where(
                 'estado_solicitud',
@@ -184,7 +184,7 @@ class PanelController extends Controller
                 }
             });
 
-        } elseif ($usuario->esCompras()) {
+        } elseif ($usuario->esGerenteCompras()) {
 
             $pedidosPendientesAccionQuery->where(
                 'estado_solicitud',
@@ -207,7 +207,7 @@ class PanelController extends Controller
         $autorizaciones = collect();
         $tiposAutorizacion = [];
 
-        if ($usuario->esGerente() || $usuario->esCompras()) {
+        if ($usuario->esGerente() || $usuario->esGerenteCompras()) {
 
             $tipoAutorizacion = $usuario->esGerente()
                 ? 'Gerencia'

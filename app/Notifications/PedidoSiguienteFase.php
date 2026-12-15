@@ -40,21 +40,12 @@ class PedidoSiguienteFase extends Notification
 
         return (new MailMessage)
             ->subject("{$mensaje} Folio {$folio}")
-        /*   
-            ->greeting('Notificación de PIIC')
-            ->line($mensaje)
-            ->line("Folio: {$folio}")
-            ->line("Tipo de pedido: {$tipo}")
-            ->line("Estado actual: {$estado}")
-            ->action('Consultar pedido', route('pedido.show', $this->pedido))
-            ->line('Este mensaje fue generado automáticamente por PIIC.');
-        */
             ->view('emails.auth.notificacion', [
                 'mensaje' => $mensaje,
-                'folio' => $folio,
-                'tipo' => $tipo,
-                'estado' => $estado,
-                'url' => route('pedido.show', $this->pedido),
+                'folio'   => $folio,
+                'tipo'    => $tipo,
+                'estado'  => $estado,
+                'url'     => route('pedido.show', $this->pedido),
             ]);
-            }
+    }
 }

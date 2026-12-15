@@ -44,8 +44,19 @@ class OficioCorreoService
                 return false;
             }
 
+            $rutaMembrete = public_path('images/membrete_blanco.jpg');
+            if (!is_file($rutaMembrete)) {
+                throw new RuntimeException('No se encontró el membrete para generar el reporte.');
+            }
+
+            $contenidoMembrete = file_get_contents($rutaMembrete);
+            if ($contenidoMembrete === false) {
+                throw new RuntimeException('No se pudo leer el membrete para generar el reporte.');
+            }
+
             $pdf = Pdf::loadView('Oficios.Oficios.reportes.pdf', [
                 'oficio' => $oficio,
+                'membrete' => 'data:image/jpeg;base64,' . base64_encode($contenidoMembrete),
                 'detalle' => $this->detalleParaPdf($oficio),
             ])
                 ->setPaper('letter', 'portrait')
