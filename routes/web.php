@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\Compras\{
 use App\Http\Controllers\Api\Oficios\{
     OficiosController,
     MantenimientosController,
+    OficioPdfController,
     };
 use App\Http\Controllers\PanelController;
 use App\Http\Middleware\AddPanelReturnLink;
@@ -605,4 +606,14 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
         '/pedidos/{pedido}/compras/rechazar',
         [PedidoController::class, 'rechazarCompras']
     )->name('pedido.compras.rechazar');
+
+    Route::get(
+        '/oficios/{oficios}/pdf/{destinatario}',
+        [OficioPdfController::class, 'visualizar']
+    )->name('oficios.pdf.visualizar');
+
+    Route::get(
+        '/oficios/{oficios}/pdf/{destinatario}/descargar',
+        [OficioPdfController::class, 'descargar']
+    )->name('oficios.pdf.descargar');
 });

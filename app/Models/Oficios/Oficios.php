@@ -4,7 +4,8 @@ namespace App\Models\Oficios;
 
 use App\Models\Catalogos\{
     Estado,
-    TipoOficio,};
+    TipoOficio,
+    LugarEmision};
 use App\Models\Epp\Categoria;
 use App\Models\Oficios\{
     OficiosProductos,
@@ -33,6 +34,8 @@ class Oficios extends Model
         'estado_id',
         'observaciones',
         'cargos_generales',
+        'lugar_emision_id',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -90,6 +93,22 @@ class Oficios extends Model
             'destinatarios',
             'oficios_id',
             'usuario_id'
+        );
+    }
+
+    public function lugarEmision()
+    {
+        return $this->belongsTo(
+            LugarEmision::class,
+            'lugar_emision_id'
+        );
+    }
+
+    public function creador()
+    {
+        return $this->belongsTo(
+            Usuario::class,
+            'created_by'
         );
     }
 }

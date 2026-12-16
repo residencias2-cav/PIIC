@@ -49,7 +49,36 @@ class UpdateOficiosRequest extends FormRequest
             ],
 
             'observaciones' => ['nullable', 'string', 'max:200'],
-            'cargos_generales' => ['nullable', 'string', 'max:150'],
+            
+            // LUGAR DE EMISIÓN
+
+            'lugar_emision_id' => [
+                'required',
+                function ($attribute, $value, $fail) {
+                    if (
+                        $value !== 'nuevo' &&
+                        !\App\Models\Catalogos\LugarEmision::whereKey($value)->exists()
+                    ) {
+                        $fail('Selecciona un lugar de emisión válido.');
+                    }
+                },
+            ],
+
+            'nuevo_lugar' => ['required', 'boolean'],
+
+            'nuevo_municipio' => [
+                'required_if:lugar_emision_id,nuevo',
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'nuevo_estado' => [
+                'required_if:lugar_emision_id,nuevo',
+                'nullable',
+                'string',
+                'max:100',
+            ],
 
 
             // DETALLE REPSE

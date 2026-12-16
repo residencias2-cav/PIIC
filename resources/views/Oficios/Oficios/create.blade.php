@@ -107,6 +107,10 @@
 
         </section>
 
+        @include('Oficios.Compartidos.lugar-emision', [
+            'lugaresEmision' => $lugaresEmision,
+        ])
+
         {{-- CLASIFICACIÓN --}}
 
         <section class="formulario-seccion">
@@ -250,46 +254,23 @@
             </div>
         </section>
 
-        <section class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">
-                Destinatarios del oficio
-            </h2>
+        {{-- DESTINATARIOS DEL OFICIO --}}
 
-            <p>Selecciona al menos una cuenta con correo registrado. Se enviará a cada destinatario el PDF generado.</p>
+        @php
+            $destinatariosSeleccionados = old(
+                'destinatarios',
+                $destinatariosSeleccionados ?? ['']
+            );
 
-            <div class="formulario-grid">
-                @forelse ($usuariosDestinatarios as $usuarioDestinatario)
-                    @php
-                        $trabajador = $usuarioDestinatario->trabajador;
-                        $nombreDestinatario = $trabajador
-                            ? trim(implode(' ', array_filter([
-                                $trabajador->nombre,
-                                $trabajador->apellido_paterno,
-                                $trabajador->apellido_materno,
-                            ])))
-                            : $usuarioDestinatario->usuario;
-                    @endphp
+            if (empty($destinatariosSeleccionados)) {
+                $destinatariosSeleccionados = [''];
+            }
+        @endphp
 
-                    <label class="campo">
-                        <span>
-                            <input
-                                type="checkbox"
-                                name="destinatarios[]"
-                                value="{{ $usuarioDestinatario->id }}"
-                                @checked(in_array(
-                                    (string) $usuarioDestinatario->id,
-                                    $destinatariosSeleccionados,
-                                    true
-                                ))
-                            >
-                            {{ $nombreDestinatario }} ({{ $usuarioDestinatario->correo }})
-                        </span>
-                    </label>
-                @empty
-                    <p>No hay usuarios con correo registrado para seleccionar.</p>
-                @endforelse
-            </div>
-        </section>
+        @include('Oficios.Compartidos.destinatarios', [
+            'usuariosDestinatarios' => $usuariosDestinatarios,
+            'destinatariosSeleccionados' => old('destinatarios', ['']),
+        ])
 
         {{-- DETALLES SEGÚN EL TIPO DE OFICIO --}}
 
@@ -427,6 +408,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+
+<script
+    src="{{ asset('js/oficios/destinatarios.js') }}"
+    defer
+></script>
+
+<script
+    src="{{ asset('js/oficios/lugar-emision.js') }}"
+    defer
+></script>
 
 </body>
 </html>

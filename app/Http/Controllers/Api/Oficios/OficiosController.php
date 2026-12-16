@@ -17,7 +17,8 @@ use App\Models\Catalogos\{
     Estado,
     TipoOficio,
     Contrato,
-    Empresa
+    Empresa,    
+    LugarEmision
 };
 
 use App\Models\Proveedores\Proveedor;
@@ -30,6 +31,7 @@ use Illuminate\Validation\ValidationException;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Auth;
 
 class OficiosController extends Controller
 {
@@ -82,6 +84,11 @@ class OficiosController extends Controller
 
         $fechaInicial = now()->toDateString();
 
+        $lugaresEmision = LugarEmision::query()
+            ->orderBy('estado')
+            ->orderBy('municipio')
+            ->get();
+
         return view('Oficios.Oficios.create', compact(
             'tiposOficio',
             'estados',
@@ -91,7 +98,8 @@ class OficiosController extends Controller
             'trabajadores',
             'usuariosDestinatarios',
             'siguienteFolio',
-            'fechaInicial'
+            'fechaInicial',
+            'lugaresEmision'
         ));
     }
 
@@ -236,14 +244,14 @@ class OficiosController extends Controller
         }
 
         unset($datos['destinatarios']);
-
+        
         $oficio = DB::transaction(function () use ($datos, $idsDestinatarios) {
-
+            
             // Obtener el tipo de oficio seleccionado.
             $tipoOficio = TipoOficio::findOrFail(
                 $datos['tipo_oficio_id']
-            );
-
+                );
+                
             $esOficioGeneral = $tipoOficio->nombre === 'Oficio general';
 
             // Relacionar cada tipo con su formulario.
@@ -255,24 +263,28 @@ class OficiosController extends Controller
             ];
 
             $esOficioGeneral = $tipoOficio->nombre === 'Oficio general';
-
+            
             $campoDetalle = $detalles[$tipoOficio->nombre] ?? null;
-
+            
             if (!$esOficioGeneral && (
                 !$campoDetalle ||
                 empty($datos[$campoDetalle]) ||
                 !is_array($datos[$campoDetalle])
-            )) {
-                throw ValidationException::withMessages([
-                    'tipo_oficio_id' =>
+                )) {
+                    throw ValidationException::withMessages([
+                        'tipo_oficio_id' =>
                         'Debes completar el formulario correspondiente al tipo de oficio seleccionado.',
                 ]);
             }
+            
+            $lugarEmisionId = $this->resolverLugarEmision($datos);
 
             // Crear el oficio principal.
             $oficio = Oficios::create([
                 'folio' => $this->generarFolio(),
                 'fecha' => now()->toDateString(),
+                'lugar_emision_id' => $lugarEmisionId,
+                'created_by' => Auth::id(),
                 'asunto' => $datos['asunto'],
                 'cuerpo' => $datos['cuerpo'],
                 'tipo_oficio_id' => $datos['tipo_oficio_id'],
@@ -430,6 +442,7 @@ class OficiosController extends Controller
             $esOficioGeneral
         ) {
             // Separar los datos generales de los datos de detalle.
+            $lugarEmisionId = $this->resolverLugarEmision($datos);
             $detalle = $esOficioGeneral
                 ? null
                 : $datos[$configuracion['campo']];
@@ -440,9 +453,13 @@ class OficiosController extends Controller
                 $datos['repse'],
                 $datos['productos'],
                 $datos['comisiones'],
-                $datos['rutas']
+                $datos['rutas'],
+                $datos['nuevo_lugar'],
+                $datos['nuevo_municipio'],
+                $datos['nuevo_estado']
             );
 
+            $datos['lugar_emision_id'] = $lugarEmisionId;
             // Actualizar los datos generales.
             $oficios->update($datos);
 
@@ -482,6 +499,23 @@ class OficiosController extends Controller
         return redirect()
             ->route('oficios.index')
             ->with('success', 'Oficio actualizado correctamente.');
+    }
+
+    private function resolverLugarEmision(array $datos): int
+    {
+        if (($datos['lugar_emision_id'] ?? null) !== 'nuevo') {
+            return (int) $datos['lugar_emision_id'];
+        }
+
+        $municipio = trim($datos['nuevo_municipio']);
+        $estado = trim($datos['nuevo_estado']);
+
+        $lugar = LugarEmision::firstOrCreate([
+            'municipio' => $municipio,
+            'estado' => $estado,
+        ]);
+
+        return $lugar->id;
     }
 
 }

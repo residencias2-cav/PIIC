@@ -17,7 +17,8 @@ class TipoOficioSeeder extends Seeder
             'Oficios producto',
             'Oficios RepSe',
             'Oficios rutas',
-            'Oficios comisiones' 
+            'Oficios comisiones',
+            'Oficios generales',
             ];
 
         foreach ($tipooficios as $nombre) {

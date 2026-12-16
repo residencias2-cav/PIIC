@@ -1077,3 +1077,60 @@ CORRECCIÓN PAGINACIÓN BOOTSTRAP SIN BOOTSTRAP
     }
 
 }
+
+/* =========================================================
+   DESTINATARIOS DINÁMICOS
+   ========================================================= */
+
+.fila-destinatario {
+    margin-bottom: 14px;
+}
+
+.destinatario-controles {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.destinatario-controles select {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 14px;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+
+    background: #ffffff;
+    color: #334155;
+
+    font-size: 14px;
+}
+
+.destinatario-controles select:focus {
+    outline: none;
+    border-color: #991b1b;
+    box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.08);
+}
+
+.btn-quitar-destinatario {
+    white-space: nowrap;
+}
+
+.btn-quitar-destinatario:disabled,
+#agregar-destinatario:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#agregar-destinatario {
+    margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+
+    .destinatario-controles {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+}
