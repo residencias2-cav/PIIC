@@ -144,18 +144,16 @@ class UpdateOficiosRequest extends FormRequest
 
             'rutas' => ['nullable', 'array'],
 
-            'rutas.folio_ac' => ['required_with:rutas', 'string', 'max:20'],
-            'rutas.ruta' => ['required_with:rutas', 'string', 'max:100'],
-            'rutas.trabajador_id' => ['required_with:rutas', 'integer', 'exists:trabajadores,id'],
-            'rutas.tipo' => [
-                'required_with:rutas',
-                'in:aviso ordinario,aviso de requisicion,solicitud de anticipo'
-            ],
-            'rutas.carta_porte' => ['required_with:rutas', 'string', 'max:50'],
-            'rutas.factura' => ['required_with:rutas', 'boolean'],
-            'rutas.no_recoleccion' => ['required_with:rutas', 'integer', 'min:0'],
-            'rutas.observaciones' => ['required_with:rutas', 'string', 'max:100'],
-
+            'rutas.ruta' => ['required_with:rutas','string','max:100',],
+            'rutas.trabajador_id' => ['required_with:rutas','integer','exists:trabajadores,id',],
+            'rutas.conceptos' => ['required_with:rutas','array','min:1','max:10',],
+            'rutas.conceptos.*.id' => ['sometimes','integer','distinct','exists:oficios_rutas,id',],
+            'rutas.conceptos.*.tipo' => ['required','in:aviso ordinario,aviso de requisicion,solicitud de anticipo',],
+            'rutas.conceptos.*.folio_ac' => ['required','string','max:20',],
+            'rutas.conceptos.*.carta_porte' => ['required','in:Si,No',],
+            'rutas.conceptos.*.factura' => ['required','boolean',],
+            'rutas.conceptos.*.no_recoleccion' => ['required','integer','min:0',],
+            'rutas.conceptos.*.observaciones' => ['nullable','string','max:100',],
         ];
     }
 

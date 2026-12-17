@@ -419,5 +419,10 @@ document.addEventListener('DOMContentLoaded', function () {
     defer
 ></script>
 
+<script
+    src="{{ asset('js/oficios/rutas-conceptos.js') }}"
+    defer
+></script>
+
 </body>
 </html>

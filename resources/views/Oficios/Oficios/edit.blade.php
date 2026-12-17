@@ -1,6 +1,21 @@
 
 @php
     $oficio = $oficios;
+    $registrosRuta = $oficio->oficiosRutas;
+
+    $detalleRuta = $registrosRuta->first();
+
+    $conceptosRuta = $registrosRuta->map(function ($registro) {
+        return [
+            'id' => $registro->id,
+            'tipo' => $registro->tipo,
+            'folio_ac' => $registro->folio_ac,
+            'carta_porte' => $registro->carta_porte,
+            'factura' => $registro->factura ? '1' : '0',
+            'no_recoleccion' => $registro->no_recoleccion,
+            'observaciones' => $registro->observaciones,
+        ];
+    })->values()->all();
 
     $tipoSeleccionado = old('tipo_oficio_id', $oficio->tipo_oficio_id);
     $nombreTipo = $tiposOficio->firstWhere('id', $tipoSeleccionado)?->nombre
@@ -274,7 +289,8 @@
 
             @include('Oficios.OficiosRutas._form', [
                 'trabajadores' => $trabajadores,
-                'detalleRuta' => $oficio->oficiosRutas->first(),
+                'detalleRuta' => $detalleRuta,
+                'conceptosRuta' => $conceptosRuta,
             ])
         </section>
 
@@ -307,8 +323,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const selectorTipo = document.getElementById('tipo_oficio_id');
 
     const secciones = {
-        'Oficios repse': 'seccion-repse',
-        'Oficios productos': 'seccion-productos',
+        'Oficios RepSe': 'seccion-repse',
+        'Oficios producto': 'seccion-productos',
         'Oficios comisiones': 'seccion-comisiones',
         'Oficios rutas': 'seccion-rutas'
     };
@@ -331,6 +347,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             seccion.querySelectorAll('input, select, textarea').forEach(campo => {
                 campo.disabled = !activa;
+
+                campo.required = activa &&
+                campo.dataset.required === 'true';
             });
         });
     }
@@ -341,6 +360,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+
+<script
+    src="{{ asset('js/oficios/rutas-conceptos.js') }}"
+    defer
+></script>
 
 </body>
 </html>

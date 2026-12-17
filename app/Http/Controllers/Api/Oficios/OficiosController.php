@@ -33,6 +33,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Auth;
 
+use App\Services\Oficios\OficioRutaService;
+
 class OficiosController extends Controller
 {
 
@@ -182,9 +184,8 @@ class OficiosController extends Controller
             'comisiones' => OficiosComisiones::create(
                 array_merge($detalle, ['oficio_id' => $oficio->id])
             ),
-            'rutas' => OficiosRutas::create(
-                array_merge($detalle, ['oficio_id' => $oficio->id])
-            ),
+            'rutas' => app(OficioRutaService::class)
+                ->guardarConceptos($oficio, $detalle),
             default => null,
         };
     }
@@ -400,23 +401,26 @@ class OficiosController extends Controller
 
         // Relacionar cada tipo con su sección y relación.
         $tipos = [
-            'Oficios repse' => [
-                'campo' => 'repse',
-                'relacion' => 'oficiosRepSe',
-            ],
-            'Oficios productos' => [
-                'campo' => 'productos',
-                'relacion' => 'oficiosProducto',
-            ],
-            'Oficios comisiones' => [
-                'campo' => 'comisiones',
-                'relacion' => 'oficiosComisiones',
-            ],
-            'Oficios rutas' => [
-                'campo' => 'rutas',
-                'relacion' => 'oficiosRutas',
-            ],
-        ];
+        'Oficios RepSe' => [
+            'campo' => 'repse',
+            'relacion' => 'oficiosRepSe',
+        ],
+
+        'Oficios producto' => [
+            'campo' => 'productos',
+            'relacion' => 'oficiosProducto',
+        ],
+
+        'Oficios comisiones' => [
+            'campo' => 'comisiones',
+            'relacion' => 'oficiosComisiones',
+        ],
+
+        'Oficios rutas' => [
+            'campo' => 'rutas',
+            'relacion' => 'oficiosRutas',
+        ],
+    ];
 
         $configuracion = $tipos[$tipoOficio->nombre] ?? null;
 
@@ -472,25 +476,46 @@ class OficiosController extends Controller
             ];
 
             foreach ($relaciones as $nombreRelacion) {
+
                 $relacion = $oficios->{$nombreRelacion}();
 
                 if (
                     !$esOficioGeneral &&
                     $nombreRelacion === $configuracion['relacion']
                 ) {
-                    // Actualizar el detalle existente o crear uno nuevo.
+
+                    // Rutas utiliza varios conceptos.
+                    if ($nombreRelacion === 'oficiosRutas') {
+
+                        app(OficioRutaService::class)
+                            ->actualizarConceptos(
+                                $oficios,
+                                $detalle
+                            );
+
+                        continue;
+                    }
+
+                    // Los demás tipos conservan su funcionamiento.
                     $registro = $relacion->first();
 
                     if ($registro) {
+
                         $registro->update($detalle);
 
-                        // Eliminar posibles registros adicionales.
-                        $relacion->where('id', '!=', $registro->id)->delete();
+                        $relacion
+                            ->where('id', '!=', $registro->id)
+                            ->delete();
+
                     } else {
+
                         $relacion->create($detalle);
                     }
+
                 } else {
-                    // Eliminar los detalles de los tipos que ya no corresponden.
+
+                    // Conservar el comportamiento existente
+                    // para los detalles que ya no corresponden.
                     $relacion->delete();
                 }
             }

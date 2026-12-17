@@ -1133,4 +1133,34 @@ CORRECCIÓN PAGINACIÓN BOOTSTRAP SIN BOOTSTRAP
         align-items: stretch;
     }
 
+    /* CONCEPTOS DE ASIGNACIÓN DE RUTA */
+
+    .concepto-ruta {
+        padding: 18px;
+        margin-bottom: 16px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #f8fafc;
+    }
+
+    .titulo-concepto-ruta {
+        margin: 0 0 16px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #7f1d1d;
+    }
+
+    .btn-quitar-concepto {
+        margin-top: 12px;
+    }
+
+    .btn-quitar-concepto:disabled,
+    #agregar-concepto-ruta:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    #agregar-concepto-ruta {
+        margin-top: 10px;
+    }
 }

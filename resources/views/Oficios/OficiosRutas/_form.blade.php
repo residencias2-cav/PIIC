@@ -1,198 +1,226 @@
 @php
     $detalleRuta = $detalleRuta ?? null;
 
-    $valor = function ($campo, $predeterminado = '') use ($detalleRuta) {
-        return old(
-            'rutas.' . $campo,
-            $detalleRuta ? $detalleRuta->{$campo} : $predeterminado
-        );
-    };
+    $ruta = old('rutas.ruta', $detalleRuta?->ruta ?? '');
+    $trabajadorId = old(
+        'rutas.trabajador_id',
+        $detalleRuta?->trabajador_id ?? ''
+    );
+
+    $conceptos = old(
+        'rutas.conceptos',
+        $conceptosRuta ?? [
+            [
+                'id' => '',
+                'tipo' => '',
+                'folio_ac' => '',
+                'carta_porte' => '',
+                'factura' => '',
+                'no_recoleccion' => '',
+                'observaciones' => '',
+            ],
+        ]
+    );
+
+    if (empty($conceptos)) {
+        $conceptos = [[]];
+    }
 @endphp
 
 <h2 class="formulario-seccion-titulo">
-    Datos de rutas
+    Asignación de ruta
 </h2>
 
 <div class="formulario-grid">
 
-    {{-- FOLIO AC --}}
-
     <div class="campo">
-        <label for="ruta_folio_ac">
-            Folio AC
-        </label>
-
-        <input
-            type="text"
-            id="ruta_folio_ac"
-            name="rutas[folio_ac]"
-            value="{{ $valor('folio_ac') }}"
-            required
-        >
-    </div>
-
-    {{-- RUTA --}}
-
-    <div class="campo">
-        <label for="ruta_nombre">
-            Ruta
-        </label>
+        <label for="ruta_nombre">Ruta</label>
 
         <input
             type="text"
             id="ruta_nombre"
             name="rutas[ruta]"
-            value="{{ $valor('ruta') }}"
-            required
+            value="{{ $ruta }}"
+            maxlength="100"
+            data-required="true"
         >
     </div>
 
-    {{-- TRABAJADOR --}}
-
     <div class="campo">
         <label for="ruta_trabajador_id">
-            Trabajador
+            Chofer designado
         </label>
 
         <select
             id="ruta_trabajador_id"
             name="rutas[trabajador_id]"
-            required
+            data-required="true"
         >
-            <option value="">
-                Selecciona un trabajador
-            </option>
+            <option value="">Selecciona un trabajador</option>
 
             @foreach ($trabajadores as $trabajador)
                 <option
                     value="{{ $trabajador->id }}"
-                    @selected($valor('trabajador_id') == $trabajador->id)
+                    @selected((string) $trabajadorId === (string) $trabajador->id)
                 >
-                    {{ $trabajador->nombre }}
-                    {{ $trabajador->apellido_paterno }}
-                    {{ $trabajador->apellido_materno }}
+                    {{ trim(implode(' ', array_filter([
+                        $trabajador->nombre,
+                        $trabajador->apellido_paterno,
+                        $trabajador->apellido_materno,
+                    ]))) }}
                 </option>
             @endforeach
         </select>
     </div>
 
-    {{-- TIPO --}}
+</div>
 
-    <div class="campo">
-        <label for="ruta_tipo">
-            Tipo
-        </label>
+<h3 class="formulario-seccion-titulo">
+    Conceptos de recolección
+</h3>
 
-        <select
-            id="ruta_tipo"
-            name="rutas[tipo]"
-            required
-        >
-            <option value="">
-                Selecciona un tipo
-            </option>
+<p class="formulario-descripcion">
+    Registra los avisos de compra incluidos en la asignación.
+    Puedes agregar hasta diez conceptos.
+</p>
 
-            <option
-                value="aviso ordinario"
-                @selected($valor('tipo') == 'aviso ordinario')
+<div id="contenedor-conceptos-ruta">
+
+    @foreach ($conceptos as $indice => $concepto)
+
+        <div class="concepto-ruta">
+            <input
+                type="hidden"
+                name="rutas[conceptos][{{ $indice }}][id]"
+                data-campo="id"
+                value="{{ $concepto['id'] ?? '' }}"
             >
-                Aviso ordinario
-            </option>
 
-            <option
-                value="aviso de requisicion"
-                @selected($valor('tipo') == 'aviso de requisicion')
+            <h4 class="titulo-concepto-ruta">
+                Concepto {{ $loop->iteration }}
+            </h4>
+
+            <div class="formulario-grid">
+
+                <div class="campo">
+                    <label>Tipo de aviso</label>
+
+                    <select
+                        name="rutas[conceptos][{{ $indice }}][tipo]"
+                        data-campo="tipo"
+                        data-required="true"
+                    >
+                        <option value="">Selecciona un tipo</option>
+
+                        @foreach ([
+                            'aviso ordinario' => 'Aviso ordinario',
+                            'aviso de requisicion' => 'Aviso de requisición',
+                            'solicitud de anticipo' => 'Solicitud de anticipo',
+                        ] as $valor => $etiqueta)
+                            <option
+                                value="{{ $valor }}"
+                                @selected(($concepto['tipo'] ?? '') === $valor)
+                            >
+                                {{ $etiqueta }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Folio de aviso de compra</label>
+
+                    <input
+                        type="text"
+                        name="rutas[conceptos][{{ $indice }}][folio_ac]"
+                        data-campo="folio_ac"
+                        value="{{ $concepto['folio_ac'] ?? '' }}"
+                        maxlength="20"
+                        data-required="true"
+                    >
+                </div>
+
+                <div class="campo">
+                    <label>Carta porte</label>
+
+                    <select
+                        name="rutas[conceptos][{{ $indice }}][carta_porte]"
+                        data-campo="carta_porte"
+                        data-required="true"
+                    >
+                        <option value="">Selecciona una opción</option>
+                        <option value="Si"
+                            @selected(($concepto['carta_porte'] ?? '') === 'Si')
+                        >Sí</option>
+                        <option value="No"
+                            @selected(($concepto['carta_porte'] ?? '') === 'No')
+                        >No</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Factura</label>
+
+                    <select
+                        name="rutas[conceptos][{{ $indice }}][factura]"
+                        data-campo="factura"
+                        data-required="true"
+                    >
+                        <option value="">Selecciona una opción</option>
+                        <option value="1"
+                            @selected((string) ($concepto['factura'] ?? '') === '1')
+                        >Sí</option>
+                        <option value="0"
+                            @selected((string) ($concepto['factura'] ?? '') === '0')
+                        >No</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Número de recolección</label>
+
+                    <input
+                        type="number"
+                        name="rutas[conceptos][{{ $indice }}][no_recoleccion]"
+                        data-campo="no_recoleccion"
+                        value="{{ $concepto['no_recoleccion'] ?? '' }}"
+                        min="0"
+                        step="1"
+                        data-required="true"
+                    >
+                </div>
+
+                <div class="campo">
+                    <label>Observaciones</label>
+
+                    <input
+                        type="text"
+                        name="rutas[conceptos][{{ $indice }}][observaciones]"
+                        data-campo="observaciones"
+                        value="{{ $concepto['observaciones'] ?? '' }}"
+                        maxlength="100"
+                    >
+                </div>
+
+            </div>
+
+            <button
+                type="button"
+                class="btn btn-secundario btn-quitar-concepto"
             >
-                Aviso de requisición
-            </option>
+                Quitar concepto
+            </button>
 
-            <option
-                value="solicitud de anticipo"
-                @selected($valor('tipo') == 'solicitud de anticipo')
-            >
-                Solicitud de anticipo
-            </option>
-        </select>
-    </div>
+        </div>
 
-    {{-- CARTA PORTE --}}
-
-    <div class="campo">
-        <label for="ruta_carta_porte">
-            Carta porte
-        </label>
-
-        <input
-            type="text"
-            id="ruta_carta_porte"
-            name="rutas[carta_porte]"
-            value="{{ $valor('carta_porte') }}"
-            required
-        >
-    </div>
-
-    {{-- FACTURA --}}
-
-    <div class="campo">
-        <label for="ruta_factura">
-            ¿Cuenta con factura?
-        </label>
-
-        <select
-            id="ruta_factura"
-            name="rutas[factura]"
-            required
-        >
-            <option value="">
-                Selecciona una opción
-            </option>
-
-            <option
-                value="1"
-                @selected((string) $valor('factura') === '1')
-            >
-                Sí
-            </option>
-
-            <option
-                value="0"
-                @selected((string) $valor('factura') === '0')
-            >
-                No
-            </option>
-        </select>
-    </div>
-
-    {{-- NÚMERO DE RECOLECCIÓN --}}
-
-    <div class="campo">
-        <label for="ruta_no_recoleccion">
-            Número de recolección
-        </label>
-
-        <input
-            type="number"
-            id="ruta_no_recoleccion"
-            name="rutas[no_recoleccion]"
-            min="0"
-            value="{{ $valor('no_recoleccion') }}"
-            required
-        >
-    </div>
-
-    {{-- OBSERVACIONES --}}
-
-    <div class="campo">
-        <label for="ruta_observaciones">
-            Observaciones
-        </label>
-
-        <textarea
-            id="ruta_observaciones"
-            name="rutas[observaciones]"
-            rows="3"
-            required
-        >{{ $valor('observaciones') }}</textarea>
-    </div>
+    @endforeach
 
 </div>
+
+<button
+    type="button"
+    id="agregar-concepto-ruta"
+    class="btn btn-secundario"
+>
+    + Agregar concepto
+</button>

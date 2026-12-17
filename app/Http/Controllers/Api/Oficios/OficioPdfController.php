@@ -7,6 +7,7 @@ use App\Models\Oficios\Oficios;
 use App\Models\Usuarios\Usuario;
 use App\Services\Documentos\PdfResponseService;
 use App\Services\Oficios\OficioDocumentoService;
+use App\Services\Oficios\OficioRutaService;
 use Illuminate\Support\Facades\Gate;
 
 class OficioPdfController extends Controller
