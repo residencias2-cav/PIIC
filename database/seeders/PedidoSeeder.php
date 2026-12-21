@@ -11,6 +11,7 @@ use App\Models\Catalogos\TipoCompra;
 use App\Models\Catalogos\TipoPedido;
 use App\Models\Catalogos\TipoServicio;
 use App\Models\Catalogos\Ubicacion;
+use App\Models\Proveedores\Proveedor;
 use App\Models\Catalogos\Unidad;
 use App\Models\Compras\Autorizacion;
 use App\Models\Compras\Pedido;
@@ -691,6 +692,14 @@ class PedidoSeeder extends Seeder
         );
 
         $tipoPedido = TipoPedido::findOrFail($tipoPedidoId);
+
+        // Solo los pedidos generales llevan proveedor.
+        if (strtolower(trim($tipoPedido->nombre)) === 'pedido general') {
+            $pedido->update([
+                'proveedor_id' => Proveedor::orderBy('id')->value('id'),
+            ]);
+        }
+
         if (
             strtolower(trim($tipoPedido->nombre)) !== 'pedido almacen'
             && !$pedido->detallesPedido()->exists()

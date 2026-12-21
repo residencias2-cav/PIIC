@@ -24,7 +24,7 @@ class UpdateOficiosRutasRequest extends FormRequest
     {
         return [
             'oficio_id' => ['sometimes', 'integer', 'exists:oficios,id'],
-            'folio_ac' => ['sometimes', 'string', 'max:20'],
+            'pedido_id' => ['sometimes', 'integer', 'exists:pedidos,id'],
             'ruta' => ['sometimes', 'string', 'max:100'],
             'trabajador_id' => ['sometimes', 'integer', 'exists:trabajadors,id'],
             'tipo' => ['sometimes', 'string', 'in:aviso ordinario,aviso de requisicion,solicitud de anticipo'],

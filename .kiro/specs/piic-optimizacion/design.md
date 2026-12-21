@@ -389,3 +389,92 @@ Al terminar la refactorización:
 6. Los servicios existentes (`FolioService`, `PedidoTrackingService`, `PedidoRetentionService`) no fueron modificados.
 7. `PedidoPolicy` no fue modificada.
 8. Los documentos `docs/manual-tecnico-borrador.md` y `docs/manual-usuario-borrador.md` están actualizados.
+
+---
+
+## 9. Actualización 2026-12-21 — Módulo de Oficios
+
+> Base: commits `7b55a88`, `62eaa61`, `cf63eeb` y cambios sin commit del árbol de trabajo.
+> Estado confirmado por el usuario: Pedidos funciona; **Oficio general** funciona completo; **Oficio de rutas** está a medias; RepSe, productos y comisiones aún no se han modificado.
+
+### 9.1 Cambios en la arquitectura desde la versión 1.0
+
+**Pedidos**
+- Se crearon `PedidoQueryService`, `PedidoFolioService` y `PedidoAutorizacionService` (fases 2 a 4 de `tasks.md`).
+- `PedidoReporteController` se redujo en unas 400 líneas. La vista `reportes/pdf.blade.php` se rediseñó.
+- Se eliminó la ruta `pedido.reporte.excel`. Ya no existe el reporte Excel de pedidos.
+- `PanelController` usa `esGerenteCompras()` en lugar de `esCompras()`.
+
+**Oficios (nuevo)**
+
+| Componente | Ruta | Responsabilidad |
+|---|---|---|
+| `OficiosController` | `app/Http/Controllers/Api/Oficios/` | CRUD web. `store()` valida destinatarios, crea el oficio en transacción, delega el detalle a `crearDetalleOficio()` y envía el PDF por correo. |
+| `OficioPdfController` | ídem | `visualizar` y `descargar` del PDF para un destinatario. Rutas `oficios.pdf.visualizar` y `oficios.pdf.descargar`. |
+| `OficioDocumentoService` | `app/Services/Oficios/` | Genera el PDF personalizado por destinatario con DomPDF (`Oficios.Oficios.reportes.pdf`). |
+| `OficioRutaService` | ídem | `guardarConceptos()` y `actualizarConceptos()` para los conceptos del oficio de rutas. |
+| `OficioRegistroService` | ídem | Archivo vacío, sin uso. |
+| `OficioCorreoService` | `app/Services/` | Simplificado: delega la generación del PDF en `OficioDocumentoService` y envía el PDF a cada destinatario. |
+| `PdfResponseService` | `app/Services/Documentos/` | Respuestas inline y de descarga para PDF. |
+| `ReglasOficio` | `app/Http/Requests/Oficios/` | Reglas compartidas (generales y destinatarios). Todavía no la usan `StoreOficiosRequest` ni `UpdateOficiosRequest`. |
+| `OficiosPolicy` | `app/Policies/Oficios/` | Usa `Usuario`. Permite gestionar oficios al Gerente de Compras y al Gerente con gerencia `DLyA`. |
+| `config/oficios.php` | | `membrete_path` apunta a `public/images/membrete_blanco.jpg`. |
+
+**Modelo de datos nuevo**
+- Catálogo `lugares_emision` (`LugarEmision`, municipio y estado) con CRUD en Catálogos. Un oficio guarda `lugar_emision_id`. El formulario permite crear un lugar nuevo al vuelo (`lugar_emision_id = nuevo`).
+- `oficios.created_by` (elaborador) y `oficios.deleted_at` (soft delete).
+- Relación `destinatarios` (usuarios con correo válido), sincronizada con `sync()`.
+- Frontend: `destinatarios.js`, `lugar-emision.js`, `rutas-conceptos.js` y los parciales `Compartidos/destinatarios` y `Compartidos/lugar-emision`.
+
+**Flujo de `store()` de oficios**
+1. Valida el request y los destinatarios (correo válido, sin duplicados).
+2. En transacción: resuelve el lugar de emisión, crea el oficio con folio `OFI`, crea el detalle según el tipo y sincroniza destinatarios.
+3. Fuera de la transacción: envía el PDF por correo. Si falla el envío, el oficio queda guardado y se avisa al usuario.
+
+### 9.2 Estado por tipo de oficio
+
+| Tipo | Estado | Observación |
+|---|---|---|
+| Oficio general | Funcional | Sin detalle. Flujo completo. |
+| Oficios rutas | **A medias** | Ver 9.3. |
+| Oficios RepSe | Sin revisar | Usa `oficio_id`. |
+| Oficios producto | Sin revisar | Usa `oficios_id` (distinto a los demás). |
+| Oficios comisiones | Sin revisar | Usa `oficio_id`. |
+
+### 9.3 Problemas abiertos en Oficios de rutas
+
+La renombración de `folio_ac` a `folio_ar` quedó inconsistente, con un typo `foilio_ar`. Las columnas y claves no coinciden entre capas:
+
+| Capa | Archivo | Nombre usado | ¿Correcto? |
+|---|---|---|---|
+| Migración | `2026_10_16_144636_create_oficios_rutas_table.php` | `folio_ar` | Sí (pero editada in situ; si la tabla ya existe, la columna sigue como `folio_ac`) |
+| Form Request de oficio | `StoreOficiosRequest`, `UpdateOficiosRequest` | `folio_ar` | Sí |
+| Formulario | `_form.blade.php` (`name` y `data-campo`) | `folio_ar` | Sí |
+| Formulario | `_form.blade.php` (`value` y arreglo por defecto) | `foilio_ar` | No |
+| Vista edición | `edit.blade.php` | clave `foilio_ar` | No |
+| Servicio | `OficioRutaService` (2 lugares) | `$concepto['foilio_ar']` y columna `foilio_ar` | No. Falla con clave inexistente y columna inexistente. |
+| Modelo | `OficiosRutas::$fillable` | `foilio_ar` | No |
+| Requests independientes | `StoreOficiosRutasRequest`, `UpdateOficiosRutasRequest` | `foilio_ar` | No |
+
+Otros hallazgos del mismo flujo:
+
+| ID | Hallazgo | Ubicación |
+|---|---|---|
+| OF-01 | Typo `foilio_ar` en 7 archivos (tabla anterior). Con el código actual, crear un oficio de rutas falla. | Servicio, modelo, requests, vistas |
+| OF-02 | La validación usa `exists:trabajadores,id` pero la tabla se llama `trabajadors`. Falla con error SQL al validar `rutas.trabajador_id`. | `StoreOficiosRequest`, `UpdateOficiosRequest` |
+| OF-03 | Se quitó el máximo de 10 conceptos en `StoreOficiosRequest`, el servicio y el JS, pero `UpdateOficiosRequest` conserva `max:10`. | `UpdateOficiosRequest` |
+| OF-04 | `observaciones` es `nullable` en el request y en el servicio, pero la columna es `NOT NULL`. Un concepto sin observaciones produce error de BD. | Migración vs. requests |
+| OF-05 | El PDF solo muestra el primer concepto de rutas (`->first()` en `detalleParaPdf`). | `OficioDocumentoService` |
+| OF-06 | `resources/views/Oficios/OficiosRutas/reportes/pdf.blade.php` está vacío. El PDF de rutas usa la plantilla genérica. | Vistas |
+| OF-07 | `actualizarConceptos()` no elimina los conceptos que el usuario quitó del formulario. | `OficioRutaService` |
+| OF-08 | `StoreOficiosRutasRequest` declara `namespace App\Http\Requests` pero está en `Requests/Oficios/`. Su regla `exists:trabajadors` es correcta. | Requests |
+| OF-09 | `carta_porte` se valida como `Si,No` pero la columna es `string(50)`. Confirmar si es un dato libre o un booleano. | Requests |
+| OF-10 | `OficiosPolicy::restaurar()` es un método de controlador dentro de la política, usa `Gate` sin importarlo y no es una habilidad válida. | `OficiosPolicy` |
+| OF-11 | `StoreOficiosRequest::authorize()` devuelve `true`. La autorización se hace en el controlador con `Gate`. | Requests |
+| OF-12 | `ReglasOficio` existe pero ningún request la usa; las reglas generales están duplicadas. | Requests |
+| OF-13 | `OficioRegistroService.php` y `OficiosRutas/reportes/pdf.blade.php` están vacíos. | Servicios, vistas |
+| OF-14 | Al editar un oficio no se pueden cambiar los destinatarios (ni `UpdateOficiosRequest` ni `edit.blade.php` los incluyen) y tampoco se reenvía el correo. Probablemente es intencional; confirmar con el usuario. | `OficiosController::update` |
+
+### 9.4 Deuda técnica previa que sigue vigente
+
+DT-05 y DT-06 (`index()` y `vistaIndex()` sin paginación) siguen igual: `vistaIndex()` hace `->get()` sin paginar.

@@ -375,6 +375,47 @@
 
                 </div>
 
+                {{-- Pedidos internos y de almacén no capturan proveedor (pendiente de confirmar). --}}
+                @if (
+                    $tipoPedidoNombre !== 'pedido interno'
+                    && ! str_contains($tipoPedidoNombre, 'almacen')
+                    && ! str_contains($tipoPedidoNombre, 'almacén')
+                )
+                    <div class="campo">
+
+                        <label for="proveedor_id">
+                            Proveedor
+                        </label>
+
+                        <select
+                            id="proveedor_id"
+                            name="proveedor_id"
+                            required
+                        >
+
+                            <option value="">Selecciona un proveedor</option>
+
+                            @foreach ($proveedores as $proveedor)
+
+                                <option
+                                    value="{{ $proveedor->id }}"
+                                    @selected(
+                                        old(
+                                            'proveedor_id',
+                                            $pedido->proveedor_id
+                                        ) == $proveedor->id
+                                    )
+                                >
+                                    {{ $proveedor->nombre }}
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                    </div>
+                @endif
+
             </div>
 
         </section>

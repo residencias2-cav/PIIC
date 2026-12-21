@@ -236,21 +236,6 @@
         </div>
 
 
-        {{-- OBSERVACIONES --}}
-
-        @if (!empty($oficio->observaciones))
-
-            <div class="observaciones">
-
-                <strong>Observaciones:</strong>
-
-                {{ $oficio->observaciones }}
-
-            </div>
-
-        @endif
-
-
         {{-- CIERRE INSTITUCIONAL --}}
 
         <div class="cierre-oficio">

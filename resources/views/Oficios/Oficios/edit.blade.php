@@ -9,7 +9,7 @@
         return [
             'id' => $registro->id,
             'tipo' => $registro->tipo,
-            'folio_ac' => $registro->folio_ac,
+            'pedido_id' => $registro->pedido_id,
             'carta_porte' => $registro->carta_porte,
             'factura' => $registro->factura ? '1' : '0',
             'no_recoleccion' => $registro->no_recoleccion,
@@ -42,6 +42,16 @@
 </head>
 
 <body>
+
+<div class="pagina-interna">
+
+<div class="decoracion decoracion-superior"></div>
+<div class="decoracion decoracion-inferior"></div>
+
+<div class="linea-diagonal linea-superior-1"></div>
+<div class="linea-diagonal linea-superior-2"></div>
+<div class="linea-diagonal linea-inferior-1"></div>
+<div class="linea-diagonal linea-inferior-2"></div>
 
 <main class="formulario-card">
 
@@ -110,6 +120,10 @@
             </div>
 
         </section>
+
+        @include('Oficios.Compartidos.lugar-emision', [
+            'lugaresEmision' => $lugaresEmision,
+        ])
 
         {{-- CLASIFICACIÓN --}}
         <section class="formulario-seccion">
@@ -206,16 +220,6 @@
             </h2>
 
             <div class="campo">
-                <label for="observaciones">Observaciones</label>
-
-                <textarea
-                    id="observaciones"
-                    name="observaciones"
-                    rows="3"
-                >{{ old('observaciones', $oficio->observaciones) }}</textarea>
-            </div>
-
-            <div class="campo">
                 <label for="cargos_generales">Cargos generales</label>
 
                 <textarea
@@ -289,6 +293,7 @@
 
             @include('Oficios.OficiosRutas._form', [
                 'trabajadores' => $trabajadores,
+                'pedidos' => $pedidos,
                 'detalleRuta' => $detalleRuta,
                 'conceptosRuta' => $conceptosRuta,
             ])
@@ -316,6 +321,8 @@
     </form>
 
 </main>
+
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -363,6 +370,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script
     src="{{ asset('js/oficios/rutas-conceptos.js') }}"
+    defer
+></script>
+
+<script
+    src="{{ asset('js/oficios/lugar-emision.js') }}"
     defer
 ></script>
 

@@ -25,12 +25,6 @@ class StoreOficiosRequest extends FormRequest
                 'exists:tipo_oficios,id'
             ],
 
-            'estado_id' => [
-                'required',
-                'integer',
-                'exists:estados,id'
-            ],
-
             'destinatarios' => ['required', 'array', 'min:1'],
             'destinatarios.*' => [
                 'required',
@@ -39,8 +33,6 @@ class StoreOficiosRequest extends FormRequest
                 'exists:usuarios,id',
             ],
 
-            'observaciones' => ['nullable', 'string', 'max:200'],
-            
             // LUGAR DE EMISIÓN
 
             'lugar_emision_id' => [
@@ -133,10 +125,10 @@ class StoreOficiosRequest extends FormRequest
 
             'rutas' => ['nullable', 'array'],
             'rutas.ruta' => [ 'required_with:rutas', 'string', 'max:100',],
-            'rutas.trabajador_id' => [ 'required_with:rutas', 'integer', 'exists:trabajadores,id',],
-            'rutas.conceptos' => ['required_with:rutas','array','min:1','max:10',],
+            'rutas.trabajador_id' => [ 'required_with:rutas', 'integer', 'exists:trabajadors,id',],
+            'rutas.conceptos' => ['required_with:rutas','array','min:1',],
             'rutas.conceptos.*.tipo' => ['required','in:aviso ordinario,aviso de requisicion,solicitud de anticipo',],
-            'rutas.conceptos.*.folio_ac' => ['required','string','max:20',],
+            'rutas.conceptos.*.pedido_id' => ['required','integer','exists:pedidos,id',],
             'rutas.conceptos.*.carta_porte' => [ 'required','in:Si,No',], 
             'rutas.conceptos.*.factura' => ['required','boolean',],
             'rutas.conceptos.*.no_recoleccion' => ['required','integer','min:0',],
@@ -151,8 +143,6 @@ class StoreOficiosRequest extends FormRequest
             'cuerpo.required' => 'El cuerpo del oficio es obligatorio.',
             'tipo_oficio_id.required' => 'Debes seleccionar un tipo de oficio.',
             'tipo_oficio_id.exists' => 'El tipo de oficio seleccionado no existe.',
-            'estado_id.required' => 'Debes seleccionar un estado.',
-            'estado_id.exists' => 'El estado seleccionado no existe.',
         ];
     }
 }

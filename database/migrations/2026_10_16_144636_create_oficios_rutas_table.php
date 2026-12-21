@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('oficios_rutas', function (Blueprint $table) {
             $table->id();
             $table->foreignId('oficio_id')->constrained()->onDelete('cascade');
-            $table->string('folio_ac', 20);
+            $table->string('folio_ar', 20);
             $table->string('ruta', 100);
             $table->foreignId('trabajador_id')->constrained()->onDelete('cascade');
             $table->enum('tipo', ['aviso ordinario', 'aviso de requisicion', 'solicitud de anticipo']);

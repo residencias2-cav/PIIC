@@ -31,11 +31,17 @@ class OficioDocumentoService
             'oficiosRepSe.empresa',
 
             'oficiosRutas.trabajador',
+            'oficiosRutas.pedido',
             'oficiosComisiones',
             'lugarEmision',
             'creador.trabajador',
             'creador.gerencia',
         ]);
+
+        // El oficio de rutas tiene un formato propio (horizontal, en tabla).
+        if ($oficio->tipoOficio?->nombre === 'Oficios rutas') {
+            return $this->generarRutas($oficio);
+        }
 
         // Cargar información del destinatario.
         $destinatario->load([
@@ -97,6 +103,87 @@ class OficioDocumentoService
     }
 
     /**
+     * Generar el PDF del oficio de rutas.
+     *
+     * Una fila por concepto. Cada concepto toma de su pedido el proveedor,
+     * el proyecto, el folio de Compras y el folio de gerencia.
+     */
+    private function generarRutas(Oficios $oficio): string
+    {
+        $oficio->load([
+            'estado',
+            'lugarEmision',
+            'oficiosRutas' => fn ($consulta) => $consulta->orderBy('id'),
+            'oficiosRutas.trabajador',
+            'oficiosRutas.pedido.proveedor',
+            'oficiosRutas.pedido.proyecto',
+            'oficiosRutas.pedido.folioCompras',
+        ]);
+
+        $registros = $oficio->oficiosRutas;
+        $primero = $registros->first();
+
+        $conceptos = $registros->map(function ($registro) {
+            $pedido = $registro->pedido;
+
+            return [
+                'proveedor' => $pedido?->proveedor?->nombre ?? '',
+                'proyecto' => $pedido?->proyecto?->nombre ?? '',
+                'folio_compras' => $pedido?->folioCompras?->folio ?? '',
+                'folio_gerencia' => $pedido?->folio ?? '',
+                'carta_porte' => $registro->carta_porte === 'Si'
+                    ? 'Sí'
+                    : (string) $registro->carta_porte,
+                'factura' => $registro->factura ? 'Sí' : 'No',
+                'no_recoleccion' => (string) $registro->no_recoleccion,
+                'observaciones' => (string) $registro->observaciones,
+            ];
+        })->all();
+
+        $trabajador = $primero?->trabajador;
+
+        $chofer = $trabajador
+            ? trim(implode(' ', array_filter([
+                $trabajador->nombre,
+                $trabajador->apellido_paterno,
+                $trabajador->apellido_materno,
+            ])))
+            : '';
+
+        $lugar = $oficio->lugarEmision;
+
+        // Un oficio cancelado usa el membrete de cancelado.
+        $cancelado = $oficio->estado?->nombre_estado === 'Cancelado';
+
+        $membrete = $this->obtenerMembrete(
+            config(
+                $cancelado
+                    ? 'oficios.rutas.membrete_cancelado_path'
+                    : 'oficios.rutas.membrete_path'
+            )
+        );
+
+        return Pdf::loadView(
+            'Oficios.OficiosRutas.reportes.pdf',
+            [
+                'oficio' => $oficio,
+                'membrete' => $membrete,
+                'lugarEmision' => $lugar
+                    ? "{$lugar->municipio}, {$lugar->estado}"
+                    : '',
+                'ruta' => $primero?->ruta ?? '',
+                'chofer' => $chofer,
+                'conceptos' => $conceptos,
+                'nombreElaborador' => $oficio->creador
+                    ? $this->nombreUsuario($oficio->creador)
+                    : 'No registrado',
+            ]
+        )
+            ->setPaper('a4', 'landscape')
+            ->output();
+    }
+
+    /**
      * Obtener el nombre del usuario.
      */
     private function nombreUsuario(
@@ -125,11 +212,10 @@ class OficioDocumentoService
     /**
      * Preparar el membrete institucional.
      */
-    private function obtenerMembrete(): ?string
+    private function obtenerMembrete(?string $ruta = null): ?string
     {
-        // Configurar esta ruta con el mismo archivo
-        // utilizado por el generador PDF de Pedidos.
-        $ruta = config('oficios.membrete_path');
+        // Por defecto, el membrete vertical de config/oficios.php.
+        $ruta ??= config('oficios.membrete_path');
 
         if (!$ruta || !is_file($ruta)) {
             return null;
@@ -240,6 +326,7 @@ class OficioDocumentoService
             ],
 
             'oficiosRutas' => [
+                'Pedido' => $registro->pedido?->folio,
                 'Trabajador' =>
                     $registro->trabajador
                         ? trim(implode(' ', array_filter([

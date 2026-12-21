@@ -13,7 +13,7 @@
             [
                 'id' => '',
                 'tipo' => '',
-                'folio_ac' => '',
+                'pedido_id' => '',
                 'carta_porte' => '',
                 'factura' => '',
                 'no_recoleccion' => '',
@@ -128,16 +128,24 @@
                 </div>
 
                 <div class="campo">
-                    <label>Folio de aviso de compra</label>
+                    <label>Pedido adjunto</label>
 
-                    <input
-                        type="text"
-                        name="rutas[conceptos][{{ $indice }}][folio_ac]"
-                        data-campo="folio_ac"
-                        value="{{ $concepto['folio_ac'] ?? '' }}"
-                        maxlength="20"
+                    <select
+                        name="rutas[conceptos][{{ $indice }}][pedido_id]"
+                        data-campo="pedido_id"
                         data-required="true"
                     >
+                        <option value="">Selecciona un pedido</option>
+
+                        @foreach (($pedidos ?? []) as $pedido)
+                            <option
+                                value="{{ $pedido->id }}"
+                                @selected((string) ($concepto['pedido_id'] ?? '') === (string) $pedido->id)
+                            >
+                                {{ $pedido->folio }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="campo">

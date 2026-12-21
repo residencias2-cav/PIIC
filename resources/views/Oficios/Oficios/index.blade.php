@@ -15,6 +15,16 @@
 
 <body>
 
+<div class="pagina-interna">
+
+<div class="decoracion decoracion-superior"></div>
+<div class="decoracion decoracion-inferior"></div>
+
+<div class="linea-diagonal linea-superior-1"></div>
+<div class="linea-diagonal linea-superior-2"></div>
+<div class="linea-diagonal linea-inferior-1"></div>
+<div class="linea-diagonal linea-inferior-2"></div>
+
 <main class="catalogo-contenedor">
 
     <header class="catalogo-header">
@@ -38,18 +48,20 @@
         </div>
 
 
-        <a
-            href="{{ route('oficios.create') }}"
-            class="btn btn-principal"
-        >
-            Nuevo oficio
-        </a>
-        <a
-            href="{{ route('panel') }}"
-            class="btn btn-eliminar"
-        >
-            ← Regresar al panel
-        </a>
+        <div class="acciones">
+
+            @can('create', \App\Models\Oficios\Oficios::class)
+
+                <a
+                    href="{{ route('oficios.create') }}"
+                    class="btn btn-principal"
+                >
+                    Nuevo oficio
+                </a>
+
+            @endcan
+
+        </div>
 
     </header>
 
@@ -82,7 +94,6 @@
                         <th>Asunto</th>
                         <th>Tipo</th>
                         <th>Estado</th>
-                        <th>Observaciones</th>
                         <th>Acciones</th>
                     </tr>
 
@@ -115,12 +126,63 @@
                             </td>
 
                             <td>
-                                {{ $oficio->observaciones }}
-                            </td>
-
-                            <td>
 
                                 <div class="acciones">
+
+                                    {{-- Ver el PDF en una pestaña nueva (sin descargarlo). --}}
+                                    @php
+                                        $nombreDestinatario = function ($usuario) {
+                                            $t = $usuario->trabajador;
+
+                                            $nombre = $t
+                                                ? trim(implode(' ', array_filter([
+                                                    $t->nombre,
+                                                    $t->apellido_paterno,
+                                                    $t->apellido_materno,
+                                                ])))
+                                                : '';
+
+                                            return $nombre !== '' ? $nombre : $usuario->usuario;
+                                        };
+
+                                        // El oficio de rutas tiene un solo formato para todos.
+                                        $destinatariosPdf = $oficio->tipoOficio?->nombre === 'Oficios rutas'
+                                            ? $oficio->destinatarios->take(1)
+                                            : $oficio->destinatarios;
+                                    @endphp
+
+                                    @if ($destinatariosPdf->count() === 1)
+
+                                        <a
+                                            href="{{ route('oficios.pdf.visualizar', [$oficio, $destinatariosPdf->first()]) }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="btn btn-secundario"
+                                        >
+                                            Ver PDF
+                                        </a>
+
+                                    @elseif ($destinatariosPdf->count() > 1)
+
+                                        <details>
+                                            <summary class="btn btn-secundario">
+                                                Ver PDF
+                                            </summary>
+
+                                            @foreach ($destinatariosPdf as $destinatario)
+                                                <div>
+                                                    <a
+                                                        href="{{ route('oficios.pdf.visualizar', [$oficio, $destinatario]) }}"
+                                                        target="_blank"
+                                                        rel="noopener"
+                                                    >
+                                                        {{ $nombreDestinatario($destinatario) }}
+                                                    </a>
+                                                </div>
+                                            @endforeach
+                                        </details>
+
+                                    @endif
 
                                     <a
                                         href="{{ route(
@@ -165,7 +227,7 @@
                         <tr>
 
                             <td
-                                colspan="7"
+                                colspan="6"
                                 class="estado-vacio"
                             >
 
@@ -192,6 +254,8 @@
     </section>
 
 </main>
+
+</div>
 
     @include('Components.system-dialogs')
 

@@ -12,8 +12,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-    const MAX_CONCEPTOS = 10;
-
     function obtenerFilas() {
         return Array.from(
             contenedor.querySelectorAll('.concepto-ruta')
@@ -40,16 +38,9 @@ document.addEventListener('DOMContentLoaded', function () {
             fila.querySelector('.btn-quitar-concepto')
                 .disabled = filas.length === 1;
         });
-
-        botonAgregar.disabled = filas.length >= MAX_CONCEPTOS;
     }
 
     botonAgregar.addEventListener('click', function () {
-
-        if (obtenerFilas().length >= MAX_CONCEPTOS) {
-            return;
-        }
-
         const primeraFila = obtenerFilas()[0];
 
         if (!primeraFila) {

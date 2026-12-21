@@ -2,17 +2,25 @@
 
 namespace Database\Seeders;
 
-use App\Models\Contrato;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Catalogos\Contrato;
 use Illuminate\Database\Seeder;
 
 class ContratoSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Contratos disponibles en los formularios de oficios.
      */
     public function run(): void
     {
-        //
+        $contratos = [
+            'Contrato de suministro',
+            'Contrato de servicios',
+            'Contrato de arrendamiento',
+            'Contrato de obra',
+        ];
+
+        foreach ($contratos as $nombre) {
+            Contrato::firstOrCreate(['nombre' => $nombre]);
+        }
     }
 }

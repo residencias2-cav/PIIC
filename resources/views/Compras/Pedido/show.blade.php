@@ -59,8 +59,11 @@
                             <div><dt>Proyecto</dt><dd>{{ $pedido->proyecto?->nombre ?? 'Sin proyecto' }}</dd></div>
                             <div><dt>Ubicación</dt><dd>{{ $pedido->ubicacion?->nombre ?? 'Sin ubicación' }}</dd></div>
                             <div><dt>Tipo de compra</dt><dd>{{ $pedido->tipoCompra?->nombre ?? 'Sin tipo' }}</dd></div>
+                            @if ($pedido->proveedor)
+                                <div><dt>Proveedor</dt><dd>{{ $pedido->proveedor->nombre }}</dd></div>
+                            @endif
                             <div><dt>Estado operativo</dt><dd>{{ $pedido->estado?->nombre_estado ?? 'Sin estado' }}</dd></div>
-                            <div><dt>Referencia de Compras</dt><dd>{{ $pedido->folioCompras?->folio ?? 'Pendiente de recepción' }}</dd></div>
+                            <div><dt>Folio de Compras</dt><dd>{{ $pedido->folioCompras?->folio ?? 'Pendiente de recepción' }}</dd></div>
                             <div><dt>Monto</dt><dd>${{ number_format($pedido->monto ?? 0, 2) }}</dd></div>
                             <div><dt>Monto de crédito</dt><dd>${{ number_format($pedido->monto_credito ?? 0, 2) }}</dd></div>
                             <div class="pedido-detalle-completo"><dt>Observaciones</dt><dd>{{ $pedido->observaciones ?: 'Sin observaciones' }}</dd></div>

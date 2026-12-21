@@ -24,7 +24,7 @@ class StoreOficiosRutasRequest extends FormRequest
     {
         return [
             'oficio_id' => ['required', 'integer', 'exists:oficios,id'],
-            'folio_ac' => ['required', 'string', 'max:20'],
+            'pedido_id' => ['required', 'integer', 'exists:pedidos,id'],
             'ruta' => ['required', 'string', 'max:100'],
             'trabajador_id' => ['required', 'integer', 'exists:trabajadors,id'],
             'tipo' => ['required', 'string', 'in:aviso ordinario,aviso de requisicion,solicitud de anticipo'],
@@ -40,7 +40,8 @@ class StoreOficiosRutasRequest extends FormRequest
         return [
             'oficio_id.required' => 'Debe seleccionar un oficio.',
             'oficio_id.exists' => 'El oficio seleccionado no existe.',
-            'folio_ac.required' => 'El folio AC es obligatorio.',
+            'pedido_id.required' => 'Debe seleccionar un pedido.',
+            'pedido_id.exists' => 'El pedido seleccionado no existe.',
             'ruta.required' => 'La ruta es obligatoria.',
             'trabajador_id.required' => 'Debe seleccionar un trabajador.',
             'trabajador_id.exists' => 'El trabajador seleccionado no existe.',

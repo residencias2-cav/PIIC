@@ -2,16 +2,28 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Catalogos\ProductoServicio;
 use Illuminate\Database\Seeder;
 
 class ProductoServicioSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Productos y servicios que ofrecen los proveedores.
      */
     public function run(): void
     {
-        //
+        $productos = [
+            'Material eléctrico',
+            'Herramienta y refacciones',
+            'Papelería y consumibles',
+            'Equipo de seguridad',
+            'Transporte y fletes',
+            'Mantenimiento de maquinaria',
+            'Equipo de cómputo',
+        ];
+
+        foreach ($productos as $nombre) {
+            ProductoServicio::firstOrCreate(['nombre' => $nombre]);
+        }
     }
 }

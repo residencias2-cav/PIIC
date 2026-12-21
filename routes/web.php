@@ -359,18 +359,6 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
 
     Route::get('/folio_compras', [FolioComprasController::class, 'index'])
     ->name('folio_compras.index');
-    Route::get('/folio_compras/create', [FolioComprasController::class, 'create'])
-        ->name('folio_compras.create');
-    Route::post('/folio_compras', [FolioComprasController::class, 'store'])
-        ->name('folio_compras.store');
-    Route::get('/folio_compras/{folio_compras}', [FolioComprasController::class, 'show'])
-        ->name('folio_compras.show');
-    Route::get('/folio_compras/{folio_compras}/edit', [FolioComprasController::class, 'edit'])
-        ->name('folio_compras.edit');
-    Route::put('/folio_compras/{folio_compras}', [FolioComprasController::class, 'update'])
-        ->name('folio_compras.update');
-        Route::delete('/folio_compras/{folio_compras}', [FolioComprasController::class, 'destroy'])
-        ->name('folio_compras.destroy');
 
     Route::get('/pago', [PagoController::class, 'index'])
             ->name('pago.index');

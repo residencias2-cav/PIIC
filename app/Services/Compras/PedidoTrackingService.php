@@ -3,7 +3,6 @@
 namespace App\Services\Compras;
 
 use App\Models\Compras\Pedido;
-use App\Models\Compras\FolioCompras;
 use App\Models\Catalogos\Estado;
 use App\Enums\EstadoSolicitudPedido;
 use App\Models\Usuarios\Usuario;
@@ -25,15 +24,8 @@ class PedidoTrackingService
             'estado_id' => $estadoRecibido->getKey(),
         ]);
 
-        FolioCompras::firstOrCreate(
-            ['pedido_id' => $pedido->getKey()],
-            [
-                'fecha' => now()->toDateString(),
-                'folio' => 'COM-'.$pedido->getKey(),
-                'notas_autorizacion' => '',
-                'observaciones' => '',
-            ]
-        );
+        // El folio de Compras se genera solo al recibir el pedido.
+        app(FolioComprasService::class)->crearPara($pedido, true);
     }
 
     public function registrarEvento(

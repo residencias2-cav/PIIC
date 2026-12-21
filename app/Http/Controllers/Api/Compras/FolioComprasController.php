@@ -4,10 +4,16 @@ namespace App\Http\Controllers\Api\Compras;
 
 use App\Http\Controllers\Controller;
 use App\Models\Compras\FolioCompras;
-use App\Models\Compras\Pedido;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use App\Services\Compras\PedidoQueryService;
+use Illuminate\Support\Facades\Auth;
 
+/**
+ * Consulta de folios de Compras.
+ *
+ * Los folios los genera el sistema al recibir el pedido en Compras
+ * (PedidoTrackingService::registrarRecepcionCompras), por lo que
+ * este controlador es de solo lectura.
+ */
 class FolioComprasController extends Controller
 {
     /**
@@ -15,7 +21,13 @@ class FolioComprasController extends Controller
      */
     public function index()
     {
+        // Cada usuario ve solo los folios de los pedidos que puede consultar.
+        $pedidosVisibles = app(PedidoQueryService::class)
+            ->consulta(Auth::user())
+            ->select('pedidos.id');
+
         $folioCompras = FolioCompras::with('pedido')
+            ->whereIn('pedido_id', $pedidosVisibles)
             ->latest()
             ->paginate(10);
 
@@ -23,137 +35,5 @@ class FolioComprasController extends Controller
             'Compras.FolioCompras.index',
             compact('folioCompras')
         );
-    }
-
-    /**
-     * Mostrar el formulario para registrar un folio.
-     */
-    public function create()
-    {
-        $pedidos = Pedido::orderBy('id', 'desc')->get();
-
-        return view(
-            'Compras.FolioCompras.create',
-            compact('pedidos')
-        );
-    }
-
-    /**
-     * Guardar un nuevo folio de compra.
-     */
-    public function store(Request $request)
-    {
-        $datos = $request->validate([
-            'pedido_id' => [
-                'required',
-                'integer',
-                'exists:pedidos,id'
-            ],
-            'fecha' => [
-                'required',
-                'date'
-            ],
-            'folio' => [
-                'required',
-                'string',
-                'max:20',
-                'unique:folio_compras,folio'
-            ],
-            'notas_autorizacion' => [
-                'required',
-                'string',
-                'max:100'
-            ],
-            'observaciones' => [
-                'required',
-                'string',
-                'max:100'
-            ],
-        ]);
-
-        FolioCompras::create($datos);
-
-        return redirect()
-            ->route('folio_compras.index')
-            ->with('success', 'Folio de compra registrado correctamente.');
-    }
-
-    /**
-     * Mostrar un folio específico.
-     */
-    public function show(FolioCompras $folio_compra)
-    {
-        return redirect()->route(
-            'folio_compras.edit',
-            $folio_compra->id
-        );
-    }
-
-    /**
-     * Mostrar el formulario para editar un folio.
-     */
-    public function edit(FolioCompras $folio_compra)
-    {
-        $pedidos = Pedido::orderBy('id', 'desc')->get();
-
-        $folioCompra = $folio_compra;
-
-        return view(
-            'Compras.FolioCompras.edit',
-            compact('folioCompra', 'pedidos')
-        );
-    }
-
-    /**
-     * Actualizar un folio de compra.
-     */
-    public function update(Request $request, FolioCompras $folio_compra)
-    {
-        $datos = $request->validate([
-            'pedido_id' => [
-                'required',
-                'integer',
-                'exists:pedidos,id'
-            ],
-            'fecha' => [
-                'required',
-                'date'
-            ],
-            'folio' => [
-                'required',
-                'string',
-                'max:20',
-                Rule::unique('folio_compras', 'folio')
-                    ->ignore($folio_compra->id)
-            ],
-            'notas_autorizacion' => [
-                'required',
-                'string',
-                'max:100'
-            ],
-            'observaciones' => [
-                'required',
-                'string',
-                'max:100'
-            ],
-        ]);
-
-        $folio_compra->update($datos);
-
-        return redirect()
-            ->route('folio_compras.index')
-            ->with('success', 'Folio de compra actualizado correctamente.');
-    }
-
-    /**
-     * Eliminar un folio de compra.
-     */
-    public function destroy(FolioCompras $folio_compra)
-    {
-        $folio_compra->delete();
-
-        return redirect()
-            ->route('folio_compras.index')
-            ->with('success', 'Folio de compra eliminado correctamente.');
     }
 }

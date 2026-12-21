@@ -692,3 +692,43 @@ Los siguientes puntos fueron identificados en la auditoría pero no se corrigen 
 | `index()` requiere Gate + usuario autenticado; el test no lo configura | `test_index_lists_orders` |
 
 Estas pruebas deben reescribirse antes de considerarlas cobertura válida.
+
+---
+
+## Fase 10 — Estabilizar Oficios de rutas (actualización 2026-12-21)
+
+> Detalle de cada hallazgo (OF-01 a OF-14) en `design.md`, sección 9.3.
+> Estado previo: Oficio general funcional; rutas a medias; RepSe, productos y comisiones sin revisar.
+
+### T-10.1 Unificar el nombre `folio_ar` (OF-01) — pendiente
+Reemplazar `foilio_ar` por `folio_ar` en: `OficioRutaService` (2 lugares), `OficiosRutas::$fillable`, `StoreOficiosRutasRequest`, `UpdateOficiosRutasRequest`, `_form.blade.php` (`value` y arreglo por defecto) y `edit.blade.php`.
+Decidir con el usuario el destino de la columna: si `oficios_rutas` ya existe en la base con `folio_ac`, la migración editada no se vuelve a ejecutar. Crear una migración nueva `renameColumn('folio_ac', 'folio_ar')` y dejar la original sin cambios.
+**Validación:** crear y editar un oficio de rutas con 1 y con 3 conceptos.
+
+### T-10.2 Corregir la tabla en validación (OF-02) — pendiente
+Cambiar `exists:trabajadores,id` por `exists:trabajadors,id` en `StoreOficiosRequest` y `UpdateOficiosRequest`.
+
+### T-10.3 Alinear límites y nulos (OF-03, OF-04) — pendiente
+Quitar `max:10` de `UpdateOficiosRequest`. Decidir si `observaciones` de cada concepto es opcional (hacer la columna `nullable`) o requerida (quitar `nullable` del request).
+
+### T-10.4 PDF de rutas (OF-05, OF-06) — pendiente
+Mostrar todos los conceptos en el PDF, no solo el primero. Definir si se usa la plantilla genérica o una específica de rutas.
+
+### T-10.5 Eliminación de conceptos al editar (OF-07) — pendiente
+`actualizarConceptos()` debe borrar los conceptos del oficio que no vienen en el formulario.
+
+### T-10.6 Limpieza (OF-08, OF-10, OF-12, OF-13) — pendiente
+Corregir el namespace de `StoreOficiosRutasRequest`, retirar `restaurar()` de `OficiosPolicy` (y crear la acción en el controlador si se necesita), usar `ReglasOficio` en los requests, y eliminar o implementar los archivos vacíos.
+
+### T-10.7 RepSe, productos y comisiones — no iniciado
+Revisar cada tipo con el mismo criterio aplicado a rutas. Orden sugerido: comisiones, productos, RepSe.
+
+### Estado de fases anteriores (verificado 2026-12-21)
+- Fases 2 a 7: completadas. Los servicios `PedidoQueryService`, `PedidoFolioService` y `PedidoAutorizacionService` existen.
+- DT-04 (`QueryException` en el PDF de oficios): el servicio y la vista PDF se reescribieron. Falta probar con rutas, RepSe, productos y comisiones.
+- `pedido.reporte.excel` se eliminó de las rutas; actualizar T-9.1/T-9.2 y la documentación de usuario si lo mencionan.
+
+### Decisiones del usuario (2026-12-21) y su implementación
+- **Rutas:** se descarta `folio_ar`/`folio_ac`. Cada concepto referencia un pedido (`oficios_rutas.pedido_id`, FK a `pedidos`). Migración `2026_12_21_100000_replace_folio_with_pedido_in_oficios_rutas_table`. Resuelve T-10.1 y T-10.2 (OF-01, OF-02).
+- **Folio de oficios:** `{CODIGO_GERENCIA}-NNN/AA` con la gerencia del usuario creador, vía `OficioFolioService`. Los folios `OFI-NNN` existentes no se modifican.
+- Los pedidos seleccionables en el oficio salen de `PedidoQueryService::consulta()` (los que el usuario puede ver).

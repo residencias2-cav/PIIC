@@ -16,21 +16,12 @@
             <div>
                 <h1 class="catalogo-titulo">Folios de compras</h1>
                 <p class="catalogo-descripcion">
-                    Consulta y administra los folios de compras registrados.
+                    Consulta los folios de compras. Se generan automáticamente
+                    cuando Compras recibe un pedido.
                 </p>
             </div>
         </div>
-
-        <a href="{{ route('folio_compras.create') }}" class="btn btn-principal">
-            Nuevo folio
-        </a>
     </header>
-
-    @if(session('success'))
-        <div class="mensaje-exito">
-            {{ session('success') }}
-        </div>
-    @endif
 
     <section class="catalogo-card">
         <div class="tabla-responsive">
@@ -44,7 +35,6 @@
                         <th>Folio</th>
                         <th>Notas de autorización</th>
                         <th>Observaciones</th>
-                        <th>Acciones</th>
                     </tr>
                 </thead>
 
@@ -54,7 +44,7 @@
                             <td>{{ $folioCompra->id }}</td>
 
                             <td>
-                                {{ $folioCompra->pedido_id }}
+                                {{ $folioCompra->pedido?->folio ?? $folioCompra->pedido_id }}
                             </td>
 
                             <td>
@@ -73,39 +63,17 @@
                                 {{ $folioCompra->observaciones }}
                             </td>
 
-                            <td>
-                                <div class="acciones">
-
-                                    <a href="{{ route('folio_compras.edit', $folioCompra->id) }}"
-                                       class="btn btn-editar">
-                                        Editar
-                                    </a>
-
-                                    <form action="{{ route('folio_compras.destroy', $folioCompra->id) }}"
-                                          method="POST"
-                                          data-system-confirm="¿Estás segura de eliminar este folio de compra?">
-
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button type="submit" class="btn btn-eliminar">
-                                            Eliminar
-                                        </button>
-                                    </form>
-
-                                </div>
-                            </td>
                         </tr>
 
                     @empty
                         <tr>
-                            <td colspan="7" class="estado-vacio">
+                            <td colspan="6" class="estado-vacio">
                                 <p class="estado-vacio-titulo">
                                     No hay folios de compras registrados.
                                 </p>
 
                                 <p class="estado-vacio-texto">
-                                    Registra un nuevo folio para comenzar.
+                                    Se generan cuando Compras recibe un pedido.
                                 </p>
                             </td>
                         </tr>

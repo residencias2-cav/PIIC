@@ -32,7 +32,6 @@ class Oficios extends Model
         'cuerpo',
         'tipo_oficio_id',
         'estado_id',
-        'observaciones',
         'cargos_generales',
         'lugar_emision_id',
         'created_by',

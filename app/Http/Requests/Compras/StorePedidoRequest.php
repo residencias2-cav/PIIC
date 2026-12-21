@@ -205,6 +205,19 @@ class StorePedidoRequest extends FormRequest
             ];
         }
 
+        // PROVEEDOR: obligatorio salvo en pedidos internos y de almacén,
+        // donde por ahora no se captura.
+        $sinProveedor = $tipoPedido === null
+            || in_array($nombreTipo, [
+                'pedido interno',
+                'pedido almacen',
+                'pedido almacén',
+            ], true);
+
+        $rules['proveedor_id'] = $sinProveedor
+            ? ['prohibited']
+            : ['required', 'integer', 'exists:proveedors,id'];
+
         return $rules;
     }
 
@@ -247,6 +260,10 @@ class StorePedidoRequest extends FormRequest
             'monto.required' => 'El campo monto es requerido.',
             'monto.integer' => 'El monto debe ser un número entero.',
             'monto.min' => 'El monto no puede ser negativo.',
+
+            'proveedor_id.required' => 'El campo proveedor es requerido.',
+            'proveedor_id.exists' => 'El proveedor seleccionado no existe.',
+            'proveedor_id.prohibited' => 'Este tipo de pedido no lleva proveedor.',
 
 
             // PEDIDO INTERNO

@@ -15,7 +15,7 @@ class OficiosRutas extends Model
     
     protected $fillable = [
         'oficio_id',
-        'folio_ac',
+        'pedido_id',
         'ruta',
         'trabajador_id',
         'tipo',
@@ -41,6 +41,11 @@ class OficiosRutas extends Model
     public function oficio()
     {
         return $this->belongsTo(Oficios::class);
+    }
+
+    public function pedido()
+    {
+        return $this->belongsTo(\App\Models\Compras\Pedido::class);
     }
 
     public function trabajador()

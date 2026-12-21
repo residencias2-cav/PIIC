@@ -41,6 +41,7 @@ class Pedido extends Model
         'gerencia_id',
         'empresa_id',
         'proyecto_id',
+        'proveedor_id',
         'ubicacion_id',
         'tipo_compra_id',
         'estado_id',
@@ -102,6 +103,11 @@ class Pedido extends Model
     public function proyecto()
     {
         return $this->belongsTo(Proyecto::class);
+    }
+
+    public function proveedor()
+    {
+        return $this->belongsTo(\App\Models\Proveedores\Proveedor::class);
     }
 
     public function ubicacion()

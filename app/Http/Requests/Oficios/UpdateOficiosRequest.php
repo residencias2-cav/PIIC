@@ -48,7 +48,6 @@ class UpdateOficiosRequest extends FormRequest
                 'exists:estados,id'
             ],
 
-            'observaciones' => ['nullable', 'string', 'max:200'],
             
             // LUGAR DE EMISIÓN
 
@@ -145,11 +144,11 @@ class UpdateOficiosRequest extends FormRequest
             'rutas' => ['nullable', 'array'],
 
             'rutas.ruta' => ['required_with:rutas','string','max:100',],
-            'rutas.trabajador_id' => ['required_with:rutas','integer','exists:trabajadores,id',],
-            'rutas.conceptos' => ['required_with:rutas','array','min:1','max:10',],
-            'rutas.conceptos.*.id' => ['sometimes','integer','distinct','exists:oficios_rutas,id',],
+            'rutas.trabajador_id' => ['required_with:rutas','integer','exists:trabajadors,id',],
+            'rutas.conceptos' => ['required_with:rutas','array','min:1',],
+            'rutas.conceptos.*.id' => ['nullable','integer','distinct','exists:oficios_rutas,id',],
             'rutas.conceptos.*.tipo' => ['required','in:aviso ordinario,aviso de requisicion,solicitud de anticipo',],
-            'rutas.conceptos.*.folio_ac' => ['required','string','max:20',],
+            'rutas.conceptos.*.pedido_id' => ['required','integer','exists:pedidos,id',],
             'rutas.conceptos.*.carta_porte' => ['required','in:Si,No',],
             'rutas.conceptos.*.factura' => ['required','boolean',],
             'rutas.conceptos.*.no_recoleccion' => ['required','integer','min:0',],

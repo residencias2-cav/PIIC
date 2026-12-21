@@ -16,6 +16,7 @@ use App\Models\Catalogos\{
     Unidad
 };
 use App\Models\Compras\Pedido;
+use App\Models\Proveedores\Proveedor;
 use App\Http\Requests\Compras\{
     StorePedidoRequest,
     UpdatePedidoRequest
@@ -207,6 +208,7 @@ class PedidoController extends Controller
         $proyectos = Proyecto::orderBy('nombre')->get();
         $ubicaciones = Ubicacion::orderBy('nombre')->get();
         $tiposCompra = TipoCompra::orderBy('nombre')->get();
+        $proveedores = Proveedor::orderBy('nombre')->get();
 
         $unidades = Unidad::orderBy('nombre')->get();
 
@@ -225,6 +227,7 @@ class PedidoController extends Controller
                 'proyectos',
                 'ubicaciones',
                 'tiposCompra',
+                'proveedores',
                 'unidades',
                 'tiposServicio'
             )
@@ -254,6 +257,7 @@ class PedidoController extends Controller
         $proyectos = Proyecto::orderBy('nombre')->get();
         $ubicaciones = Ubicacion::orderBy('nombre')->get();
         $tiposCompra = TipoCompra::orderBy('nombre')->get();
+        $proveedores = Proveedor::orderBy('nombre')->get();
 
         $unidades = Unidad::orderBy('nombre')->get();
 
@@ -286,6 +290,7 @@ class PedidoController extends Controller
                 'proyectos',
                 'ubicaciones',
                 'tiposCompra',
+                'proveedores',
                 'unidades',
                 'tiposServicio'
             )
@@ -303,6 +308,7 @@ class PedidoController extends Controller
             'proyecto',
             'ubicacion',
             'tipoCompra',
+            'proveedor',
             'estado',
             'folioCompras',
             'creador.trabajador',
@@ -353,6 +359,7 @@ class PedidoController extends Controller
                 'proyectos' => Proyecto::orderBy('nombre')->get(),
                 'ubicaciones' => Ubicacion::orderBy('nombre')->get(),
                 'tipos_compra' => TipoCompra::orderBy('nombre')->get(),
+                'proveedores' => Proveedor::orderBy('nombre')->get(),
 
                 'estados' => Estado::orderBy('nombre_estado')->get(),
 

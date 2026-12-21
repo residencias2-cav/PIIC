@@ -227,6 +227,24 @@
                     </select>
                 </div>
 
+                {{-- Se oculta en pedidos internos y de almacén (pendiente de confirmar). --}}
+                <div class="campo" id="campo-proveedor" style="display: none;">
+                    <label for="proveedor_id">Proveedor</label>
+
+                    <select id="proveedor_id" name="proveedor_id" data-required="true" disabled>
+                        <option value="">Selecciona un proveedor</option>
+
+                        @foreach ($proveedores as $proveedor)
+                            <option
+                                value="{{ $proveedor->id }}"
+                                @selected(old('proveedor_id') == $proveedor->id)
+                            >
+                                {{ $proveedor->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
             </div>
         </section>
 
@@ -575,6 +593,17 @@ document.addEventListener('DOMContentLoaded', function () {
         );
 
         const nombreTipo = (opcionSeleccionada?.dataset.nombre || '').trim().toLowerCase();
+
+        // El proveedor aplica solo a pedidos generales.
+        const esInternoOAlmacen = nombreTipo === 'pedido interno'
+            || nombreTipo.includes('almacen')
+            || nombreTipo.includes('almacén');
+
+        configurarSeccion(
+            document.getElementById('campo-proveedor'),
+            nombreTipo !== '' && !esInternoOAlmacen
+        );
+
         const mostrarPartidas = nombreTipo !== '';
         configurarSeccion(
             seccionPartidas,

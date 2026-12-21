@@ -22,6 +22,16 @@
     );
 @endphp
 
+<div class="pagina-interna">
+
+<div class="decoracion decoracion-superior"></div>
+<div class="decoracion decoracion-inferior"></div>
+
+<div class="linea-diagonal linea-superior-1"></div>
+<div class="linea-diagonal linea-superior-2"></div>
+<div class="linea-diagonal linea-inferior-1"></div>
+<div class="linea-diagonal linea-inferior-2"></div>
+
 <main class="formulario-card">
 
     <header class="formulario-header">
@@ -152,37 +162,6 @@
 
                 </div>
 
-                <div class="campo">
-
-                    <label for="estado_id">
-                        Estado
-                    </label>
-
-                    <select
-                        id="estado_id"
-                        name="estado_id"
-                        required
-                    >
-
-                        <option value="">
-                            Selecciona un estado
-                        </option>
-
-                        @foreach ($estados as $estado)
-
-                            <option
-                                value="{{ $estado->id }}"
-                                @selected(old('estado_id') == $estado->id)
-                            >
-                                {{ $estado->nombre_estado }}
-                            </option>
-
-                        @endforeach
-
-                    </select>
-
-                </div>
-
             </div>
 
         </section>
@@ -228,30 +207,6 @@
 
             </div>
 
-        </section>
-
-        {{-- INFORMACIÓN ADICIONAL --}}
-
-        <section class="formulario-seccion">
-
-            <h2 class="formulario-seccion-titulo">
-                Información adicional
-            </h2>
-
-            <div class="campo">
-
-                <label for="observaciones">
-                    Observaciones
-                </label>
-
-                <textarea
-                    id="observaciones"
-                    name="observaciones"
-                    rows="3"
-                    placeholder="Observaciones"
-                >{{ old('observaciones') }}</textarea>
-
-            </div>
         </section>
 
         {{-- DESTINATARIOS DEL OFICIO --}}
@@ -341,6 +296,8 @@
     </form>
 
 </main>
+
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

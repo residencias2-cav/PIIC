@@ -16,12 +16,11 @@ class OficioRutaService
 
         if (
             !is_array($conceptos) ||
-            count($conceptos) < 1 ||
-            count($conceptos) > 10
+            count($conceptos) < 1
         ) {
             throw ValidationException::withMessages([
                 'rutas.conceptos' =>
-                    'Debes registrar entre 1 y 10 conceptos de ruta.',
+                    'Debe registrarse por lo menos 1 concepto.',
             ]);
         }
 
@@ -36,7 +35,7 @@ class OficioRutaService
                 'trabajador_id' => $trabajadorId,
 
                 'tipo' => $concepto['tipo'],
-                'folio_ac' => $concepto['folio_ac'],
+                'pedido_id' => $concepto['pedido_id'],
                 'carta_porte' => $concepto['carta_porte'],
                 'factura' => $concepto['factura'],
                 'no_recoleccion' => $concepto['no_recoleccion'],
@@ -55,17 +54,18 @@ class OficioRutaService
 
         if (
             !is_array($conceptos) ||
-            count($conceptos) < 1 ||
-            count($conceptos) > 10
+            count($conceptos) < 1
         ) {
             throw ValidationException::withMessages([
                 'rutas.conceptos' =>
-                    'Debes registrar entre 1 y 10 conceptos.',
+                    'Debe registrarse por lo menos 1 concepto.',
             ]);
         }
 
         $ruta = $datos['ruta'];
         $trabajadorId = $datos['trabajador_id'];
+
+        $idsConservados = [];
 
         foreach ($conceptos as $concepto) {
 
@@ -73,7 +73,7 @@ class OficioRutaService
                 'ruta' => $ruta,
                 'trabajador_id' => $trabajadorId,
                 'tipo' => $concepto['tipo'],
-                'folio_ac' => $concepto['folio_ac'],
+                'pedido_id' => $concepto['pedido_id'],
                 'carta_porte' => $concepto['carta_porte'],
                 'factura' => $concepto['factura'],
                 'no_recoleccion' => $concepto['no_recoleccion'],
@@ -95,11 +95,18 @@ class OficioRutaService
                 }
 
                 $registro->update($valores);
+                $idsConservados[] = $registro->id;
 
             } else {
 
-                $oficio->oficiosRutas()->create($valores);
+                $idsConservados[] = $oficio->oficiosRutas()
+                    ->create($valores)->id;
             }
         }
+
+        // Eliminar los conceptos que el usuario quitó del formulario.
+        $oficio->oficiosRutas()
+            ->whereNotIn('id', $idsConservados)
+            ->delete();
     }
 }
