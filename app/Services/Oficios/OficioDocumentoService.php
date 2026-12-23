@@ -2,10 +2,11 @@
 
 namespace App\Services\Oficios;
 
+use App\Models\Catalogos\TipoOficio;
 use App\Models\Oficios\Oficios;
 use App\Models\Usuarios\Usuario;
+use App\Services\Usuarios\FirmaUsuarioService;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 class OficioDocumentoService
@@ -22,25 +23,23 @@ class OficioDocumentoService
         $oficio->load([
             'tipoOficio',
             'estado',
-
-            'oficiosProducto.proveedor',
-            'oficiosProducto.contrato',
-
-            'oficiosRepSe.contrato',
-            'oficiosRepSe.proveedor',
-            'oficiosRepSe.empresa',
-
-            'oficiosRutas.trabajador',
-            'oficiosRutas.pedido',
-            'oficiosComisiones',
             'lugarEmision',
             'creador.trabajador',
             'creador.gerencia',
         ]);
 
-        // El oficio de rutas tiene un formato propio (horizontal, en tabla).
-        if ($oficio->tipoOficio?->nombre === 'Oficios rutas') {
+        // Rutas, contratos y comisiones tienen formato propio y no dependen
+        // del destinatario.
+        if ($oficio->tipoOficio?->esRutas()) {
             return $this->generarRutas($oficio);
+        }
+
+        if ($oficio->tipoOficio?->esContrato()) {
+            return $this->generarContrato($oficio);
+        }
+
+        if ($oficio->tipoOficio?->esComision()) {
+            return $this->generarComision($oficio);
         }
 
         // Cargar información del destinatario.
@@ -57,9 +56,6 @@ class OficioDocumentoService
         // Nombre completo de la gerencia.
         $cargoDestinatario =
             $destinatario->gerencia?->nombre ?? '';
-
-        // Obtener datos específicos del oficio.
-        $detalle = $this->detalleParaPdf($oficio);
 
         // Preparar membrete institucional.
         $membrete = $this->obtenerMembrete();
@@ -78,12 +74,13 @@ class OficioDocumentoService
             ? "{$lugar->municipio}, {$lugar->estado}"
             : '';
 
+        $firmaElaborador = $this->firmaUsuario($creador);
+
         // Generar PDF.
         return Pdf::loadView(
             'Oficios.Oficios.reportes.pdf',
             [
                 'oficio' => $oficio,
-                'detalle' => $detalle,
 
                 'membrete' => $membrete,
 
@@ -94,6 +91,7 @@ class OficioDocumentoService
                 // Todavía no existe una relación histórica
                 // confirmada con el creador del oficio.
                 'nombreElaborador' => $nombreElaborador,
+                'firmaElaborador' => $firmaElaborador,
                 'cargoElaborador' => $gerenciaElaborador,
                 'lugarEmision' => $lugarEmision,
             ]
@@ -113,6 +111,7 @@ class OficioDocumentoService
         $oficio->load([
             'estado',
             'lugarEmision',
+            'creador.trabajador',
             'oficiosRutas' => fn ($consulta) => $consulta->orderBy('id'),
             'oficiosRutas.trabajador',
             'oficiosRutas.pedido.proveedor',
@@ -137,6 +136,7 @@ class OficioDocumentoService
                 'factura' => $registro->factura ? 'Sí' : 'No',
                 'no_recoleccion' => (string) $registro->no_recoleccion,
                 'observaciones' => (string) $registro->observaciones,
+                'recoleccion_completa' => $registro->recoleccion_completa ? 'Sí' : 'No',
             ];
         })->all();
 
@@ -177,10 +177,197 @@ class OficioDocumentoService
                 'nombreElaborador' => $oficio->creador
                     ? $this->nombreUsuario($oficio->creador)
                     : 'No registrado',
+                'firmaElaborador' => $this->firmaUsuario($oficio->creador),
             ]
         )
-            ->setPaper('a4', 'landscape')
+            // Carta horizontal: misma proporción que el membrete y el papel
+            // de uso común, para que al imprimir no se recorte ni se deforme.
+            ->setPaper('letter', 'landscape')
             ->output();
+    }
+
+    /**
+     * Generar el PDF de un contrato (compraventa o REPSE).
+     *
+     * El texto de las cláusulas está en la vista; aquí se reúnen los datos
+     * de la empresa, el proveedor y quien firma por la empresa (el usuario
+     * que elaboró el oficio).
+     */
+    private function generarContrato(Oficios $oficio): string
+    {
+        $esRepse = $oficio->tipoOficio->nombre === TipoOficio::REPSE;
+
+        $relacion = $esRepse ? 'oficiosRepSe' : 'oficiosProducto';
+
+        $oficio->load([
+            'estado',
+            'lugarEmision',
+            'creador.trabajador',
+            'creador.gerencia',
+            $relacion . '.empresa',
+            $relacion . '.proveedor',
+        ]);
+
+        if ($esRepse) {
+            $oficio->load('oficiosRepSe.contacto.trabajador');
+        }
+
+        $detalle = $oficio->getRelation($relacion)->first();
+
+        if ($detalle === null) {
+            throw new RuntimeException(
+                'El contrato no tiene sus datos registrados.'
+            );
+        }
+
+        $proveedor = $detalle->proveedor;
+
+        // Domicilio y contacto del proveedor: registro más reciente
+        // de datos del proveedor.
+        $contactoProveedor = $proveedor?->datosProveedor()
+            ->latest('fecha')
+            ->first();
+
+        $lugar = $oficio->lugarEmision;
+        $creador = $oficio->creador;
+        $cancelado = $oficio->estado?->nombre_estado === 'Cancelado';
+
+        return Pdf::loadView(
+            'Oficios.Contratos.reportes.pdf',
+            [
+                'esRepse' => $esRepse,
+                'oficio' => $oficio,
+                'detalle' => $detalle,
+                'membrete' => $this->obtenerMembrete(
+                    $cancelado
+                        ? config('oficios.contratos.membrete_cancelado_path')
+                        : null
+                ),
+
+                'empresa' => [
+                    'nombre' => $detalle->empresa?->nombre ?? '',
+                    'rfc' => $detalle->empresa?->rfc ?? '',
+                    'domicilio' => $detalle->empresa?->dom_fiscal ?? '',
+                ],
+
+                'proveedor' => [
+                    'nombre' => $proveedor?->razon_social
+                        ?: ($proveedor?->nombre ?? ''),
+                    'rfc' => $proveedor?->rfc ?? '',
+                    'domicilio' => $contactoProveedor?->direccion ?? '',
+                    'telefono' => $contactoProveedor?->telefono ?? '',
+                    'correo' => $contactoProveedor?->correo ?? '',
+                ],
+
+                'representante' => [
+                    'nombre' => $creador
+                        ? $this->nombreUsuario($creador)
+                        : 'No registrado',
+                    'cargo' => $creador?->gerencia?->nombre ?? '',
+                    'firma' => $this->firmaUsuario($creador),
+                ],
+
+                // REPSE: coordinador de Compras (contacto y testigo).
+                'coordinador' => $esRepse
+                    ? [
+                        'nombre' => $detalle->contacto
+                            ? $this->nombreUsuario($detalle->contacto)
+                            : '',
+                        'firma' => $this->firmaUsuario($detalle->contacto),
+                    ]
+                    : null,
+
+                'lugarEmision' => $lugar
+                    ? "{$lugar->municipio}, {$lugar->estado}"
+                    : '',
+            ]
+        )
+            ->setPaper('letter', 'portrait')
+            ->output();
+    }
+
+    /**
+     * Generar el PDF del oficio de comisión.
+     *
+     * Va dirigido al trabajador comisionado; firman quien elaboró el oficio
+     * y el comisionado. Si el comisionado tiene usuario con firma, se usa;
+     * si no, queda el recuadro vacío para firmar a mano.
+     */
+    private function generarComision(Oficios $oficio): string
+    {
+        $oficio->load([
+            'estado',
+            'lugarEmision',
+            'creador.trabajador',
+            'creador.gerencia',
+            'oficiosComisiones.comisionado',
+            'oficiosComisiones.vehiculo',
+        ]);
+
+        $detalle = $oficio->oficiosComisiones->first();
+
+        if ($detalle === null) {
+            throw new RuntimeException(
+                'El oficio de comisión no tiene sus datos registrados.'
+            );
+        }
+
+        $trabajador = $detalle->comisionado;
+
+        $nombreComisionado = $trabajador
+            ? trim(implode(' ', array_filter([
+                $trabajador->nombre,
+                $trabajador->apellido_paterno,
+                $trabajador->apellido_materno,
+            ])))
+            : '';
+
+        $usuarioComisionado = $trabajador
+            ? Usuario::where('trabajador_id', $trabajador->id)->first()
+            : null;
+
+        $lugar = $oficio->lugarEmision;
+        $creador = $oficio->creador;
+        $cancelado = $oficio->estado?->nombre_estado === 'Cancelado';
+
+        return Pdf::loadView(
+            'Oficios.Comisiones.reportes.pdf',
+            [
+                'oficio' => $oficio,
+                'detalle' => $detalle,
+                'membrete' => $this->obtenerMembrete(
+                    $cancelado
+                        ? config('oficios.comisiones.membrete_cancelado_path')
+                        : null
+                ),
+                'lugarEmision' => $lugar
+                    ? "{$lugar->municipio}, {$lugar->estado}"
+                    : '',
+                'vehiculo' => $detalle->vehiculo?->descripcion() ?? '',
+                'comisionado' => [
+                    'nombre' => $nombreComisionado,
+                    'firma' => $this->firmaUsuario($usuarioComisionado),
+                ],
+                'elaborador' => [
+                    'nombre' => $creador
+                        ? $this->nombreUsuario($creador)
+                        : 'No registrado',
+                    'cargo' => $creador?->gerencia?->nombre ?? '',
+                    'firma' => $this->firmaUsuario($creador),
+                ],
+            ]
+        )
+            ->setPaper('letter', 'portrait')
+            ->output();
+    }
+
+    /**
+     * Firma digital del usuario (usuarios.firma_path) como data URI,
+     * o null si no tiene una registrada.
+     */
+    private function firmaUsuario(?Usuario $usuario): ?string
+    {
+        return app(FirmaUsuarioService::class)->comoDataUri($usuario);
     }
 
     /**
@@ -242,111 +429,5 @@ class OficioDocumentoService
 
         return 'data:' . $mime . ';base64,' .
             base64_encode($contenido);
-    }
-
-    /**
-     * Obtener el detalle correspondiente al tipo.
-     */
-    private function detalleParaPdf(
-        Oficios $oficio
-    ): array {
-
-        $relacion = match (
-            $oficio->tipoOficio?->nombre
-        ) {
-            'Oficios RepSe' => 'oficiosRepSe',
-            'Oficios producto' => 'oficiosProducto',
-            'Oficios comisiones' => 'oficiosComisiones',
-            'Oficios rutas' => 'oficiosRutas',
-            default => null,
-        };
-
-        if ($relacion === null) {
-            return [];
-        }
-
-        $registro = $oficio
-            ->getRelation($relacion)
-            ->first();
-
-        if (!$registro) {
-            return [];
-        }
-
-        $detalle = [];
-
-        foreach (
-            $registro->getAttributes()
-            as $campo => $valor
-        ) {
-
-            if (
-                $campo === 'id' ||
-                str_ends_with($campo, '_id') ||
-                in_array($campo, [
-                    'created_at',
-                    'updated_at',
-                ], true) ||
-                $valor === null ||
-                $valor === ''
-            ) {
-                continue;
-            }
-
-            if ($campo === 'factura') {
-                $valor = (bool) $valor
-                    ? 'Sí'
-                    : 'No';
-            }
-
-            $detalle[Str::headline($campo)] =
-                (string) $valor;
-        }
-
-        // Referencias legibles.
-        $referencias = match ($relacion) {
-
-            'oficiosRepSe' => [
-                'Contrato' =>
-                    $registro->contrato?->nombre,
-
-                'Proveedor' =>
-                    $registro->proveedor?->nombre,
-
-                'Empresa' =>
-                    $registro->empresa?->nombre,
-            ],
-
-            'oficiosProducto' => [
-                'Proveedor' =>
-                    $registro->proveedor?->nombre,
-
-                'Contrato' =>
-                    $registro->contrato?->nombre,
-            ],
-
-            'oficiosRutas' => [
-                'Pedido' => $registro->pedido?->folio,
-                'Trabajador' =>
-                    $registro->trabajador
-                        ? trim(implode(' ', array_filter([
-                            $registro->trabajador->nombre,
-                            $registro->trabajador->apellido_paterno,
-                            $registro->trabajador->apellido_materno,
-                        ])))
-                        : null,
-            ],
-
-            default => [],
-        };
-
-        foreach ($referencias as $campo => $valor) {
-
-            if ($valor !== null && $valor !== '') {
-                $detalle[$campo] = $valor;
-            }
-        }
-
-        return $detalle;
     }
 }

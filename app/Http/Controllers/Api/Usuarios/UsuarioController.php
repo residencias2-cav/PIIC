@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Usuarios;
 
 use App\Http\Controllers\Controller;
 use App\Models\Usuarios\Usuario;
+use App\Services\Usuarios\FirmaUsuarioService;
 use Illuminate\Http\Request;
 use App\Http\Requests\Usuarios\{
     StoreUsuarioRequest,
@@ -134,7 +135,16 @@ class UsuarioController extends Controller
      */
     public function guardarWeb(StoreUsuarioRequest $request)
     {
-        Usuario::create($request->validated());
+        $datos = $request->safe()->except(['firma']);
+
+        $usuario = Usuario::create($datos);
+
+        if ($request->hasFile('firma')) {
+            app(FirmaUsuarioService::class)->guardar(
+                $usuario,
+                $request->file('firma')
+            );
+        }
 
         return redirect()
             ->route('admin.usuarios.index')
@@ -181,7 +191,22 @@ class UsuarioController extends Controller
         UpdateUsuarioRequest $request,
         Usuario $usuario
     ) {
-        $usuario->update($request->validated());
+        $datos = $request->safe()->except(['firma', 'quitar_firma']);
+
+        // Contraseña vacía: se conserva la actual.
+        if (blank($datos['contrasena'] ?? null)) {
+            unset($datos['contrasena']);
+        }
+
+        $usuario->update($datos);
+
+        $firmas = app(FirmaUsuarioService::class);
+
+        if ($request->hasFile('firma')) {
+            $firmas->guardar($usuario, $request->file('firma'));
+        } elseif ($request->boolean('quitar_firma')) {
+            $firmas->eliminar($usuario);
+        }
 
         return redirect()
             ->route('admin.usuarios.show', $usuario)

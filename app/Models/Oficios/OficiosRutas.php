@@ -22,6 +22,7 @@ class OficiosRutas extends Model
         'carta_porte',
         'factura',
         'no_recoleccion',
+        'recoleccion_completa',
         'observaciones'
     ];
 
@@ -29,6 +30,7 @@ class OficiosRutas extends Model
     {
         return [
             'factura' => 'boolean',
+            'recoleccion_completa' => 'boolean',
             'no_recoleccion' => 'integer'
         ];
     }

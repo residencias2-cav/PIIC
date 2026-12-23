@@ -45,6 +45,7 @@
             action="{{ route('admin.usuarios.store') }}"
             method="POST"
             class="usuario-form"
+            enctype="multipart/form-data"
         >
             @csrf
 
@@ -156,6 +157,24 @@
                         placeholder="Ingresa una contraseña"
                         required
                     >
+                </div>
+
+                <!-- FIRMA DIGITAL -->
+                <div class="usuario-campo usuario-campo-completo">
+                    <label for="firma">Firma digital (opcional)</label>
+
+                    <input
+                        type="file"
+                        name="firma"
+                        id="firma"
+                        accept="image/png,image/jpeg"
+                    >
+
+                    <small>
+                        Imagen escaneada de la firma en PNG o JPG, máximo 2 MB.
+                        Se usa en los oficios que elabore este usuario; si no
+                        tiene firma, en su lugar aparece su nombre.
+                    </small>
                 </div>
 
             </div>

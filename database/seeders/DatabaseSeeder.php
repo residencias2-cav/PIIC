@@ -41,6 +41,8 @@ class DatabaseSeeder extends Seeder
             InfContratoSeeder::class,
             ProveedorSeeder::class,
             ProveedorServicioSeeder::class,
+            DatosProveedorSeeder::class,
+            VehiculoSeeder::class,
             TrabajadorSeeder::class,
             UsuarioSeeder::class,
             PedidoSeeder::class,

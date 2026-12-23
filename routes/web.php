@@ -118,9 +118,6 @@ Route::middleware(['auth', '2fa.daily', AddPanelReturnLink::class])->group(funct
     Route::get('/panel', [PanelController::class, 'index'])
         ->name('panel');
 
-    Route::get('/seguridad', function () {
-        return view('auth.seguridad');
-    })->name('seguridad');
 
 
 //ADMINISTRACIÓN DE USUARIOS

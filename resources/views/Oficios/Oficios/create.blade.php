@@ -151,6 +151,9 @@
 
                             <option
                                 value="{{ $tipoOficio->id }}"
+                                data-folio="{{ $foliosPorTipo[$tipoOficio->id] ?? $siguienteFolio }}"
+                                data-seccion="{{ $tipoOficio->detalle()['seccion'] ?? '' }}"
+                                data-contrato="{{ $tipoOficio->usaCuerpo() ? '0' : '1' }}"
                                 @selected(old('tipo_oficio_id') == $tipoOficio->id)
                             >
                                 {{ $tipoOficio->nombre }}
@@ -191,7 +194,8 @@
 
             </div>
 
-            <div class="campo">
+            {{-- Se oculta en contratos y comisiones: su texto lo arma el PDF. --}}
+            <div class="campo" id="campo-cuerpo">
 
                 <label for="cuerpo">
                     Cuerpo del oficio
@@ -299,72 +303,15 @@
 
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
+<script
+    src="{{ asset('js/oficios/tipo-oficio.js') }}"
+    defer
+></script>
 
-    const selectorTipo = document.getElementById('tipo_oficio_id');
-
-    const secciones = {
-        '1': 'seccion-productos',
-        '2': 'seccion-repse',
-        '3': 'seccion-rutas',
-        '4': 'seccion-comisiones'
-    };
-
-    function mostrarDetalle() {
-
-        if (!selectorTipo) {
-            return;
-        }
-
-        const tipoId = selectorTipo.value;
-
-        // Ocultar y deshabilitar todas las secciones.
-        document.querySelectorAll('.detalle-oficio').forEach(function (seccion) {
-
-            seccion.style.display = 'none';
-
-            seccion.querySelectorAll('input, select, textarea').forEach(function (campo) {
-                campo.disabled = true;
-                campo.required = false;
-            });
-
-        });
-
-        // Buscar la sección correspondiente al ID seleccionado.
-        const idSeccion = secciones[tipoId];
-
-        if (!idSeccion) {
-            return;
-        }
-
-        const seccionActiva = document.getElementById(idSeccion);
-
-        if (seccionActiva) {
-
-            seccionActiva.style.display = 'block';
-
-            seccionActiva.querySelectorAll('input, select, textarea').forEach(function (campo) {
-
-                campo.disabled = false;
-
-                if (campo.dataset.required === 'true') {
-                    campo.required = true;
-                }
-
-            });
-
-        }
-
-    }
-
-    selectorTipo.addEventListener('change', mostrarDetalle);
-
-    // Inicializar al cargar la vista.
-    mostrarDetalle();
-
-});
-</script>
+<script
+    src="{{ asset('js/oficios/contratos-calculos.js') }}"
+    defer
+></script>
 
 <script
     src="{{ asset('js/oficios/destinatarios.js') }}"

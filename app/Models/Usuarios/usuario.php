@@ -9,13 +9,11 @@ use App\Models\Usuarios\Trabajador;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 
 class Usuario extends Authenticatable
 {
     use HasFactory;
     use Notifiable;
-    use TwoFactorAuthenticatable;
 
     protected $table = 'usuarios';
 
@@ -28,14 +26,13 @@ class Usuario extends Authenticatable
         'contrasena',
         'correo',
         'password',
+        'firma_path',
     ];
 
     protected $hidden = [
         'contrasena',
         'password',
         'remember_Token',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
         'email_2fa_code_hash',
         'created_at',
         'updated_at',
@@ -45,7 +42,6 @@ class Usuario extends Authenticatable
     {
         return [
             'contrasena' => 'hashed',
-            'two_factor_confirmed_at' => 'datetime',
             'email_2fa_expires_at' => 'datetime',
             'email_2fa_last_sent_at' => 'datetime',
             'email_2fa_attempts' => 'integer',

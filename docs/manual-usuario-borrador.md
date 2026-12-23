@@ -68,7 +68,7 @@ El perfil `sup_gcomp` conserva el rol de Supervisor. La gestión de la cola de C
 
 1. Desde el panel, elegir la opción para crear un pedido.
 2. Seleccionar el tipo de pedido.
-3. Completar la información general solicitada. La gerencia se obtiene de la relación del usuario cuando corresponde.
+3. Completar la información general solicitada. La gerencia se obtiene de la relación del usuario cuando corresponde. En los pedidos generales, seleccionar el **proveedor**, que es obligatorio; en pedidos internos y de almacén el campo no aparece.
 4. Agregar las partidas requeridas. Revisar cantidades, unidades, descripciones, uso y cualquier otro dato aplicable al tipo de pedido.
 5. Para los pedidos internos, completar también la información del servicio y sus fechas, cuando se solicite.
 6. Revisar el folio mostrado en el formulario. El valor mostrado antes de guardar es una estimación; el folio se genera al guardar el pedido.
@@ -124,7 +124,7 @@ No se debe interpretar `Rechazado` como un estado único. El sistema diferencia 
 
 El gerente de GComp atiende los pedidos de Compras a nivel global, además de conservar el alcance de su propia gerencia.
 
-- **Recibir:** registra que Compras tomó el pedido y lo cambia a `En proceso`.
+- **Recibir:** registra que Compras tomó el pedido, lo cambia a `En proceso` y le asigna automáticamente su folio de Compras (por ejemplo `GER-C-001/26`). Ese folio no se captura ni se modifica a mano; se consulta en la ficha del pedido y en **Folios de compras**.
 - **Devolver:** requiere observaciones y permite que el Supervisor corrija el pedido cuando el flujo lo habilite.
 - **Rechazar:** requiere observaciones y deja el pedido en `Rechazado por Compras`, sin opción de edición para el Supervisor.
 
@@ -156,26 +156,83 @@ La fecha y hora de creación no siempre equivale al inicio de la espera de la ac
 
 ## 8. Reportes de pedidos
 
-Desde la ficha de un pedido, utilizar la opción correspondiente para descargar:
-
-- **PDF:** reporte diseñado para consulta o impresión.
-- **Excel:** reporte tabular con información general, partidas y, cuando aplica, detalle del pedido interno.
+Desde la ficha de un pedido, utilizar la opción correspondiente para descargar el **PDF**, diseñado para consulta o impresión.
 
 El acceso al reporte conserva las mismas restricciones de consulta que el pedido. El nombre del archivo se construye a partir del folio. Si el reporte no se genera, informar el folio y el formato solicitado al área de soporte.
 
 ## 9. Oficios
 
-El módulo contiene formularios para distintos tipos de oficio. Cuando la opción esté habilitada para la cuenta:
+Pueden crear y consultar oficios el Gerente de Compras y el Gerente de DLyA. Están disponibles el **oficio general**, el **oficio de rutas**, el **oficio de comisión** y los contratos (**compraventa** y **REPSE**).
+
+### 9.1 Crear un oficio
 
 1. Abrir **Oficios** y elegir **Nuevo oficio**.
-2. Seleccionar el tipo y estado que correspondan.
-3. Capturar asunto, cuerpo y los datos específicos del tipo seleccionado.
-4. Seleccionar al menos un destinatario de la lista de usuarios con correo registrado.
-5. Guardar el oficio. El sistema genera el folio y envía a cada destinatario seleccionado un correo con el PDF adjunto.
-6. Volver al listado para consultar el oficio.
+2. Elegir el lugar de emisión. Si no aparece, seleccionar **+ Agregar otro lugar** y capturar municipio y estado.
+3. Elegir el tipo de oficio. El folio que se muestra es una estimación; el definitivo se asigna al guardar.
+4. Capturar asunto y cuerpo.
+5. Seleccionar al menos un destinatario de la lista de usuarios con correo registrado.
+6. Completar la sección del tipo elegido: rutas (9.2), contratos (9.2.1) o comisión (9.2.2).
+7. Guardar. El sistema asigna el folio, deja el oficio en estado "En espera" y envía a cada destinatario un correo con el PDF adjunto.
 
-No asumir que todos los oficios tienen el mismo formulario: los datos dependen del tipo de oficio.
-Si el envío falla total o parcialmente, el oficio queda registrado y el sistema muestra una advertencia. Consultar con soporte qué destinatarios recibieron el correo antes de solicitar otro envío, para evitar duplicados. El acceso específico de Compras y DLyA debe validarse con los permisos de la versión desplegada.
+Folios que asigna el sistema:
+
+| Tipo | Ejemplo |
+|---|---|
+| Oficio general | `GCOMP 013/26` (comparte el consecutivo con los contratos) |
+| Oficio de rutas | `ASIGNACION DE RUTA 033/24` (consecutivo y año) |
+| Contrato de compraventa o REPSE | `GCOMP 012/26` (un solo consecutivo para ambos contratos y el oficio general) |
+| Oficio de comisión | `GCOMP COM 004/26` (consecutivo propio y año) |
+
+Si el envío falla total o parcialmente, el oficio queda registrado y el sistema muestra una advertencia. Consultar con soporte qué destinatarios recibieron el correo antes de solicitar otro envío, para evitar duplicados.
+
+### 9.2 Oficio de rutas
+
+1. Capturar el nombre de la ruta y elegir al chofer designado.
+2. Agregar un concepto por cada pedido que se recolecta, con **+ Agregar concepto**. No hay límite de conceptos.
+3. En cada concepto, elegir el tipo de aviso y el **pedido adjunto**. Solo aparecen los pedidos que ya recibió Compras; cada opción muestra el folio de gerencia y el folio de Compras.
+4. Indicar carta porte, factura y número de recolección. Las observaciones son opcionales.
+5. **Recolección completa** inicia en "No". Cuando la ruta concluya, editar el oficio y cambiarla a "Sí".
+
+El PDF toma de cada pedido el proveedor, el proyecto y los dos folios.
+
+### 9.2.1 Contratos de compraventa y REPSE
+
+Solo el Gerente de Compras puede crear, editar o eliminar contratos. El Gerente de DLyA puede consultarlos y ver su PDF.
+
+Al elegir uno de estos tipos, el campo **Cuerpo del oficio** se oculta: el texto del contrato lo arma el sistema con los datos capturados.
+
+- **Compraventa:** elegir empresa y proveedor, describir los productos y capturar el monto total, el tipo de pago, el folio de factura y las fechas de entrega y firma.
+  - **Pago total:** el monto a pagar es el monto total.
+  - **Anticipo** (pago parcial): aparecen el porcentaje solicitado, cómo se pagará el resto, los días de notificación y el descuento. El monto a pagar se calcula con el porcentaje. El contrato agrega las cláusulas de garantía, verificación y rescisión; las dos últimas son texto fijo.
+- **REPSE:** elegir empresa y proveedor y capturar las declaraciones (objetos sociales, credencial, registro REPSE, actividad), el servicio, la vigencia, los montos, las condiciones de pago, los correos para facturas, el aviso de terminación, el contacto del contratante y la fecha de firma.
+
+El domicilio, teléfono y correo del proveedor se toman de sus **datos de proveedor**; si no están registrados, aparecen en blanco en el contrato. Firma por la empresa quien elabora el oficio.
+
+Algunos campos se llenan solos y se pueden corregir: el **total** del REPSE (precio + IVA en pesos), el **monto** de la compraventa (monto total × porcentaje) y la **vigencia** del REPSE (a partir de las fechas). Debajo de los campos de texto libre se muestra cómo se leerán en el contrato, para capturarlos de forma que la frase tenga sentido.
+
+### 9.2.2 Oficio de comisión
+
+Lo pueden crear el Gerente de Compras y el Gerente de DLyA. Como en los contratos, el campo **Cuerpo del oficio** se oculta: el texto lo arma el sistema.
+
+1. Elegir al **comisionado / chofer** de la lista de trabajadores y el **vehículo**.
+2. Describir la comisión y la ciudad destino. Se lee: "Solicitamos su apoyo para: *la comisión* a la ciudad de *ciudad destino*".
+3. Capturar los datos del oficio que solicita la comisión: folio, quién lo emite y su fecha.
+4. Capturar la fecha y hora de inicio y de término. Los **días de comisión** se calculan solos (días naturales, contando el día de inicio y el de término) y se pueden corregir.
+
+En el PDF firman quien elaboró el oficio (con su firma registrada o su nombre) y el comisionado. Si el comisionado no tiene una firma registrada en el sistema, su recuadro queda vacío para firmarlo a mano.
+
+Los vehículos no se dan de alta desde el sistema; si falta uno, solicitarlo a soporte.
+
+### 9.3 Consultar, ver el PDF y editar
+
+- En el listado, **Ver PDF** abre el documento en una pestaña nueva, sin descargarlo. Si el oficio tiene varios destinatarios, se elige de cuál ver el PDF.
+- **Editar** permite cambiar el estado del oficio, el lugar de emisión, el contenido y los datos de su tipo. Al terminar hay dos opciones: **Guardar cambios** (no envía correo) y **Guardar cambios y volver a enviar** (envía el PDF actualizado a los mismos destinatarios). Esta última pide confirmación antes de enviar, para evitar reenvíos por error.
+
+### 9.4 Firma en el PDF
+
+El PDF tiene un recuadro de firma para quien elaboró el oficio. Si su cuenta tiene una firma registrada (ver sección 10), aparece la imagen; si no, aparece su nombre.
+
+El oficio de rutas se imprime en hoja carta horizontal; el oficio general, los contratos y el oficio de comisión, en carta vertical.
 
 ## 10. Usuarios y seguridad de cuentas
 
@@ -189,6 +246,18 @@ Una vez validado, documentar:
 - Cómo solicitar ayuda para recuperar el acceso.
 
 No registrar contraseñas ni códigos de verificación en documentos o solicitudes de soporte.
+
+### 10.1 Registrar la firma digital de un usuario
+
+La firma se usa en los PDF de los oficios que elabora el usuario.
+
+1. Escanear la firma y guardarla como imagen PNG o JPG de máximo 2 MB. Se recomienda recortarla al trazo, con fondo blanco o transparente.
+2. Abrir **Administración de usuarios** y crear o editar al usuario.
+3. En **Firma digital**, seleccionar la imagen y guardar.
+
+Para reemplazarla, seleccionar otra imagen al editar. Para quitarla, marcar **Quitar la firma registrada**. La ficha del usuario indica si tiene firma registrada.
+
+Los escaneos originales pueden conservarse en una carpeta de la empresa fuera del sistema; PIIC guarda su propia copia en una ubicación privada.
 
 ## 11. Correos y notificaciones
 
@@ -215,4 +284,5 @@ Al solicitar soporte, incluir el folio, la acción realizada, la fecha aproximad
 | Versión | Fecha | Cambio |
 |---|---|---|
 | Borrador | 03/12/2026 | Estructura inicial basada en los flujos revisados del proyecto. |
+| Borrador | 22/12/2026 | Oficio general y de rutas, consulta del PDF desde el listado, firma digital de usuarios y retiro del reporte Excel. |
 

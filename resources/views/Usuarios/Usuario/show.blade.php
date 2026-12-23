@@ -58,6 +58,10 @@
                     <td>{{ $usuario->correo }}</td>
                 </tr>
                 <tr>
+                    <th>Firma digital</th>
+                    <td>{{ $usuario->firma_path ? 'Registrada' : 'Sin firma (se usa el nombre)' }}</td>
+                </tr>
+                <tr>
                     <th>Autenticación de dos factores</th>
                     <td>{{ $usuario->email_2fa_enabled ? 'Activada' : 'Desactivada' }}</td>
                 </tr>

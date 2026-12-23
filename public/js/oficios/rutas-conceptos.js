@@ -51,7 +51,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         nuevaFila.querySelectorAll('input, select')
             .forEach(function (campo) {
-                campo.value = '';
+                // Los campos con valor inicial (p. ej. Recolección
+                // completa = No) no se dejan vacíos.
+                campo.value = campo.dataset.valorInicial ?? '';
             });
 
         const campoId = nuevaFila.querySelector(

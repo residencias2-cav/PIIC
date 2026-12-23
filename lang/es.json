@@ -1,0 +1,14 @@
+{
+    "This action is unauthorized.": "No tienes permiso para realizar esta acción.",
+    "Unauthorized": "No autorizado",
+    "Forbidden": "Acceso denegado",
+    "Not Found": "Página no encontrada",
+    "Page Expired": "La página expiró. Vuelve a cargarla e inténtalo de nuevo.",
+    "Too Many Requests": "Demasiadas solicitudes. Espera un momento.",
+    "Server Error": "Error del servidor",
+    "Service Unavailable": "Servicio no disponible",
+    "Payment Required": "Pago requerido",
+    "The given data was invalid.": "Los datos enviados no son válidos.",
+    "(and :count more error)": "(y :count error más)",
+    "(and :count more errors)": "(y :count errores más)"
+}

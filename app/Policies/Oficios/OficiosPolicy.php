@@ -2,6 +2,7 @@
 
 namespace App\Policies\Oficios;
 
+use App\Models\Catalogos\TipoOficio;
 use App\Models\Oficios\Oficios;
 use App\Models\Usuarios\Usuario;
 
@@ -36,12 +37,30 @@ class OficiosPolicy
 
     public function update(Usuario $user, Oficios $oficios): bool
     {
-        return $this->puedeGestionarOficios($user);
+        return $this->puedeGestionarOficios($user)
+            && $this->puedeUsarTipo($user, $oficios->tipoOficio);
     }
 
     public function delete(Usuario $user, Oficios $oficios): bool
     {
-        return $this->puedeGestionarOficios($user);
+        return $this->puedeGestionarOficios($user)
+            && $this->puedeUsarTipo($user, $oficios->tipoOficio);
+    }
+
+    /**
+     * Tipos de oficio que el usuario puede elegir al crear o editar.
+     * Los contratos (compraventa y REPSE) son exclusivos de Compras.
+     * Uso: Gate::allows('usarTipo', [Oficios::class, $tipo]).
+     */
+    public function usarTipo(Usuario $user, ?TipoOficio $tipo): bool
+    {
+        return $this->puedeGestionarOficios($user)
+            && $this->puedeUsarTipo($user, $tipo);
+    }
+
+    private function puedeUsarTipo(Usuario $user, ?TipoOficio $tipo): bool
+    {
+        return ! $tipo?->esContrato() || $user->esGerenteCompras();
     }
 
     public function restore(Usuario $user, Oficios $oficios): bool

@@ -32,6 +32,8 @@ class StoreUsuarioRequest extends FormRequest
             'contrasena' => ['required', 'string', 'max:20'],
             'correo' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:255'],
+            // Imagen escaneada de la firma (opcional).
+            'firma' => ['nullable', 'file', 'mimes:png,jpg,jpeg', 'max:2048'],
         ];
     }
 
@@ -56,6 +58,9 @@ class StoreUsuarioRequest extends FormRequest
 
             'correo.required' => 'El correo es obligatorio.',
             'password.required' => 'La contraseña del correo es obligatoria.',
+
+            'firma.mimes' => 'La firma debe ser una imagen PNG o JPG.',
+            'firma.max' => 'La imagen de la firma no debe pesar más de 2 MB.',
 
             'twofa_code.required' => 'El código 2FA es obligatorio.',
             'twofa_attempts.required' => 'El número de intentos del 2FA es obligatorio.',

@@ -145,8 +145,8 @@
                                             return $nombre !== '' ? $nombre : $usuario->usuario;
                                         };
 
-                                        // El oficio de rutas tiene un solo formato para todos.
-                                        $destinatariosPdf = $oficio->tipoOficio?->nombre === 'Oficios rutas'
+                                        // Rutas y contratos tienen un solo PDF para todos.
+                                        $destinatariosPdf = $oficio->tipoOficio?->pdfEsIgualParaTodos()
                                             ? $oficio->destinatarios->take(1)
                                             : $oficio->destinatarios;
                                     @endphp
@@ -184,6 +184,8 @@
 
                                     @endif
 
+                                    {{-- Los contratos solo los edita o elimina Compras. --}}
+                                    @can('update', $oficio)
                                     <a
                                         href="{{ route(
                                             'oficios.edit',
@@ -193,8 +195,9 @@
                                     >
                                         Editar
                                     </a>
+                                    @endcan
 
-
+                                    @can('delete', $oficio)
                                     <form
                                         action="{{ route(
                                             'oficios.destroy',
@@ -215,6 +218,7 @@
                                         </button>
 
                                     </form>
+                                    @endcan
 
                                 </div>
 

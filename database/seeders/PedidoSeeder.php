@@ -12,6 +12,7 @@ use App\Models\Catalogos\TipoPedido;
 use App\Models\Catalogos\TipoServicio;
 use App\Models\Catalogos\Ubicacion;
 use App\Models\Proveedores\Proveedor;
+use App\Services\Compras\FolioComprasService;
 use App\Models\Catalogos\Unidad;
 use App\Models\Compras\Autorizacion;
 use App\Models\Compras\Pedido;
@@ -716,6 +717,15 @@ class PedidoSeeder extends Seeder
                 fechaPago: $fecha,
                 codigo: 'SEED-'.$pedido->id
             );
+        }
+
+        // Los pedidos ya recibidos por Compras tienen su folio de Compras,
+        // igual que al marcarlos como recibidos en el sistema.
+        if (in_array($estadoSolicitud, [
+            EstadoSolicitudPedido::EN_PROCESO,
+            EstadoSolicitudPedido::ATENDIDO,
+        ], true)) {
+            app(FolioComprasService::class)->crearPara($pedido);
         }
 
         if ($estadoSolicitud === EstadoSolicitudPedido::PENDIENTE_GERENCIA) {

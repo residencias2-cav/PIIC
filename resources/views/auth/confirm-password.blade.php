@@ -251,8 +251,7 @@
 
 
             <p class="confirmacion-descripcion">
-                Esta es una operación sensible. Para continuar
-                con la configuración de seguridad de tu cuenta,
+                Esta es una operación sensible. Para continuar,
                 confirma tu contraseña de acceso a PIIC.
             </p>
 
@@ -309,7 +308,7 @@
                 <div class="acciones">
 
                     <a
-                        href="{{ route('seguridad') }}"
+                        href="{{ route('panel') }}"
                         class="boton boton-secundario"
                     >
                         Cancelar

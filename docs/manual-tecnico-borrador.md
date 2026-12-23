@@ -17,10 +17,11 @@ PIIC es una aplicación web basada en Laravel para gestionar pedidos, autorizaci
 |---|---|---|
 | Flujo de pedidos y autorizaciones | Implementado en controladores, modelos, políticas y vistas. | Validar con los perfiles reales y datos del ambiente de publicación. |
 | Folios de pedidos y otros módulos | Servicio común de generación; pedido muestra folio estimado y genera el folio al guardar. | Confirmar prefijos por tipo y verificar concurrencia en la base de producción. |
-| Reportes de pedidos PDF y Excel | Rutas y controlador disponibles; PDF depende de un archivo de membrete. | Probar ambos formatos y revisar el recurso requerido en cada ambiente. |
+| Reportes de pedidos PDF | Ruta y controlador disponibles; depende del archivo de membrete. El reporte Excel se retiró. | Probar el PDF y revisar el membrete en cada ambiente. |
 | Segundo factor por correo | Código, desafío, límites y verificación diaria están implementados. | Validar canal de correo productivo y probar casos de extremo a extremo. |
 | Avisos por cambios de pedido | El servicio de seguimiento envía correo a la cuenta responsable de la siguiente fase y registra el resultado. | Probar las direcciones y el transporte del ambiente final; confirmar la matriz de eventos con el área funcional. |
-| Módulo general de oficios | Formularios existentes; al crear, guarda destinatarios seleccionados y envía el PDF generado como adjunto. Reporta fallos parciales. | Confirmar permisos y flujo departamental de Compras y DLyA; probar tipos y datos reales del formato. |
+| Oficio general y oficio de rutas | Funcionales: registro, edición, PDF con firma o nombre del elaborador, envío por correo y consulta del PDF desde el listado. | Probar con datos reales y las firmas escaneadas de los usuarios. |
+| Contratos (compraventa y REPSE) y oficio de comisión | Funcionales: formulario, PDF propio, firmas y campos calculados. | Revisión legal del texto de los contratos; cargar los vehículos reales. |
 | Administración de usuarios | Rutas web y formularios protegidos por permiso existen en el código. | Confirmar acceso, permisos, validaciones y experiencia funcional en el ambiente final. |
 
 ## 2. Tecnologías y arquitectura
@@ -77,7 +78,7 @@ Documentar los nombres y propósito de las variables sin publicar sus valores:
 
 - Conexión a base de datos.
 - URL y clave de aplicación.
-- Zona horaria y locale.
+- Zona horaria y locale. `APP_LOCALE=es`: los mensajes de Laravel (validación, inicio de sesión, contraseñas, páginas de error) están traducidos en `lang/es/` y `lang/es.json`. Los nombres legibles de los campos están en `lang/es/validation.php` (`attributes`).
 - Driver y parámetros de correo.
 - Driver de sesión, caché, colas y almacenamiento.
 - Parámetros de HTTPS y cookies, cuando correspondan.
@@ -90,16 +91,23 @@ Entidades principales observadas:
 
 | Entidad | Responsabilidad |
 |---|---|
-| `usuarios` | Credenciales, relación a trabajador/gerencia/tipo de usuario y preferencias de seguridad. |
+| `usuarios` | Credenciales, relación a trabajador/gerencia/tipo de usuario, preferencias de 2FA por correo y `firma_path` (referencia a la imagen de la firma digital, ver sección 17). |
 | `trabajadores` | Datos del trabajador asociado a una cuenta. |
 | `gerencias` y `tipo_usuarios` | Agrupación organizacional y perfiles utilizados por las reglas de acceso. |
-| `pedidos` | Datos generales, folio, tipo, solicitante, gerencia, estado de solicitud y estado operativo. |
+| `pedidos` | Datos generales, folio de gerencia, tipo, solicitante, gerencia, proveedor (`proveedor_id`, obligatorio solo en pedidos generales), estado de solicitud y estado operativo. |
 | `detalle_pedidos` | Partidas, cantidades, unidades, descripción, uso y seguimiento de surtido. |
 | `pedido_internos` | Detalle asociado a pedidos internos. |
 | `autorizacions` | Responsable, tipo, resultado, fecha y observaciones de cada autorización. |
 | `pedido_eventos` | Historial de transiciones y acciones de seguimiento. |
-| `folio_compras` | Referencia generada al recibir el pedido en Compras. |
-| `oficios` y tablas de detalle | Datos generales y detalles específicos según el tipo de oficio. |
+| `folio_compras` | Folio de Compras (`GER-C-NNN/AA`, único) generado automáticamente al recibir el pedido en Compras. No se captura a mano. |
+| `proveedors` | Catálogo de proveedores; un pedido general referencia uno. |
+| `oficios` | Datos generales: folio, fecha, asunto, cuerpo, tipo, estado, lugar de emisión (`lugar_emision_id`), elaborador (`created_by`) y borrado lógico. Ya no tiene observaciones generales. |
+| `oficios_rutas` | Un registro por concepto de la ruta: ruta, chofer (`trabajador_id`), pedido adjunto (`pedido_id`), tipo de aviso, carta porte, factura, número de recolección, recolección completa (por defecto "No") y observaciones opcionales. |
+| `destinatarios` | Usuarios que reciben cada oficio por correo. |
+| `lugares_emision` | Catálogo de municipio y estado desde donde se emite el oficio. |
+| `oficios_productos`, `oficios_repses` | Detalle de los contratos de compraventa y REPSE (sección 11.6). |
+| `oficios_comisiones` | Detalle del oficio de comisión: comisionado, vehículo, oficio solicitante, fechas y días (sección 11.7). |
+| `vehiculos` | Catálogo de vehículos para las comisiones; se llena con seeder. |
 
 Revisar las migraciones vigentes antes de mantener esta tabla. Las migraciones son la fuente de verdad para tipos, restricciones, índices y nulabilidad.
 
@@ -176,8 +184,39 @@ Las autorizaciones antiguas de Compras asignadas a una cuenta especial pueden re
 `FolioService` genera folios con el formato general `PREFIJO-001/26`:
 
 - Prefijo según el módulo o tipo.
-- Secuencia numérica con ceros a la izquierda.
+- Separador (guion por defecto; el oficio de rutas usa espacio).
+- Secuencia numérica con ceros a la izquierda; reinicia cada año.
 - Dos dígitos del año.
+
+Formatos vigentes:
+
+| Documento | Formato | Ejemplo | Consecutivo | Dónde se genera |
+|---|---|---|---|---|
+| Pedido (folio de gerencia) | `{GERENCIA}-NNN/AA` (almacén: `{GERENCIA}-ALM-NNN/AA`) | `GTI-001/26` | Por gerencia | `PedidoFolioService`, al guardar el pedido |
+| Folio de Compras | `GER-C-NNN/AA` | `GER-C-001/26` | Global | `FolioComprasService`, al recibir el pedido en Compras |
+| Oficio general | `GCOMP NNN/AA` | `GCOMP 013/26` | Global, compartido con los contratos | `OficioFolioService`, al guardar el oficio |
+| Oficio de rutas | `ASIGNACION DE RUTA NNN/AA` | `ASIGNACION DE RUTA 033/24` | Global | `OficioFolioService`, al guardar el oficio |
+| Contratos (compraventa y REPSE) | `GCOMP NNN/AA` | `GCOMP 012/26` | Global, compartido con el oficio general | `OficioFolioService`, al guardar el oficio |
+| Oficio de comisión | `GCOMP COM NNN/AA` | `GCOMP COM 004/26` | Global, propio | `OficioFolioService`, al guardar el oficio |
+
+Los prefijos de los oficios están en `config/oficios.php` (`generales`, `rutas`, `contratos` y `comisiones`, clave `prefijo_folio`). El folio de un oficio no cambia al editarlo, aunque se cambie su tipo.
+
+### 7.1 Pendiente de decisión: folios de oficios frente al sistema original
+
+En el sistema original cada tipo de oficio tenía su propia tabla y su propio contador, así que dos tipos podían tener el mismo folio. En PIIC todos los oficios se guardan en la tabla `oficios` y el folio es único, por lo que estos formatos chocan:
+
+| Folio original | Tipo (tabla original) | Choca con | Solución vigente |
+|---|---|---|---|
+| `GCOMP 001/ 26` | Oficio general (`oficios_generales`, contador `folios_ofg`) | Contratos de compraventa y REPSE, también `GCOMP NNN` | **Opción A (vigente):** oficio general y contratos comparten un solo consecutivo `GCOMP NNN/AA`. Los números se intercalan entre tipos. |
+| `GCOMP NNN` | Contrato de compraventa y contrato REPSE | Entre ellos y con el oficio general | Mismo consecutivo compartido. |
+
+**Opción B (propuesta):** el oficio general usa el código de la gerencia de quien lo crea (`GComp-001/26`, `DLyA-001/26`), con consecutivo propio por gerencia; los contratos conservan `GCOMP NNN/AA` sin compartir números. En el original todo salía como GCOMP porque era el sistema de Compras; en PIIC también crea oficios DLyA. Para aplicarla basta con dejar `generales.prefijo_folio` en `null`.
+
+Otras diferencias de formato con el original, también por confirmar:
+
+- El original deja un espacio después de la diagonal (`/ 26`); PIIC no (`/26`).
+- En el original el consecutivo no se reinicia cada año (es el id autoincremental de la tabla de folios); en PIIC vuelve a 001 cada año.
+- El original tiene un **oficio de incidencias** (`oficios_incidencias`, contador `folios_ofi`, folio `GCOMP INC001/ 26`, sin espacio entre `INC` y el número) que no existe en PIIC. Su prefijo `GCOMP INC` no choca con los demás.
 
 El servicio conserva la continuidad respecto de folios heredados sin año y considera folios con año cuando corresponden al año vigente. El formulario puede mostrar una estimación; la generación autoritativa ocurre al guardar.
 
@@ -235,19 +274,84 @@ Las notificaciones utilizan los valores cargados por `config/mail.php` desde `.e
 
 ## 11. Oficios
 
-Existe un módulo general de oficios con tipos y detalles específicos, incluidos Repse, productos, comisiones y rutas. El controlador obtiene catálogos, calcula el folio siguiente con prefijo `OFI`, guarda el oficio, el detalle y las relaciones de destinatarios en una transacción. Después, `OficioCorreoService` crea un PDF en memoria y lo envía como adjunto a cada usuario seleccionado que tenga una dirección válida.
+### 11.1 Acceso
 
-La implementación de permisos y flujo para crear oficios específicamente desde usuarios de Compras y DLyA debe revisarse como alcance propio. Antes de marcarlo como completado, documentar:
+`OficiosPolicy` permite consultar, crear, editar y eliminar oficios a dos perfiles: el Gerente de Compras (gerencia `GComp`) y el Gerente de DLyA. Los demás perfiles, incluido el administrador, no tienen acceso.
 
-1. Perfiles y permisos de consulta, creación, edición y envío.
-2. Tipos de oficio disponibles para cada departamento.
-3. Campos generales y campos específicos por tipo.
-4. Reglas de folio y generación del documento.
-5. Destinatarios seleccionados y tratamiento de datos de contacto.
-6. Validación del correo, generación del PDF en memoria y envío por SMTP.
-7. Registro de auditoría, reintentos manuales y errores de correo.
+Los contratos (compraventa y REPSE) solo los crea, edita y elimina el Gerente de Compras (`OficiosPolicy::usarTipo`); el Gerente de DLyA puede consultarlos y ver su PDF, pero no los ve como opción al crear un oficio.
 
-Las políticas genéricas de oficios deben revisarse junto con las rutas y middleware reales antes de concluir cuál es el acceso efectivo en producción.
+### 11.2 Componentes
+
+| Componente | Responsabilidad |
+|---|---|
+| `OficiosController` | Listado, formularios, registro y edición. Valida destinatarios y pedidos adjuntos, guarda en una transacción y después envía el correo. |
+| `OficioPdfController` | Muestra el PDF en una pestaña (`oficios.pdf.visualizar`) o lo descarga (`oficios.pdf.descargar`). |
+| `OficioFolioService` | Folio según el tipo (sección 7). |
+| `OficioRutaService` | Crea, actualiza y elimina los conceptos del oficio de rutas. |
+| `OficioDocumentoService` | Genera el PDF. El oficio general se personaliza por destinatario; rutas, contratos y comisión usan un formato propio, igual para todos. |
+| `OficioCorreoService` | Envía el PDF adjunto a cada destinatario con correo válido. En rutas genera el PDF una sola vez. |
+| `config/oficios.php` | Rutas de los membretes y el identificador del folio de rutas. |
+
+### 11.3 Registro
+
+1. Se valida el formulario y que cada destinatario tenga un correo válido.
+2. En rutas, cada pedido adjunto debe ser visible para el usuario (`PedidoQueryService`) y **estar recibido por Compras** (tener folio de Compras).
+3. En una transacción: se resuelve el lugar de emisión (puede crearse uno nuevo), se genera el folio, se crea el oficio con estado "En espera" y se guardan el detalle y los destinatarios.
+4. Fuera de la transacción se envía el correo. Si falla, el oficio queda guardado y se muestra una advertencia.
+
+El estado no se elige al crear; se cambia al editar. Al editar no se modifican los destinatarios ni se reenvía el correo.
+
+### 11.4 Oficio de rutas
+
+Cada concepto toma de su pedido el proveedor, el proyecto, el folio de Compras y el folio de gerencia. "Recolección completa" inicia en "No" y se actualiza al editar, cuando la ruta concluye.
+
+El PDF usa hoja carta horizontal (279.4 × 215.9 mm), la misma proporción que el membrete horizontal. La tabla usa anchos en porcentaje y márgenes mayores al área no imprimible de una impresora, por lo que no se recorta. Si los conceptos no caben, continúan en otra página. El oficio general usa carta vertical.
+
+Si el estado del oficio es "Cancelado", el PDF usa el membrete de cancelado.
+
+### 11.5 Membretes
+
+Los membretes están en `public/images/` (vertical, horizontal y sus versiones de cancelado). Deben estar a una resolución de impresión (unos 200 DPI): una imagen demasiado grande hace que cada PDF pese varios MB y el envío por correo puede exceder el tiempo de espera. Los originales en alta resolución se respaldaron en `storage/app/membretes-originales/`.
+
+### 11.6 Contratos (compraventa y REPSE)
+
+Ambos tipos generan un contrato en PDF (carta vertical) cuyo texto está en `resources/views/Oficios/Contratos/reportes/pdf.blade.php`, basado en el contrato del sistema original. No usan el cuerpo del oficio: el formulario lo oculta.
+
+| Tipo | Tabla | Datos que captura |
+|---|---|---|
+| Contrato compraventa | `oficios_productos` | Empresa, proveedor, productos, monto total, IVA (%), tipo de pago, monto a pagar, folio de factura, fecha de entrega y fecha de firma. Solo con pago de **Anticipo** (pago parcial): porcentaje, cómo se pagará el resto, días de notificación y descuento (%); el PDF agrega las cláusulas cuarta a sexta. Con **Pago total**, el modelo guarda porcentaje = 100 y deja vacíos los demás. |
+| Contrato REPSE | `oficios_repses` | Empresa, proveedor, objetos sociales, credencial, registro REPSE, folio y actividad especializada, servicio a realizar, vigencia y fechas, servicios prestados, precio, IVA, total, observaciones, plazo de pago, correos para facturas, aviso de terminación, contacto del contratante y fecha de firma. |
+
+Datos que el PDF toma de otros registros:
+
+- Empresa: nombre, RFC y domicilio fiscal (`empresas`).
+- Proveedor: razón social y RFC (`proveedors`); domicilio, teléfono y correo del registro más reciente de `datos_proveedors`.
+- Representante de la empresa: el usuario que elaboró el oficio, con su firma digital o su nombre.
+- Coordinador de Compras (REPSE, contacto del contratante y testigo): un usuario de la gerencia `GComp` (`oficios_repses.contacto_usuario_id`), con su firma digital o su nombre.
+
+Firmas: las personas registradas en el sistema (elaborador y coordinador) llevan su firma digital o su nombre dentro del recuadro. Las personas ajenas a la empresa o no registradas (proveedor/contratista y el primer testigo del REPSE) tienen un recuadro vacío para firmar.
+
+Campos calculados (`public/js/oficios/contratos-calculos.js`): el total del REPSE (precio + IVA en pesos), el monto de la compraventa (monto total × porcentaje) y la vigencia del REPSE (a partir de las fechas) se llenan solos y siguen siendo editables; si el usuario los cambia a mano, se respeta su valor.
+- Ciudad de firma y jurisdicción: el lugar de emisión del oficio.
+
+`TipoOficio` concentra los nombres de los tipos y, para cada uno, el campo del formulario, la relación y la sección que se muestra. Usar sus constantes en lugar de escribir el nombre como texto.
+
+### 11.7 Oficio de comisión
+
+Lo crean el Gerente de Compras y el Gerente de DLyA. Tabla `oficios_comisiones` (migración `2026_12_22_150100_completar_oficios_comisiones`). No usa el cuerpo del oficio: el texto lo arma `resources/views/Oficios/Comisiones/reportes/pdf.blade.php` (carta vertical, basado en el oficio del sistema original). El PDF es el mismo para todos los destinatarios.
+
+| Campo | Contenido |
+|---|---|
+| `trabajador_id` | Comisionado o chofer, de la tabla `trabajadors` (todos los trabajadores; la tabla no tiene puesto). |
+| `vehiculo_id` | Vehículo del catálogo `vehiculos` (solo activos). |
+| `comision`, `ciudad_destino` | Qué se hará y a dónde. |
+| `oficio_solicitante`, `emite_oficio`, `fecha_oficio` | Folio, emisor y fecha del oficio que solicita la comisión. Son texto: ese oficio puede ser externo a PIIC. |
+| `fecha_hora_inicio`, `fecha_hora_termino` | Inicio y término; el término no puede ser anterior al inicio. |
+| `dias` | Días naturales de la comisión, contando el día de inicio y el de término. Se calcula en el formulario (`data-calculo="dias"`) y se puede corregir. |
+
+Catálogo `vehiculos` (migración `2026_12_22_150000_create_vehiculos_table`): número económico (opcional, único), marca, modelo, año, placas (únicas), color y `activo`. No tiene pantallas; se llena con `VehiculoSeeder` (los registros incluidos son de ejemplo y deben reemplazarse por los reales).
+
+Firmas: el elaborador lleva su firma digital o su nombre. El comisionado lleva la firma del usuario ligado a su trabajador (`usuarios.trabajador_id`) si existe y tiene firma; si no, un recuadro vacío para firmar a mano. Si el oficio está cancelado se usa `comisiones.membrete_cancelado_path`.
 
 ## 12. Administración de usuarios
 
@@ -265,6 +369,10 @@ Antes de publicar el flujo como disponible, comprobar:
 - Pruebas de acceso no autorizado y de cada operación.
 
 No confundir estos formularios web con rutas API antiguas que puedan tener reglas de autorización diferentes.
+
+Los formularios de creación y edición incluyen un campo para seleccionar la imagen de la firma digital del usuario (sección 17).
+
+La verificación en dos pasos con aplicación autenticadora (Fortify TOTP) se retiró: no se usaba por restricciones de la empresa. Se eliminaron sus columnas (`two_factor_*`), la página `/seguridad` y el trait `TwoFactorAuthenticatable`. La única verificación en dos pasos es la de correo (sección 9).
 
 ## 13. Seguridad, registros y privacidad
 
@@ -320,6 +428,37 @@ Completar según el procedimiento aprobado por infraestructura:
 | Versión | Fecha | Cambio |
 |---|---|---|
 | Borrador | 03/12/2026 | Estructura inicial basada en el repositorio y los flujos revisados. |
+| Borrador | 22/12/2026 | Oficio general y de rutas, folios por tipo, folio de Compras automático, proveedor en pedidos, firmas digitales y retiro del 2FA con aplicación. |
+
+## 17. Firmas digitales
+
+Los PDF de oficios llevan un recuadro de firma para el usuario que elaboró el oficio. Si el usuario tiene una firma registrada, la imagen aparece en el recuadro y su nombre debajo. Si no tiene, el recuadro muestra su nombre.
+
+### 17.1 Dónde se guardan
+
+| Qué | Dónde |
+|---|---|
+| Imagen que usa el sistema | `storage/app/private/firmas/{id del usuario}.png` (o `.jpg`). Es el disco privado `local`: no es accesible desde el navegador. |
+| Referencia en la base de datos | `usuarios.firma_path`, con la ruta relativa al disco (por ejemplo `firmas/7.png`). |
+| Escaneos originales | Pueden guardarse fuera del sistema, en una carpeta de la empresa con acceso restringido. El sistema no depende de ellos: al subir la firma guarda su propia copia. |
+
+No colocar las firmas en `public/`, porque cualquiera con la dirección podría descargarlas.
+
+### 17.2 Cómo se registran
+
+Desde **Administración de usuarios**, al crear o editar un usuario, seleccionar la imagen en el campo **Firma digital** y guardar. Formatos aceptados: PNG o JPG, máximo 2 MB. Recomendado: PNG con fondo blanco o transparente, recortado al trazo de la firma.
+
+Al editar se puede reemplazar la firma (seleccionando otra imagen) o quitarla (casilla "Quitar la firma registrada"). Al reemplazarla, el archivo anterior se elimina.
+
+### 17.3 Componentes
+
+- `FirmaUsuarioService` (`app/Services/Usuarios`): guarda, reemplaza, elimina y lee la firma.
+- `UsuarioController::guardarWeb` y `actualizarWeb`: reciben el archivo del formulario.
+- `OficioDocumentoService`: incrusta la firma en el PDF.
+
+### 17.4 Respaldo
+
+Incluir `storage/app/private/firmas/` en los respaldos del servidor. Si se pierde la carpeta, los PDF muestran el nombre del usuario en lugar de la firma hasta que se vuelva a subir.
 
 
 ---

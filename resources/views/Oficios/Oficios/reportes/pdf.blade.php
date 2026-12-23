@@ -147,8 +147,24 @@
             letter-spacing: 1px;
         }
 
-        .espacio-firma {
-            height: 65px;
+        /* Recuadro donde va la firma digital (o el nombre, si no hay firma). */
+        .firma-recuadro {
+            width: 75mm;
+            height: 24mm;
+            margin: 8px auto 6px;
+
+            border: 1px solid #1e293b;
+            border-collapse: collapse;
+        }
+
+        .firma-recuadro td {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .firma-recuadro img {
+            max-width: 69mm;
+            max-height: 20mm;
         }
 
         .nombre-elaborador {
@@ -244,11 +260,23 @@
                 ATENTAMENTE
             </div>
 
-            <div class="espacio-firma"></div>
+            <table class="firma-recuadro">
+                <tr>
+                    <td>
+                        @if (!empty($firmaElaborador))
+                            <img src="{{ $firmaElaborador }}" alt="">
+                        @else
+                            <span class="nombre-elaborador">{{ $nombreElaborador }}</span>
+                        @endif
+                    </td>
+                </tr>
+            </table>
 
-            <div class="nombre-elaborador">
-                {{ $nombreElaborador }}
-            </div>
+            @if (!empty($firmaElaborador))
+                <div class="nombre-elaborador">
+                    {{ $nombreElaborador }}
+                </div>
+            @endif
 
             @if (!empty($cargoElaborador))
                 <div class="cargo-elaborador">

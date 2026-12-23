@@ -2,8 +2,6 @@
 
 namespace App\Models\Catalogos;
 
-use App\Models\Oficios\OficiosProductos;
-use App\Models\Oficios\OficiosRepse;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,13 +22,6 @@ class Contrato extends Model
         'created_at',
     ];
 
-    public function oficiosProducto()
-    {
-        return $this->hasMany(OficiosProductos::class);
-    }
-
-    public function oficiosRepSe()
-    {
-        return $this->hasMany(OficiosRepse::class);
-    }
+    // Los oficios de contratos ya no referencian este catálogo: el tipo de
+    // contrato (compraventa o REPSE) es el tipo de oficio.
 }

@@ -14,19 +14,11 @@
             'factura' => $registro->factura ? '1' : '0',
             'no_recoleccion' => $registro->no_recoleccion,
             'observaciones' => $registro->observaciones,
+            'recoleccion_completa' => $registro->recoleccion_completa ? '1' : '0',
         ];
     })->values()->all();
 
     $tipoSeleccionado = old('tipo_oficio_id', $oficio->tipo_oficio_id);
-    $nombreTipo = $tiposOficio->firstWhere('id', $tipoSeleccionado)?->nombre
-        ?? $oficio->tipoOficio?->nombre;
-
-    $secciones = [
-        'Oficios repse' => 'seccion-repse',
-        'Oficios productos' => 'seccion-productos',
-        'Oficios comisiones' => 'seccion-comisiones',
-        'Oficios rutas' => 'seccion-rutas',
-    ];
 @endphp
 
 <!DOCTYPE html>
@@ -147,6 +139,8 @@
                         @foreach ($tiposOficio as $tipoOficio)
                             <option
                                 value="{{ $tipoOficio->id }}"
+                                data-seccion="{{ $tipoOficio->detalle()['seccion'] ?? '' }}"
+                                data-contrato="{{ $tipoOficio->usaCuerpo() ? '0' : '1' }}"
                                 @selected($tipoSeleccionado == $tipoOficio->id)
                             >
                                 {{ $tipoOficio->nombre }}
@@ -199,7 +193,8 @@
                 >
             </div>
 
-            <div class="campo">
+            {{-- Se oculta en contratos y comisiones: su texto lo arma el PDF. --}}
+            <div class="campo" id="campo-cuerpo">
                 <label for="cuerpo">Cuerpo del oficio</label>
 
                 <textarea
@@ -231,37 +226,28 @@
 
         </section>
 
-        {{-- DETALLE REPSE --}}
+        {{-- CONTRATO REPSE --}}
         <section
             id="seccion-repse"
-            class="formulario-seccion"
+            class="formulario-seccion detalle-oficio"
             style="display: none;"
         >
-            <h2 class="formulario-seccion-titulo">
-                Detalle REPSE
-            </h2>
-
             @include('Oficios.OficiosRepse._form', [
-                'contratos' => $contratos,
                 'proveedores' => $proveedores,
                 'empresas' => $empresas,
                 'detalleRepse' => $oficio->oficiosRepSe->first(),
             ])
         </section>
 
-        {{-- DETALLE PRODUCTOS --}}
+        {{-- CONTRATO DE COMPRAVENTA --}}
         <section
             id="seccion-productos"
-            class="formulario-seccion"
+            class="formulario-seccion detalle-oficio"
             style="display: none;"
         >
-            <h2 class="formulario-seccion-titulo">
-                Detalle Productos
-            </h2>
-
             @include('Oficios.OficiosProductos._form', [
-                'contratos' => $contratos,
                 'proveedores' => $proveedores,
+                'empresas' => $empresas,
                 'detalleProducto' => $oficio->oficiosProducto->first(),
             ])
         </section>
@@ -269,14 +255,12 @@
         {{-- DETALLE COMISIONES --}}
         <section
             id="seccion-comisiones"
-            class="formulario-seccion"
+            class="formulario-seccion detalle-oficio"
             style="display: none;"
         >
-            <h2 class="formulario-seccion-titulo">
-                Detalle Comisiones
-            </h2>
-
             @include('Oficios.OficiosComisiones._form', [
+                'trabajadores' => $trabajadores,
+                'vehiculos' => $vehiculos,
                 'detalleComision' => $oficio->oficiosComisiones->first(),
             ])
         </section>
@@ -284,7 +268,7 @@
         {{-- DETALLE RUTAS --}}
         <section
             id="seccion-rutas"
-            class="formulario-seccion"
+            class="formulario-seccion detalle-oficio"
             style="display: none;"
         >
             <h2 class="formulario-seccion-titulo">
@@ -311,9 +295,25 @@
 
             <button
                 type="submit"
-                class="btn btn-principal"
+                class="btn btn-secundario"
             >
-                Actualizar oficio
+                Guardar cambios
+            </button>
+
+            {{-- Reenvía el PDF actualizado a los mismos destinatarios.
+                 Pide confirmación con el aviso del sistema. --}}
+            @php
+                $totalDestinatarios = $oficio->destinatarios()->count();
+            @endphp
+
+            <button
+                type="submit"
+                name="reenviar"
+                value="1"
+                class="btn btn-principal"
+                data-system-confirm="Se guardarán los cambios y se enviará nuevamente el PDF a {{ $totalDestinatarios }} {{ $totalDestinatarios === 1 ? 'destinatario' : 'destinatarios' }}, que ya lo recibieron antes. ¿Deseas continuar?"
+            >
+                Guardar cambios y volver a enviar
             </button>
 
         </div>
@@ -324,49 +324,15 @@
 
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
+<script
+    src="{{ asset('js/oficios/tipo-oficio.js') }}"
+    defer
+></script>
 
-    const selectorTipo = document.getElementById('tipo_oficio_id');
-
-    const secciones = {
-        'Oficios RepSe': 'seccion-repse',
-        'Oficios producto': 'seccion-productos',
-        'Oficios comisiones': 'seccion-comisiones',
-        'Oficios rutas': 'seccion-rutas'
-    };
-
-    function mostrarSeccion() {
-
-        const tipoSeleccionado = selectorTipo.options[
-            selectorTipo.selectedIndex
-        ].text.trim();
-
-        Object.entries(secciones).forEach(([tipo, idSeccion]) => {
-
-            const seccion = document.getElementById(idSeccion);
-
-            if (!seccion) return;
-
-            const activa = tipo === tipoSeleccionado;
-
-            seccion.style.display = activa ? 'block' : 'none';
-
-            seccion.querySelectorAll('input, select, textarea').forEach(campo => {
-                campo.disabled = !activa;
-
-                campo.required = activa &&
-                campo.dataset.required === 'true';
-            });
-        });
-    }
-
-    selectorTipo.addEventListener('change', mostrarSeccion);
-
-    mostrarSeccion();
-
-});
-</script>
+<script
+    src="{{ asset('js/oficios/contratos-calculos.js') }}"
+    defer
+></script>
 
 <script
     src="{{ asset('js/oficios/rutas-conceptos.js') }}"
@@ -377,6 +343,8 @@ document.addEventListener('DOMContentLoaded', function () {
     src="{{ asset('js/oficios/lugar-emision.js') }}"
     defer
 ></script>
+
+@include('Components.system-dialogs')
 
 </body>
 </html>

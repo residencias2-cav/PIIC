@@ -3,28 +3,31 @@
 namespace Database\Seeders;
 
 use App\Models\Catalogos\TipoOficio;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class TipoOficioSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Tipos de oficio. El orden se conserva para mantener los mismos ids.
      */
     public function run(): void
     {
-        $tipooficios = [
-            'Oficios producto',
-            'Oficios RepSe',
-            'Oficios rutas',
-            'Oficios comisiones',
-            'Oficios generales',
-            ];
+        // Nombres anteriores de los contratos (bases ya sembradas).
+        TipoOficio::where('nombre', 'Oficios producto')
+            ->update(['nombre' => TipoOficio::COMPRAVENTA]);
+        TipoOficio::where('nombre', 'Oficios RepSe')
+            ->update(['nombre' => TipoOficio::REPSE]);
 
-        foreach ($tipooficios as $nombre) {
-                TipoOficio::firstOrCreate([
-                    'nombre' => $nombre
-                ]);
+        $tipos = [
+            TipoOficio::COMPRAVENTA,
+            TipoOficio::REPSE,
+            TipoOficio::RUTAS,
+            TipoOficio::COMISIONES,
+            TipoOficio::GENERAL,
+        ];
+
+        foreach ($tipos as $nombre) {
+            TipoOficio::firstOrCreate(['nombre' => $nombre]);
         }
     }
 }

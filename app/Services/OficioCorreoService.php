@@ -23,6 +23,7 @@ class OficioCorreoService
     {
         // Obtener destinatarios y sus relaciones.
         $oficio->load([
+            'tipoOficio',
             'destinatarios.trabajador',
             'destinatarios.gerencia',
         ]);
@@ -48,13 +49,25 @@ class OficioCorreoService
 
         $destinatariosFallidos = [];
 
+        // Rutas y contratos no se personalizan por destinatario:
+        // el PDF se genera una sola vez y se reutiliza.
+        $esRutas = (bool) $oficio->tipoOficio?->pdfEsIgualParaTodos();
+        $pdfComun = null;
+
         foreach ($destinatarios as $destinatario) {
             try {
-                // Generar un PDF exclusivo para este destinatario.
-                $pdf = $this->documentos->generar(
-                    $oficio,
-                    $destinatario
-                );
+                // Generar un PDF exclusivo para este destinatario
+                // (o reutilizar el común en rutas).
+                $pdf = $esRutas && $pdfComun !== null
+                    ? $pdfComun
+                    : $this->documentos->generar(
+                        $oficio,
+                        $destinatario
+                    );
+
+                if ($esRutas) {
+                    $pdfComun = $pdf;
+                }
 
                 // Enviar únicamente su PDF.
                 Notification::send(

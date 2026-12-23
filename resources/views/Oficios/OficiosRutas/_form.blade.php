@@ -18,6 +18,7 @@
                 'factura' => '',
                 'no_recoleccion' => '',
                 'observaciones' => '',
+                'recoleccion_completa' => '0',
             ],
         ]
     );
@@ -143,6 +144,9 @@
                                 @selected((string) ($concepto['pedido_id'] ?? '') === (string) $pedido->id)
                             >
                                 {{ $pedido->folio }}
+                                @if ($pedido->folioCompras)
+                                    · {{ $pedido->folioCompras->folio }}
+                                @endif
                             </option>
                         @endforeach
                     </select>
@@ -208,6 +212,23 @@
                         value="{{ $concepto['observaciones'] ?? '' }}"
                         maxlength="100"
                     >
+                </div>
+
+                <div class="campo">
+                    <label>Recolección completa</label>
+
+                    <select
+                        name="rutas[conceptos][{{ $indice }}][recoleccion_completa]"
+                        data-campo="recoleccion_completa"
+                        data-valor-inicial="0"
+                    >
+                        <option value="0"
+                            @selected((string) ($concepto['recoleccion_completa'] ?? '0') !== '1')
+                        >No</option>
+                        <option value="1"
+                            @selected((string) ($concepto['recoleccion_completa'] ?? '0') === '1')
+                        >Sí</option>
+                    </select>
                 </div>
 
             </div>

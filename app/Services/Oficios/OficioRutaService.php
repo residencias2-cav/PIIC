@@ -41,6 +41,8 @@ class OficioRutaService
                 'no_recoleccion' => $concepto['no_recoleccion'],
                 'observaciones' =>
                     $concepto['observaciones'] ?? null,
+                'recoleccion_completa' =>
+                    (bool) ($concepto['recoleccion_completa'] ?? false),
             ]);
         }
     }
@@ -79,6 +81,8 @@ class OficioRutaService
                 'no_recoleccion' => $concepto['no_recoleccion'],
                 'observaciones' =>
                     $concepto['observaciones'] ?? null,
+                'recoleccion_completa' =>
+                    (bool) ($concepto['recoleccion_completa'] ?? false),
             ];
 
             if (!empty($concepto['id'])) {

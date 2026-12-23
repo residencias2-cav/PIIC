@@ -21,7 +21,8 @@ class FolioService
     public function generar(
         string $prefijo,
         int $numero,
-        int $digitos = 3
+        int $digitos = 3,
+        string $separador = '-'
     ): string {
         $numeroFormateado = str_pad(
             (string) $numero,
@@ -31,8 +32,9 @@ class FolioService
         );
 
         return sprintf(
-            '%s-%s/%s',
+            '%s%s%s/%s',
             $prefijo,
+            $separador,
             $numeroFormateado,
             $this->anioCorto()
         );
@@ -49,13 +51,15 @@ class FolioService
     public function generarSiguiente(
         string $prefijo,
         iterable $folios,
-        int $digitos = 3
+        int $digitos = 3,
+        string $separador = '-'
     ): string {
-        $prefijo = trim($prefijo, '-');
+        $prefijo = trim($prefijo, '- ');
         $prefijoRegex = preg_quote($prefijo, '/');
+        $separadorRegex = preg_quote($separador, '/');
         $patrones = [
-            '/^'.$prefijoRegex.'-(\d+)$/i',
-            '/^'.$prefijoRegex.'-(\d+)\/'
+            '/^'.$prefijoRegex.$separadorRegex.'(\d+)$/i',
+            '/^'.$prefijoRegex.$separadorRegex.'(\d+)\s*\/\s*'
                 .preg_quote($this->anioCorto(), '/').'$/i',
         ];
         $ultimoNumero = 0;
@@ -72,6 +76,6 @@ class FolioService
             }
         }
 
-        return $this->generar($prefijo, $ultimoNumero + 1, $digitos);
+        return $this->generar($prefijo, $ultimoNumero + 1, $digitos, $separador);
     }
 }

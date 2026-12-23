@@ -17,7 +17,9 @@ class StoreOficiosRequest extends FormRequest
             // INFORMACIÓN GENERAL
 
             'asunto' => ['required', 'string', 'max:200'],
-            'cuerpo' => ['required', 'string'],
+            ...ReglasOficio::cuerpo(
+                \App\Models\Catalogos\TipoOficio::find($this->input('tipo_oficio_id'))
+            ),
 
             'tipo_oficio_id' => [
                 'required',
@@ -63,63 +65,15 @@ class StoreOficiosRequest extends FormRequest
                 'max:100',
             ],
 
-            // DETALLE REPSE
+            // CONTRATOS (REPSE y compraventa)
 
-            'repse' => ['nullable', 'array'],
-
-            'repse.fecha_firma' => ['required_with:repse', 'date'],
-            'repse.contrato_id' => ['required_with:repse', 'integer', 'exists:contratos,id'],
-            'repse.proveedor_id' => ['required_with:repse', 'integer', 'exists:proveedores,id'],
-            'repse.empresa_id' => ['required_with:repse', 'integer', 'exists:empresas,id'],
-            'repse.fecha_inicio' => ['required_with:repse', 'date'],
-            'repse.fecha_fin' => ['required_with:repse', 'date'],
-            'repse.identificacion_contrato' => ['required_with:repse', 'string', 'max:50'],
-            'repse.ob_social_ctt' => ['required_with:repse', 'string', 'max:50'],
-            'repse.ob_social_cts' => ['required_with:repse', 'string', 'max:50'],
-            'repse.repse' => ['required_with:repse', 'string', 'max:50'],
-            'repse.folio_actividad' => ['required_with:repse', 'string', 'max:20'],
-            'repse.actividad' => ['required_with:repse', 'string', 'max:50'],
-            'repse.vigencia' => ['required_with:repse', 'string', 'max:20'],
-            'repse.servicio_prestado' => ['required_with:repse', 'string', 'max:50'],
-            'repse.precio' => ['required_with:repse', 'numeric', 'min:0'],
-            'repse.iva' => ['required_with:repse', 'numeric', 'min:0'],
-            'repse.total' => ['required_with:repse', 'numeric', 'min:0'],
-            'repse.pago_servicio' => ['required_with:repse', 'numeric', 'min:0'],
-            'repse.correo_contacto' => ['required_with:repse', 'email', 'max:50'],
-            'repse.terminacion' => ['required_with:repse', 'string', 'max:50'],
-            'repse.contacto_contratante' => ['required_with:repse', 'string', 'max:50'],
-            'repse.testigo' => ['required_with:repse', 'string', 'max:50'],
-            'repse.productos' => ['required_with:repse', 'string', 'max:100'],
-
-
-            // DETALLE PRODUCTOS
-
-            'productos' => ['nullable', 'array'],
-
-            'productos.fecha_firma' => ['required_with:productos', 'date'],
-            'productos.nombre_producto' => ['required_with:productos', 'string', 'max:50'],
-            'productos.monto_total' => ['required_with:productos', 'numeric', 'min:0'],
-            'productos.iva' => ['required_with:productos', 'numeric', 'min:0'],
-            'productos.folio_factura' => ['required_with:productos', 'string', 'max:20'],
-            'productos.factura' => ['required_with:productos', 'string', 'max:50'],
-            'productos.monto' => ['required_with:productos', 'numeric', 'min:0'],
-            'productos.porcentaje' => ['required_with:productos', 'numeric', 'min:0'],
-            'productos.notificacion' => ['required_with:productos', 'string', 'max:50'],
-            'productos.descuento' => ['required_with:productos', 'numeric', 'min:0'],
-            'productos.saldo_pendiente' => ['required_with:productos', 'numeric', 'min:0'],
-            'productos.proveedor_id' => ['required_with:productos', 'integer', 'exists:proveedores,id'],
-            'productos.contrato_id' => ['required_with:productos', 'integer', 'exists:contratos,id'],
+            ...ReglasOficio::repse(),
+            ...ReglasOficio::compraventa(),
 
 
             // DETALLE COMISIONES
 
-            'comisiones' => ['nullable', 'array'],
-
-            'comisiones.dias' => ['required_with:comisiones', 'integer', 'min:1'],
-            'comisiones.comision' => ['required_with:comisiones', 'string'],
-            'comisiones.ciudad_destino' => ['required_with:comisiones', 'string'],
-            'comisiones.fecha_hora_inicio' => ['required_with:comisiones', 'date'],
-            'comisiones.fecha_hora_termino' => ['required_with:comisiones', 'date'],
+            ...ReglasOficio::comisiones(),
 
             // DETALLE RUTAS
 
@@ -133,6 +87,7 @@ class StoreOficiosRequest extends FormRequest
             'rutas.conceptos.*.factura' => ['required','boolean',],
             'rutas.conceptos.*.no_recoleccion' => ['required','integer','min:0',],
             'rutas.conceptos.*.observaciones' => ['nullable','string','max:100',],
+            'rutas.conceptos.*.recoleccion_completa' => ['nullable','boolean',],
         ];
     }
 
@@ -143,6 +98,7 @@ class StoreOficiosRequest extends FormRequest
             'cuerpo.required' => 'El cuerpo del oficio es obligatorio.',
             'tipo_oficio_id.required' => 'Debes seleccionar un tipo de oficio.',
             'tipo_oficio_id.exists' => 'El tipo de oficio seleccionado no existe.',
+            ...ReglasOficio::mensajesContratos(),
         ];
     }
 }

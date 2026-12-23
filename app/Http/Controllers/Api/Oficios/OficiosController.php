@@ -17,9 +17,9 @@ use App\Models\Oficios\OficiosRutas;
 use App\Models\Catalogos\{
     Estado,
     TipoOficio,
-    Contrato,
-    Empresa,    
-    LugarEmision
+    Empresa,
+    LugarEmision,
+    Vehiculo
 };
 
 use App\Models\Proveedores\Proveedor;
@@ -64,20 +64,22 @@ class OficiosController extends Controller
     {
         Gate::authorize('create', Oficios::class);
 
-        $tiposOficio = TipoOficio::orderBy('nombre')->get();
+        $tiposOficio = $this->tiposPermitidos();
 
         $estados = Estado::orderBy('nombre_estado')->get();
-
-        $contratos = Contrato::orderBy('nombre')->get();
 
         $proveedores = Proveedor::orderBy('nombre')->get();
 
         $empresas = Empresa::orderBy('nombre')->get();
 
+        $usuariosCompras = $this->usuariosCompras();
+
         $trabajadores = Trabajador::orderBy('nombre')
             ->orderBy('apellido_paterno')
             ->orderBy('apellido_materno')
             ->get();
+
+        $vehiculos = $this->vehiculosDisponibles();
 
         $usuariosDestinatarios = Usuario::query()
             ->whereNotNull('correo')
@@ -86,7 +88,11 @@ class OficiosController extends Controller
             ->orderBy('usuario')
             ->get();
 
+        // Estimaciones por tipo: el folio definitivo se asigna al guardar.
         $siguienteFolio = $this->generarFolio();
+        $foliosPorTipo = $tiposOficio->mapWithKeys(
+            fn (TipoOficio $tipo) => [$tipo->id => $this->generarFolio(false, $tipo)]
+        );
 
         $fechaInicial = now()->toDateString();
 
@@ -100,12 +106,14 @@ class OficiosController extends Controller
         return view('Oficios.Oficios.create', compact(
             'tiposOficio',
             'estados',
-            'contratos',
             'proveedores',
             'empresas',
+            'usuariosCompras',
             'trabajadores',
+            'vehiculos',
             'usuariosDestinatarios',
             'siguienteFolio',
+            'foliosPorTipo',
             'fechaInicial',
             'lugaresEmision',
             'pedidos'
@@ -121,15 +129,15 @@ class OficiosController extends Controller
         Gate::authorize('update', $oficios);
 
         // Catálogos
-        $tiposOficio = TipoOficio::orderBy('nombre')->get();
+        $tiposOficio = $this->tiposPermitidos();
 
         $estados = Estado::orderBy('nombre_estado')->get();
-
-        $contratos = Contrato::orderBy('nombre')->get();
 
         $proveedores = Proveedor::orderBy('nombre')->get();
 
         $empresas = Empresa::orderBy('nombre')->get();
+
+        $usuariosCompras = $this->usuariosCompras();
 
         $trabajadores = Trabajador::orderBy('nombre')
             ->orderBy('apellido_paterno')
@@ -141,6 +149,7 @@ class OficiosController extends Controller
         $pedidos = $this->pedidosAdjuntables()
             ->concat(
                 Pedido::query()
+                    ->with('folioCompras:id,pedido_id,folio')
                     ->whereIn(
                         'id',
                         $oficios->oficiosRutas()->pluck('pedido_id')
@@ -165,14 +174,17 @@ class OficiosController extends Controller
             'oficiosComisiones'
         ]);
 
+        $vehiculos = $this->vehiculosDisponibles();
+
         return view('Oficios.Oficios.edit', compact(
             'oficios',
             'tiposOficio',
             'estados',
-            'contratos',
             'proveedores',
             'empresas',
+            'usuariosCompras',
             'trabajadores',
+            'vehiculos',
             'pedidos',
             'lugaresEmision'
         ));
@@ -180,26 +192,53 @@ class OficiosController extends Controller
 
 
     /**
-     * Genera el siguiente folio de oficio.
+     * Vehículos activos para el oficio de comisión.
      */
-    private function generarFolio(bool $bloquearRegistros = false): string
+    private function vehiculosDisponibles()
     {
-        return app(OficioFolioService::class)->generar(
-            Auth::user(),
-            $bloquearRegistros
-        );
+        return Vehiculo::query()
+            ->where('activo', true)
+            ->orderBy('numero_economico')
+            ->orderBy('marca')
+            ->get();
     }
 
     /**
-     * El tipo "general" no tiene formulario de detalle.
-     * Acepta el nombre del seeder y el de bases ya existentes.
+     * Usuarios de Compras: opciones para el contacto del contratante
+     * (coordinador de Compras) en el contrato REPSE.
      */
-    private function esOficioGeneral(TipoOficio $tipoOficio): bool
+    private function usuariosCompras()
     {
-        return in_array(
-            $tipoOficio->nombre,
-            ['Oficios generales', 'Oficio general'],
-            true
+        return Usuario::query()
+            ->whereHas('gerencia', fn ($consulta) => $consulta->where('code', 'GComp'))
+            ->with('trabajador')
+            ->orderBy('usuario')
+            ->get();
+    }
+
+    /**
+     * Tipos de oficio que el usuario puede elegir (los contratos son
+     * exclusivos de Compras; ver OficiosPolicy::usarTipo).
+     */
+    private function tiposPermitidos()
+    {
+        return TipoOficio::orderBy('nombre')
+            ->get()
+            ->filter(fn (TipoOficio $tipo) => Gate::allows(
+                'usarTipo',
+                [Oficios::class, $tipo]
+            ))
+            ->values();
+    }
+
+    private function generarFolio(
+        bool $bloquearRegistros = false,
+        ?TipoOficio $tipo = null
+    ): string {
+        return app(OficioFolioService::class)->generar(
+            Auth::user(),
+            $bloquearRegistros,
+            $tipo
         );
     }
 
@@ -223,26 +262,33 @@ class OficiosController extends Controller
             return;
         }
 
-        $permitidos = app(PedidoQueryService::class)
-            ->consulta(Auth::user())
+        $permitidos = $this->consultaPedidosAdjuntables()
             ->whereIn('pedidos.id', $ids->all())
             ->pluck('pedidos.id');
 
         if ($permitidos->count() !== $ids->count()) {
             throw ValidationException::withMessages([
                 'rutas.conceptos' =>
-                    'Uno de los pedidos seleccionados no está disponible para tu perfil.',
+                    'Uno de los pedidos seleccionados no está disponible: debe estar recibido por Compras y ser visible para tu perfil.',
             ]);
         }
     }
 
     /**
-     * Pedidos que el usuario puede adjuntar a un oficio de rutas.
+     * Pedidos que se pueden adjuntar a un concepto de ruta: visibles para
+     * el usuario y ya recibidos por Compras (tienen folio de Compras).
      */
-    private function pedidosAdjuntables()
+    private function consultaPedidosAdjuntables()
     {
         return app(PedidoQueryService::class)
             ->consulta(Auth::user())
+            ->whereHas('folioCompras');
+    }
+
+    private function pedidosAdjuntables()
+    {
+        return $this->consultaPedidosAdjuntables()
+            ->with('folioCompras:id,pedido_id,folio')
             ->orderByDesc('id')
             ->get(['pedidos.id', 'pedidos.folio']);
     }
@@ -331,6 +377,12 @@ class OficiosController extends Controller
 
         unset($datos['destinatarios']);
 
+        // Los contratos solo los registra Compras.
+        Gate::authorize(
+            'usarTipo',
+            [Oficios::class, TipoOficio::findOrFail($datos['tipo_oficio_id'])]
+        );
+
         $this->validarPedidosAdjuntos($datos);
         
         $oficio = DB::transaction(function () use ($datos, $idsDestinatarios) {
@@ -340,19 +392,10 @@ class OficiosController extends Controller
                 $datos['tipo_oficio_id']
                 );
                 
-            $esOficioGeneral = $this->esOficioGeneral($tipoOficio);
+            $esOficioGeneral = $tipoOficio->esGeneral();
 
-            // Relacionar cada tipo con su formulario.
-            $detalles = [
-                'Oficios RepSe' => 'repse',
-                'Oficios producto' => 'productos',
-                'Oficios comisiones' => 'comisiones',
-                'Oficios rutas' => 'rutas',
-            ];
-
-            $esOficioGeneral = $this->esOficioGeneral($tipoOficio);
-            
-            $campoDetalle = $detalles[$tipoOficio->nombre] ?? null;
+            // Arreglo del formulario con el detalle de este tipo.
+            $campoDetalle = $tipoOficio->detalle()['campo'] ?? null;
             
             if (!$esOficioGeneral && (
                 !$campoDetalle ||
@@ -369,12 +412,13 @@ class OficiosController extends Controller
 
             // Crear el oficio principal.
             $oficio = Oficios::create([
-                'folio' => $this->generarFolio(true),
+                'folio' => $this->generarFolio(true, $tipoOficio),
                 'fecha' => now()->toDateString(),
                 'lugar_emision_id' => $lugarEmisionId,
                 'created_by' => Auth::id(),
                 'asunto' => $datos['asunto'],
-                'cuerpo' => $datos['cuerpo'],
+                // Los contratos no usan cuerpo: el texto lo arma su PDF.
+                'cuerpo' => $datos['cuerpo'] ?? '',
                 'tipo_oficio_id' => $datos['tipo_oficio_id'],
                 // El estado se captura al editar, después de enviado el oficio.
                 'estado_id' => Estado::firstOrCreate(
@@ -496,32 +540,13 @@ class OficiosController extends Controller
         // Identificar el tipo de oficio seleccionado.
         $tipoOficio = TipoOficio::findOrFail($datos['tipo_oficio_id']);
 
-        // Relacionar cada tipo con su sección y relación.
-        $tipos = [
-        'Oficios RepSe' => [
-            'campo' => 'repse',
-            'relacion' => 'oficiosRepSe',
-        ],
+        // No se puede cambiar a un contrato sin ser de Compras.
+        Gate::authorize('usarTipo', [Oficios::class, $tipoOficio]);
 
-        'Oficios producto' => [
-            'campo' => 'productos',
-            'relacion' => 'oficiosProducto',
-        ],
+        // Campo del formulario y relación del detalle de este tipo.
+        $configuracion = $tipoOficio->detalle();
 
-        'Oficios comisiones' => [
-            'campo' => 'comisiones',
-            'relacion' => 'oficiosComisiones',
-        ],
-
-        'Oficios rutas' => [
-            'campo' => 'rutas',
-            'relacion' => 'oficiosRutas',
-        ],
-    ];
-
-        $configuracion = $tipos[$tipoOficio->nombre] ?? null;
-
-        $esOficioGeneral = $this->esOficioGeneral($tipoOficio);
+        $esOficioGeneral = $tipoOficio->esGeneral();
 
         if (!$esOficioGeneral && (
             !$configuracion ||
@@ -557,20 +582,18 @@ class OficiosController extends Controller
                 $datos['rutas'],
                 $datos['nuevo_lugar'],
                 $datos['nuevo_municipio'],
-                $datos['nuevo_estado']
+                $datos['nuevo_estado'],
+                $datos['reenviar']
             );
 
             $datos['lugar_emision_id'] = $lugarEmisionId;
+            // Los contratos no usan cuerpo (columna no nula).
+            $datos['cuerpo'] = $datos['cuerpo'] ?? '';
             // Actualizar los datos generales.
             $oficios->update($datos);
 
             // Relaciones de detalle del oficio.
-            $relaciones = [
-                'oficiosRepSe',
-                'oficiosProducto',
-                'oficiosComisiones',
-                'oficiosRutas',
-            ];
+            $relaciones = TipoOficio::relacionesDetalle();
 
             foreach ($relaciones as $nombreRelacion) {
 
@@ -617,6 +640,29 @@ class OficiosController extends Controller
                 }
             }
         });
+
+        // "Guardar cambios y volver a enviar": reenvía el PDF actualizado
+        // a los mismos destinatarios.
+        if ($request->boolean('reenviar')) {
+            $correoEnviado = app(OficioCorreoService::class)
+                ->enviarPdf($oficios->fresh());
+
+            $respuesta = redirect()
+                ->route('oficios.index')
+                ->with(
+                    'success',
+                    $correoEnviado
+                        ? 'Oficio actualizado y enviado nuevamente a sus destinatarios.'
+                        : 'El oficio se actualizó, pero no se pudo confirmar el envío a todos sus destinatarios.'
+                );
+
+            return $correoEnviado
+                ? $respuesta
+                : $respuesta->with(
+                    'warning',
+                    'Verifica con soporte qué destinatarios recibieron el correo antes de volver a enviarlo, para evitar duplicados.'
+                );
+        }
 
         return redirect()
             ->route('oficios.index')

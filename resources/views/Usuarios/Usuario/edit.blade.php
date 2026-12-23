@@ -48,6 +48,7 @@
             action="{{ route('admin.usuarios.update', $usuario) }}"
             method="POST"
             class="usuario-form"
+            enctype="multipart/form-data"
         >
             @csrf
             @method('PUT')
@@ -174,6 +175,38 @@
                     <small>
                         Solo captura una contraseña si deseas cambiar la actual.
                     </small>
+                </div>
+
+                <div class="usuario-campo usuario-campo-completo">
+                    <label for="firma">Firma digital</label>
+
+                    <p>
+                        Estado actual:
+                        <strong>{{ $usuario->firma_path ? 'Firma registrada' : 'Sin firma (se usa el nombre)' }}</strong>
+                    </p>
+
+                    <input
+                        type="file"
+                        name="firma"
+                        id="firma"
+                        accept="image/png,image/jpeg"
+                    >
+
+                    <small>
+                        Selecciona una imagen PNG o JPG (máximo 2 MB) solo si
+                        deseas registrar o reemplazar la firma.
+                    </small>
+
+                    @if ($usuario->firma_path)
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="quitar_firma"
+                                value="1"
+                            >
+                            Quitar la firma registrada
+                        </label>
+                    @endif
                 </div>
 
             </div>

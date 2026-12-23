@@ -6,11 +6,12 @@
 
     <style>
 
-        /* Hoja A4 horizontal. El margen superior deja libre el membrete
-           en todas las páginas. */
+        /* Carta horizontal (279.4 x 215.9 mm). El margen superior deja libre
+           el membrete en todas las páginas; los laterales y el inferior
+           superan el margen no imprimible de las impresoras (~5 mm). */
         @page {
-            size: A4 landscape;
-            margin: 30mm 19mm 18mm 19mm;
+            size: letter landscape;
+            margin: 30mm 16mm 20mm 16mm;
         }
 
         body {
@@ -28,10 +29,10 @@
             position: fixed;
 
             top: -30mm;
-            left: -19mm;
+            left: -16mm;
 
-            width: 297mm;
-            height: 210mm;
+            width: 279.4mm;
+            height: 215.9mm;
 
             z-index: -1;
         }
@@ -92,40 +93,49 @@
             page-break-inside: avoid;
         }
 
-        .celda-marcar {
-            height: 18px;
-        }
-
-        /* Firmas */
+        /* Firma */
 
         .firmas {
             width: 100%;
-            margin-top: 40px;
+            margin-top: 30px;
 
             page-break-inside: avoid;
         }
 
         .firmas td {
             text-align: center;
-            padding: 0 20px;
-        }
-
-        .firma-nombre {
-            width: 80mm;
-            margin: 0 auto;
         }
 
         .firma-titulo {
             font-weight: bold;
+            margin-bottom: 4px;
         }
 
-        .firma-espacio {
-            height: 40px;
+        /* Recuadro donde va la firma digital (o el nombre, si no hay firma). */
+        .firma-recuadro {
+            width: 80mm;
+            height: 24mm;
+            margin: 0 auto;
+
+            border: 1px solid #1e293b;
+
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .firma-recuadro img {
+            max-width: 74mm;
+            max-height: 20mm;
+            margin-top: 2mm;
+        }
+
+        .firma-nombre-en-recuadro {
+            padding-top: 9mm;
+            font-weight: bold;
         }
 
         .firma-nombre {
-            border-top: 1px solid #1e293b;
-            padding-top: 4px;
+            margin-top: 4px;
         }
 
     </style>
@@ -170,36 +180,32 @@
 
     <table class="conceptos">
 
+        {{-- Anchos en porcentaje: siempre caben en el área imprimible. --}}
         <colgroup>
-            <col style="width: 6mm">
-            <col style="width: 58mm">
-            <col style="width: 30mm">
-            <col style="width: 24mm">
-            <col style="width: 24mm">
-            <col style="width: 17mm">
-            <col style="width: 13mm">
-            <col style="width: 27mm">
-            <col style="width: 31mm">
-            <col style="width: 14mm">
-            <col style="width: 14mm">
+            <col style="width: 4%">
+            <col style="width: 22%">
+            <col style="width: 13%">
+            <col style="width: 10%">
+            <col style="width: 10%">
+            <col style="width: 7%">
+            <col style="width: 6%">
+            <col style="width: 9%">
+            <col style="width: 12%">
+            <col style="width: 7%">
         </colgroup>
 
         <thead>
             <tr>
-                <th rowspan="2">No.</th>
-                <th rowspan="2">Proveedor</th>
-                <th rowspan="2">Proyecto</th>
-                <th rowspan="2">Folio Compras</th>
-                <th rowspan="2">Folio Gerencia</th>
-                <th rowspan="2">Carta Porte</th>
-                <th rowspan="2">Factura</th>
-                <th rowspan="2">No. de Recolección</th>
-                <th rowspan="2">Observaciones</th>
-                <th colspan="2">Recolección Completa</th>
-            </tr>
-            <tr>
-                <th>Sí</th>
-                <th>No</th>
+                <th>No.</th>
+                <th>Proveedor</th>
+                <th>Proyecto</th>
+                <th>Folio Compras</th>
+                <th>Folio Gerencia</th>
+                <th>Carta Porte</th>
+                <th>Factura</th>
+                <th>No. de Recolección</th>
+                <th>Observaciones</th>
+                <th>Recolección Completa</th>
             </tr>
         </thead>
 
@@ -215,8 +221,7 @@
                     <td>{{ $concepto['factura'] }}</td>
                     <td>{{ $concepto['no_recoleccion'] }}</td>
                     <td>{{ $concepto['observaciones'] }}</td>
-                    <td class="celda-marcar"></td>
-                    <td class="celda-marcar"></td>
+                    <td>{{ $concepto['recoleccion_completa'] }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -230,8 +235,22 @@
         <tr>
             <td>
                 <div class="firma-titulo">Elaboró</div>
-                <div class="firma-espacio"></div>
-                <div class="firma-nombre">{{ $nombreElaborador }}</div>
+
+                <table class="firma-recuadro">
+                    <tr>
+                        <td style="border: none;">
+                            @if (!empty($firmaElaborador))
+                                <img src="{{ $firmaElaborador }}" alt="">
+                            @else
+                                <div class="firma-nombre-en-recuadro">{{ $nombreElaborador }}</div>
+                            @endif
+                        </td>
+                    </tr>
+                </table>
+
+                @if (!empty($firmaElaborador))
+                    <div class="firma-nombre">{{ $nombreElaborador }}</div>
+                @endif
             </td>
         </tr>
     </table>

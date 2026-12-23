@@ -4,6 +4,7 @@ namespace App\Http\Requests\Usuarios;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUsuarioRequest extends FormRequest
 {
@@ -26,12 +27,29 @@ class UpdateUsuarioRequest extends FormRequest
             //
             'trabajador_id' => ['sometimes', 'integer', 'exists:trabajadors,id'],
             'gerencia_id' => ['sometimes', 'integer', 'exists:gerencias,id'],
-            'usuario' => ['sometimes', 'string', 'max:20', 'unique:usuarios,usuario,' . $this->route('usuario')],
+            'usuario' => [
+                'sometimes',
+                'string',
+                'max:20',
+                Rule::unique('usuarios', 'usuario')->ignore($this->route('usuario')),
+            ],
             'tipo_usuario_id' => ['sometimes', 'integer', 'exists:tipo_usuarios,id'],
             'tipos_usuario_ch' => ['sometimes', 'boolean'],
-            'contrasena' => ['sometimes', 'string', 'max:20'],
+            // Vacía = conservar la contraseña actual.
+            'contrasena' => ['nullable', 'string', 'max:20'],
             'correo' => ['sometimes', 'string', 'max:50'],
             'password' => ['sometimes', 'string', 'max:255'],
+            // Imagen escaneada de la firma (opcional) y opción para quitarla.
+            'firma' => ['nullable', 'file', 'mimes:png,jpg,jpeg', 'max:2048'],
+            'quitar_firma' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'firma.mimes' => 'La firma debe ser una imagen PNG o JPG.',
+            'firma.max' => 'La imagen de la firma no debe pesar más de 2 MB.',
         ];
     }
 }
