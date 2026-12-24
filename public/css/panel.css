@@ -687,3 +687,60 @@ th {
     font-size: 12px;
     opacity: 0.68;
 }
+
+/* Pestañas de la actividad pendiente (mismo estilo activo que el menú lateral). */
+.actividad-pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--cavi-borde-suave, #f1f5f9);
+}
+
+.actividad-pestana {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    font-size: 14px;
+    color: #475569;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.actividad-pestana:hover,
+.actividad-pestana.activo {
+    background: #fff7f7;
+    color: var(--cavi-rojo, #991b1b);
+}
+
+.actividad-pestana.activo {
+    font-weight: 700;
+    border-bottom-color: var(--cavi-rojo, #991b1b);
+}
+
+.actividad-pestana:focus-visible {
+    outline: 3px solid #fecaca;
+    outline-offset: 2px;
+}
+
+.actividad-pestana-total {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.actividad-pestana.activo .actividad-pestana-total {
+    background: var(--cavi-rojo, #991b1b);
+    color: #fff;
+}

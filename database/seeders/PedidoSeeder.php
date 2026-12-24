@@ -728,29 +728,86 @@ class PedidoSeeder extends Seeder
             app(FolioComprasService::class)->crearPara($pedido);
         }
 
-        if ($estadoSolicitud === EstadoSolicitudPedido::PENDIENTE_GERENCIA) {
-            $gerente = Usuario::where('gerencia_id', $gerenciaId)
-                ->whereHas('tipoUsuario', function ($query) {
-                    $query->where('nombre', 'Gerente');
-                })
-                ->firstOrFail();
+        $this->registrarAutorizaciones($pedido, $estadoSolicitud, $gerenciaId);
 
-            Autorizacion::updateOrCreate(
-                [
-                    'pedidos_id' => $pedido->id,
-                    'tipo_autorizacion' => 'Gerencia',
-                    'resultado' => 'Pendiente',
-                ],
-                [
-                    'usuarios_id' => $gerente->id,
-                    'proceso_autorizado' => false,
-                    'fecha_autorizacion' => '',
-                    'observaciones' => '',
-                ]
+        return $pedido;
+    }
+
+    /**
+     * Autorizaciones que el flujo real deja según el estado del pedido:
+     * la de Gerencia desde que se envía a revisión y la de Compras desde
+     * que el Supervisor lo confirma. Sin ellas, el Gerente o Compras no
+     * tendrían la acción para resolver el pedido desde el panel.
+     */
+    private function registrarAutorizaciones(
+        Pedido $pedido,
+        EstadoSolicitudPedido $estado,
+        int $gerenciaId
+    ): void {
+        $resultadoGerencia = match ($estado) {
+            EstadoSolicitudPedido::BORRADOR => null,
+            EstadoSolicitudPedido::PENDIENTE_GERENCIA => 'Pendiente',
+            EstadoSolicitudPedido::RECHAZADO_GERENCIA => 'Rechazado',
+            default => 'Autorizado',
+        };
+
+        $resultadoCompras = match ($estado) {
+            EstadoSolicitudPedido::ENVIADO_COMPRAS => 'Pendiente',
+            EstadoSolicitudPedido::EN_PROCESO,
+            EstadoSolicitudPedido::ATENDIDO => 'Recibido',
+            EstadoSolicitudPedido::RECHAZADO_COMPRAS => 'Rechazado',
+            default => null,
+        };
+
+        $gerente = fn ($consulta) => Usuario::query()
+            ->whereHas('tipoUsuario', fn ($q) => $q->where('nombre', 'Gerente'))
+            ->tap($consulta)
+            ->firstOrFail();
+
+        if ($resultadoGerencia !== null) {
+            $this->registrarAutorizacion(
+                $pedido,
+                'Gerencia',
+                $resultadoGerencia,
+                $gerente(fn ($q) => $q->where('gerencia_id', $gerenciaId))
             );
         }
 
-        return $pedido;
+        if ($resultadoCompras !== null) {
+            $this->registrarAutorizacion(
+                $pedido,
+                'Compras',
+                $resultadoCompras,
+                $gerente(fn ($q) => $q->whereHas('gerencia', fn ($g) => $g->where('code', 'GComp')))
+            );
+        }
+    }
+
+    /**
+     * Una autorización por pedido y tipo; al volver a ejecutar el seeder
+     * se actualiza en lugar de duplicarse.
+     */
+    private function registrarAutorizacion(
+        Pedido $pedido,
+        string $tipo,
+        string $resultado,
+        Usuario $responsable
+    ): void {
+        $pendiente = $resultado === 'Pendiente';
+
+        Autorizacion::updateOrCreate(
+            [
+                'pedidos_id' => $pedido->id,
+                'tipo_autorizacion' => $tipo,
+            ],
+            [
+                'usuarios_id' => $responsable->id,
+                'resultado' => $resultado,
+                'proceso_autorizado' => in_array($resultado, ['Autorizado', 'Recibido'], true),
+                'fecha_autorizacion' => $pendiente ? '' : now()->format('d/m/Y H:i'),
+                'observaciones' => $resultado === 'Rechazado' ? 'Rechazo de prueba.' : '',
+            ]
+        );
     }
 
     /**

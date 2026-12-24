@@ -3,15 +3,54 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoSolicitudPedido;
-use App\Models\Compras\Pedido;
 use App\Models\Compras\Autorizacion;
+use App\Models\Compras\Pedido;
+use App\Models\Oficios\Oficios;
 use App\Models\Usuarios\Usuario;
+use App\Services\Compras\PedidoQueryService;
 use App\Services\PedidoRetentionService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Panel de trabajo: resumen, actividad pendiente, pedidos recientes
+ * (actuales e historial) por tipo y oficios del usuario.
+ *
+ * Los pedidos visibles son los mismos que en el listado de pedidos
+ * (PedidoQueryService).
+ */
 class PanelController extends Controller
 {
+    /** Tipos de pedido: 1 = general, 2 = interno, 3 = almacén. */
+    private const TIPOS_PEDIDO = [1, 2, 3];
+
+    /** Registros por tabla del panel. */
+    private const REGISTROS_POR_TABLA = 8;
+
+    /**
+     * Las tablas de acceso rápido muestran lo que tuvo movimiento en estos
+     * días. Lo pendiente de atender (actividad, oficios en espera) no vence.
+     */
+    public const DIAS_RECIENTES = 7;
+
+    private const RELACIONES = ['tipoPedido', 'gerencia', 'estado', 'autorizaciones', 'folioCompras'];
+
+    /** Estados que se muestran en las tablas de historial. */
+    private const ESTADOS_HISTORIAL = [
+        EstadoSolicitudPedido::ATENDIDO->value,
+        EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+    ];
+
+    /** Estado de un oficio recibido que aún no se atiende. */
+    private const OFICIO_EN_ESPERA = 'En espera';
+
+    public function __construct(
+        private readonly PedidoQueryService $consultas
+    ) {
+    }
+
     public function index()
     {
         app(PedidoRetentionService::class)->expireDrafts();
@@ -19,462 +58,264 @@ class PanelController extends Controller
         /** @var Usuario $usuario */
         $usuario = Auth::user();
         $puedeVerPedidos = Gate::allows('viewAny', Pedido::class);
-        $tiposPedidoVisibles = $puedeVerPedidos
-            ? ($usuario->esAlmacen() ? [3] : [1, 2, 3])
+        $tiposVisibles = $puedeVerPedidos
+            ? ($usuario->esAlmacen() ? [3] : self::TIPOS_PEDIDO)
             : [];
 
-        // Permisos del usuario
-        $esAdmin = $usuario->esAdmin();
+        $visibles = $puedeVerPedidos
+            ? $this->consultas->consulta($usuario)
+            : Pedido::query()->whereRaw('1 = 0');
 
-        $puedeCrearPedidos = $usuario->esSupervisor() || $esAdmin;
-        $puedeCrearOficios = $usuario->esSupervisor() || $esAdmin;
+        [$actuales, $historial] = $this->pedidosRecientes($visibles, $tiposVisibles);
+        $conteos = (clone $visibles)
+            ->toBase()
+            ->selectRaw('tipo_pedido_id, count(*) as total')
+            ->groupBy('tipo_pedido_id')
+            ->pluck('total', 'tipo_pedido_id');
 
-        $puedeAutorizarPedidos = $usuario->esGerente();
-        $puedeProcesarPedidos = $usuario->esGerenteCompras();
+        $oficiosRecibidos = $this->oficiosRecibidos($usuario);
 
-        // Estados que pertenecen al historial
-        $estadosHistorial = [
-            EstadoSolicitudPedido::ATENDIDO->value,
-            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-        ];
+        return view('auth.panel', [
+            'usuario' => $usuario,
+            'puedeVerPedidos' => $puedeVerPedidos,
+            'tiposPedidoVisibles' => $tiposVisibles,
+            'puedeCrearPedidos' => $usuario->esSupervisor() || $usuario->esAdmin(),
 
-        // Consulta base
-        $pedidosQuery = Pedido::query()
-            ->sinBorradoresVencidos()
-            ->where(function ($query) use ($usuario) {
-                $query
-                    ->where(
-                        'estado_solicitud',
-                        '!=',
-                        EstadoSolicitudPedido::BORRADOR->value
-                    )
-                    ->orWhere('created_by', $usuario->getKey());
-            })
-            ->with([
-                'tipoPedido',
-                'gerencia',
-                'estado',
-            ]);
+            'pedidosGeneral' => (int) ($conteos[1] ?? 0),
+            'pedidosInt' => (int) ($conteos[2] ?? 0),
+            'pedidosAlm' => (int) ($conteos[3] ?? 0),
+            'totalPedidos' => (int) $conteos->sum(),
 
-        $estadosVisiblesCompras = [
-            EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-            EstadoSolicitudPedido::EN_PROCESO->value,
-            EstadoSolicitudPedido::ATENDIDO->value,
-            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-        ];
+            'pedidosActuales' => $actuales,
+            'pedidosHistorial' => $historial,
+            'actividad' => $this->actividadPendiente($usuario, $oficiosRecibidos),
 
-        /*
-         * PEDIDOS VISIBLES SEGÚN EL TIPO DE USUARIO
-         */
+            'oficiosRecibidos' => $oficiosRecibidos,
+            'oficiosHistorial' => $this->oficiosHistorial($usuario),
+            'oficiosEnviados' => Gate::allows('create', Oficios::class)
+                ? $this->oficiosEnviados($usuario)
+                : null,
+        ]);
+    }
 
-        if ($usuario->esAdmin() || $usuario->esSubDirector()) {
-
-            // Administrador y Subdirector: consulta global.
-
-        } elseif ($usuario->esGerenteCompras()) {
-
-            $pedidosQuery->whereIn('estado_solicitud', [
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                EstadoSolicitudPedido::EN_PROCESO->value,
-                EstadoSolicitudPedido::ATENDIDO->value,
-                EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-            ]);
-
-        } elseif ($usuario->esGerente()) {
-
-            $pedidosQuery->where(
-                'gerencia_id',
-                $usuario->gerencia_id
-            );
-        } elseif ($usuario->esGerente()) {
-
-            $pedidosQuery->where(function ($query) use (
-                $usuario,
-                $estadosVisiblesCompras
-            ) {
-                $query->where('gerencia_id', $usuario->gerencia_id);
-
-                if ($usuario->esGerenteCompras()) {
-                    $query->orWhereIn(
-                        'estado_solicitud',
-                        $estadosVisiblesCompras
-                    );
-                }
-            });
-
-        } elseif ($usuario->esSupervisor()) {
-
-            $pedidosQuery->where(
-                'created_by',
-                $usuario->getKey()
-            );
-
-        } elseif ($usuario->esAlmacen()) {
-
-            // Almacén: solamente pedidos ALM que están en proceso.
-            $pedidosQuery
-                ->where('tipo_pedido_id', 3)
-                ->where(
-                    'estado_solicitud',
-                    EstadoSolicitudPedido::EN_PROCESO->value
-                );
-
-        } else {
-
-            $pedidosQuery->whereRaw('1 = 0');
-        }
-
-        /*
-         * PEDIDOS PENDIENTES DE ACCIÓN
-         */
-
-        $pedidosPendientesAccionQuery = Pedido::query()
-            ->sinBorradoresVencidos()
-            ->with([
-                'tipoPedido',
-                'gerencia',
-                'estado',
-                'autorizaciones',
-            ]);
-
-        if ($usuario->esSupervisor()) {
-
-            $pedidosPendientesAccionQuery
-                ->where('created_by', $usuario->getKey())
-                ->whereIn('estado_solicitud', [
-                    EstadoSolicitudPedido::BORRADOR->value,
-                    EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
-                    EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
-                    EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
-                ]);
-
-        } elseif ($usuario->esGerente()) {
-
-            $pedidosPendientesAccionQuery
-                ->where('gerencia_id', $usuario->gerencia_id)
-                ->where(
-                    'estado_solicitud',
-                    EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-                );
-
-        } elseif ($usuario->esGerenteCompras()) {
-
-            $pedidosPendientesAccionQuery->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
-            );
-
-            $pedidosPendientesAccionQuery->where(function ($query) use (
-                $usuario
-            ) {
-                $query->where(function ($gerenciaQuery) use ($usuario) {
-                    $gerenciaQuery
-                        ->where('gerencia_id', $usuario->gerencia_id)
-                        ->where(
-                            'estado_solicitud',
-                            EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-                        );
-                });
-
-                if ($usuario->esGerenteCompras()) {
-                    $query->orWhere(
-                        'estado_solicitud',
-                        EstadoSolicitudPedido::ENVIADO_COMPRAS->value
-                    );
-                }
-            });
-
-        } elseif ($usuario->esGerenteCompras()) {
-
-            $pedidosPendientesAccionQuery->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::ENVIADO_COMPRAS->value
-            );
-
-        } else {
-
-            $pedidosPendientesAccionQuery->whereRaw('1 = 0');
-        }
-
-        $pedidosPendientesAccion = $pedidosPendientesAccionQuery
-            ->latest('created_at')
+    /**
+     * Los últimos pedidos de cada tipo visible: [actuales, historial].
+     *
+     * @return array{0: Collection, 1: Collection}
+     */
+    private function pedidosRecientes(Builder $visibles, array $tipos): array
+    {
+        // Pedidos con movimiento reciente (creados o actualizados en los
+        // últimos DIAS_RECIENTES días). El listado completo está en "Ver todos".
+        $recientes = fn (int $tipo, string $filtro) => (clone $visibles)
+            ->with(self::RELACIONES)
+            ->where('tipo_pedido_id', $tipo)
+            ->{$filtro}('estado_solicitud', self::ESTADOS_HISTORIAL)
+            ->where('updated_at', '>=', now()->subDays(self::DIAS_RECIENTES))
+            ->latest('updated_at')
+            ->limit(self::REGISTROS_POR_TABLA)
             ->get();
 
-        /*
-         * AUTORIZACIONES
-         */
+        $actuales = collect();
+        $historial = collect();
 
-        $autorizaciones = collect();
-        $tiposAutorizacion = [];
-
-        if ($usuario->esGerente() || $usuario->esGerenteCompras()) {
-
-            $tipoAutorizacion = $usuario->esGerente()
-                ? 'Gerencia'
-                : 'Compras';
-
-            $estadoPendiente = $usuario->esGerente()
-                ? EstadoSolicitudPedido::PENDIENTE_GERENCIA
-                : EstadoSolicitudPedido::ENVIADO_COMPRAS;
+        foreach ($tipos as $tipo) {
+            $actuales = $actuales->concat($recientes($tipo, 'whereNotIn'));
+            $historial = $historial->concat($recientes($tipo, 'whereIn'));
         }
+
+        return [$actuales, $historial];
+    }
+
+    /**
+     * Grupos de la actividad pendiente de la pantalla de inicio. Con más de
+     * un grupo, la tarjeta muestra una pestaña por grupo (la primera
+     * seleccionada), para que ninguna lista larga oculte a las demás.
+     *
+     * - Supervisor: sus pedidos por corregir, enviar o confirmar.
+     * - Gerente: los pedidos de su gerencia por autorizar.
+     * - Gerente de Compras: además, los pedidos por recibir.
+     * - Cualquier usuario: los oficios recibidos que siguen en espera.
+     */
+    private function actividadPendiente(Usuario $usuario, Collection $oficiosRecibidos): array
+    {
+        $grupos = [];
+
+        if ($usuario->esSupervisor()) {
+            $grupos[] = $this->grupo('Mis pedidos', pedidos: $this->pedidosPorAtender($usuario));
+        }
+
         if ($usuario->esGerente()) {
-            $tiposAutorizacion[] = [
-                'tipo' => 'Gerencia',
-                'estado' => EstadoSolicitudPedido::PENDIENTE_GERENCIA,
-                'gerencia_id' => $usuario->gerencia_id,
-                'solo_asignadas_al_usuario' => true,
-            ];
+            $gerencia = $this->autorizacionesPendientes($usuario, 'Gerencia');
+
+            $grupos[] = $this->grupo(
+                $usuario->esGerenteCompras() ? 'Por autorizar de tu gerencia' : 'Pedidos por autorizar',
+                pedidos: $this->pedidosPorAutorizarSinAsignar($usuario, $gerencia['pedidos']),
+                autorizaciones: $gerencia['registros'],
+                vacio: $usuario->esGerenteCompras()
+                    ? 'No hay pedidos de tu gerencia por autorizar.'
+                    : 'No tienes actividad pendiente.'
+            );
         }
 
         if ($usuario->esGerenteCompras()) {
-            $tiposAutorizacion[] = [
-                'tipo' => 'Compras',
-                'estado' => EstadoSolicitudPedido::ENVIADO_COMPRAS,
-                'gerencia_id' => null,
-                'solo_asignadas_al_usuario' => false,
-            ];
-        }
-
-        $idsConAutorizacionPendiente = collect();
-
-        foreach ($tiposAutorizacion as $tipoAutorizacion) {
-            $consultaAutorizacionesPendientes = Autorizacion::query()
-                ->where('tipo_autorizacion', $tipoAutorizacion['tipo'])
-                ->where('resultado', 'Pendiente')
-                ->where('proceso_autorizado', false)
-                ->whereHas('pedido', function ($query) use (
-                    $tipoAutorizacion
-                ) {
-                    $query->where(
-                        'estado_solicitud',
-                        $tipoAutorizacion['estado']->value
-                    );
-
-                    if ($tipoAutorizacion['gerencia_id'] !== null) {
-                        $query->where(
-                            'gerencia_id',
-                            $tipoAutorizacion['gerencia_id']
-                        );
-                    }
-                });
-
-            $consultaAutorizacionesDelUsuario = clone $consultaAutorizacionesPendientes;
-
-            if ($tipoAutorizacion['solo_asignadas_al_usuario']) {
-                $consultaAutorizacionesDelUsuario->where(
-                    'usuarios_id',
-                    $usuario->getKey()
-                );
-            }
-
-            $autorizaciones = $autorizaciones->concat(
-                $consultaAutorizacionesDelUsuario
-                    ->with([
-                        'pedido.tipoPedido',
-                        'pedido.gerencia',
-                    ])
-                    ->latest('created_at')
-                    ->get()
+            $grupos[] = $this->grupo(
+                'Por recibir en Compras',
+                autorizaciones: $this->autorizacionesPendientes($usuario, 'Compras')['registros'],
+                vacio: 'No hay pedidos por recibir.'
             );
-
-            $idsConAutorizacionPendiente = $idsConAutorizacionPendiente
-                ->merge(
-                    $consultaAutorizacionesPendientes
-                        ->pluck('pedidos_id')
-                        ->map(fn ($id) => (int) $id)
-                );
         }
 
-        if ($idsConAutorizacionPendiente->isNotEmpty()) {
-            $idsConAutorizacionPendiente = $idsConAutorizacionPendiente
-                ->unique()
-                ->flip();
+        $oficiosEnEspera = $oficiosRecibidos
+            ->filter(fn (Oficios $oficio) => $oficio->estado?->nombre_estado === self::OFICIO_EN_ESPERA)
+            ->values();
 
-            $pedidosPendientesAccion = $pedidosPendientesAccion
-                ->reject(
-                    fn (Pedido $pedido) =>
-                        isset($idsConAutorizacionPendiente[$pedido->getKey()])
-                )
-                ->values();
+        if ($oficiosEnEspera->isNotEmpty()) {
+            $grupos[] = $this->grupo('Oficios recibidos', oficios: $oficiosEnEspera);
         }
 
-        /*
-         * TODOS LOS PEDIDOS VISIBLES
-         */
+        // Sin actividad de ningún tipo: la tarjeta vacía de siempre.
+        return $grupos ?: [$this->grupo('Actividad pendiente')];
+    }
 
-        $pedidos = (clone $pedidosQuery)
-            ->latest('created_at')
-            ->get();
-
-        /*
-         * PEDIDOS ACTUALES
-         */
-
-        $pedidosActuales = (clone $pedidosQuery)
-            ->whereNotIn('estado_solicitud', $estadosHistorial)
-            ->latest('created_at')
-            ->get();
-
-        /*
-         * HISTORIAL DE PEDIDOS
-         */
-
-        $pedidosHistorial = (clone $pedidosQuery)
-            ->whereIn('estado_solicitud', $estadosHistorial)
-            ->latest('created_at')
-            ->get();
-
-        /*
-         * SEPARACIÓN POR TIPO DE PEDIDO
-         *
-         * 1 = Pedido general
-         * 2 = Pedido interno
-         * 3 = Pedido almacén
-         */
-
-        $pedidosGenerales = $pedidos
-            ->where('tipo_pedido_id', 1)
-            ->values();
-
-        $pedidosInternos = $pedidos
-            ->where('tipo_pedido_id', 2)
-            ->values();
-
-        $pedidosAlmacen = $pedidos
-            ->where('tipo_pedido_id', 3)
-            ->values();
-        /*
-         * PEDIDOS ACTUALES
-         */
-        $pedidosActuales = collect();
-        $pedidosHistorial = collect();
-        $relacionesPedidoPanel = [
-            'tipoPedido',
-            'gerencia',
-            'estado',
-            'autorizaciones',
+    private function grupo(
+        string $titulo,
+        ?Collection $pedidos = null,
+        ?Collection $autorizaciones = null,
+        ?Collection $oficios = null,
+        string $vacio = 'No tienes actividad pendiente.'
+    ): array {
+        return [
+            'titulo' => $titulo,
+            'pedidos' => $pedidos ?? collect(),
+            'autorizaciones' => $autorizaciones ?? collect(),
+            'oficios' => $oficios ?? collect(),
+            'vacio' => $vacio,
         ];
+    }
 
-        foreach ([1, 2, 3] as $tipoPedidoId) {
-            $pedidosActuales = $pedidosActuales->concat(
-                (clone $pedidosQuery)
-                    ->with($relacionesPedidoPanel)
-                    ->where('tipo_pedido_id', $tipoPedidoId)
-                    ->whereNotIn('estado_solicitud', $estadosHistorial)
-                    ->latest('created_at')
-                    ->limit(8)
-                    ->get()
-            );
+    /**
+     * Supervisor: sus pedidos en borrador, rechazados, devueltos o
+     * autorizados por confirmar.
+     */
+    private function pedidosPorAtender(Usuario $usuario): Collection
+    {
+        return Pedido::query()
+            ->sinBorradoresVencidos()
+            ->with(self::RELACIONES)
+            ->creadosPor($usuario)
+            ->whereIn('estado_solicitud', [
+                EstadoSolicitudPedido::BORRADOR->value,
+                EstadoSolicitudPedido::RECHAZADO_GERENCIA->value,
+                EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
+                EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
+            ])
+            ->latest('created_at')
+            ->get();
+    }
 
-            $pedidosHistorial = $pedidosHistorial->concat(
-                (clone $pedidosQuery)
-                    ->with($relacionesPedidoPanel)
-                    ->where('tipo_pedido_id', $tipoPedidoId)
-                    ->whereIn('estado_solicitud', $estadosHistorial)
-                    ->latest('created_at')
-                    ->limit(8)
-                    ->get()
-            );
+    /**
+     * Gerente: pedidos de su gerencia por autorizar que no tienen una
+     * autorización pendiente (los que sí la tienen se listan como
+     * autorización).
+     */
+    private function pedidosPorAutorizarSinAsignar(Usuario $usuario, array $conAutorizacion): Collection
+    {
+        return Pedido::query()
+            ->sinBorradoresVencidos()
+            ->with(self::RELACIONES)
+            ->tap(fn ($consulta) => $this->consultas->pendientesDeSuGerencia($consulta, $usuario))
+            ->latest('created_at')
+            ->get()
+            ->reject(fn (Pedido $pedido) => isset($conAutorizacion[$pedido->getKey()]))
+            ->values();
+    }
+
+    /**
+     * Autorizaciones pendientes del tipo indicado que el usuario puede
+     * resolver: las de Gerencia asignadas a él, o todas las de Compras.
+     *
+     * 'pedidos' contiene los ids de los pedidos con una autorización
+     * pendiente de ese tipo, aunque no esté asignada al usuario.
+     *
+     * @return array{registros: Collection, pedidos: array<int, true>}
+     */
+    private function autorizacionesPendientes(Usuario $usuario, string $tipo): array
+    {
+        $esGerencia = $tipo === 'Gerencia';
+
+        $pendientes = Autorizacion::query()
+            ->where('tipo_autorizacion', $tipo)
+            ->where('resultado', 'Pendiente')
+            ->where('proceso_autorizado', false)
+            ->whereHas('pedido', fn ($query) => $query
+                ->where('estado_solicitud', $esGerencia
+                    ? EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
+                    : EstadoSolicitudPedido::ENVIADO_COMPRAS->value)
+                ->when($esGerencia, fn ($q) => $q->where('gerencia_id', $usuario->gerencia_id)));
+
+        $pedidos = [];
+
+        foreach ((clone $pendientes)->pluck('pedidos_id') as $pedidoId) {
+            $pedidos[(int) $pedidoId] = true;
         }
 
-        /*
-         * SEPARACIÓN POR TIPO DE PEDIDO
-         *
-         * 1 = Pedido general
-         * 2 = Pedido interno
-         * 3 = Pedido almacén
-         */
+        return [
+            'registros' => $pendientes
+                ->when($esGerencia, fn ($q) => $q->where('usuarios_id', $usuario->getKey()))
+                ->with(['pedido.tipoPedido', 'pedido.gerencia'])
+                ->latest('created_at')
+                ->get(),
+            'pedidos' => $pedidos,
+        ];
+    }
 
-        $pedidosGenerales = $pedidos
-            ->where('tipo_pedido_id', 1)
-            ->values();
+    /**
+     * Oficios enviados al usuario que siguen en espera (los más recientes).
+     */
+    private function oficiosRecibidos(Usuario $usuario): Collection
+    {
+        return $this->consultaOficiosRecibidos($usuario)
+            ->whereHas('estado', fn ($q) => $q->where('nombre_estado', self::OFICIO_EN_ESPERA))
+            ->get();
+    }
 
-        $pedidosInternos = $pedidos
-            ->where('tipo_pedido_id', 2)
-            ->values();
+    /**
+     * Oficios enviados al usuario que ya cambiaron de estado (atendidos,
+     * cancelados…).
+     */
+    private function oficiosHistorial(Usuario $usuario): Collection
+    {
+        return $this->consultaOficiosRecibidos($usuario)
+            ->where(fn ($q) => $q
+                ->whereDoesntHave('estado', fn ($e) => $e->where('nombre_estado', self::OFICIO_EN_ESPERA))
+                ->orWhereNull('estado_id'))
+            ->where('oficios.updated_at', '>=', now()->subDays(self::DIAS_RECIENTES))
+            ->get();
+    }
 
-        $pedidosAlmacen = $pedidos
-            ->where('tipo_pedido_id', 3)
-            ->values();
+    private function consultaOficiosRecibidos(Usuario $usuario): Builder
+    {
+        return Oficios::query()
+            ->whereHas('destinatarios', fn ($q) => $q->whereKey($usuario->getKey()))
+            ->with(['tipoOficio', 'estado'])
+            ->latest('fecha')
+            ->latest('id')
+            ->limit(self::REGISTROS_POR_TABLA);
+    }
 
-        /*
-         * CONTADORES
-         */
-
-        $pedidosGeneral = $pedidosGenerales->count();
-        $pedidosInt = $pedidosInternos->count();
-        $pedidosAlm = $pedidosAlmacen->count();
-        $totalPedidos = $pedidos->count();
-        $pedidosGeneral = (clone $pedidosQuery)
-            ->where('tipo_pedido_id', 1)
-            ->count();
-        $pedidosInt = (clone $pedidosQuery)
-            ->where('tipo_pedido_id', 2)
-            ->count();
-        $pedidosAlm = (clone $pedidosQuery)
-            ->where('tipo_pedido_id', 3)
-            ->count();
-        $totalPedidos = (clone $pedidosQuery)->count();
-
-        /*
-         * CONTADORES POR ESTADO
-         */
-
-        $pedidosPendientes = (clone $pedidosQuery)
-            ->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-            )
-            ->count();
-
-        $pedidosAutorizados = (clone $pedidosQuery)
-            ->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value
-            )
-            ->count();
-
-        $pedidosEnProceso = (clone $pedidosQuery)
-            ->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::EN_PROCESO->value
-            )
-            ->count();
-
-        /*
-         * DATOS QUE SE ENVÍAN A LAS VISTAS
-         */
-
-        $datosPanel = compact(
-            'usuario',
-            'pedidos',
-            'pedidosActuales',
-            'pedidosHistorial',
-            'pedidosPendientesAccion',
-            'pedidosGenerales',
-            'pedidosInternos',
-            'pedidosAlmacen',
-            'pedidosActuales',
-            'pedidosHistorial',
-            'pedidosPendientesAccion',
-            'pedidosGeneral',
-            'pedidosAlm',
-            'pedidosInt',
-            'totalPedidos',
-            'pedidosPendientes',
-            'pedidosAutorizados',
-            'pedidosEnProceso',
-            'autorizaciones',
-            'esAdmin',
-
-            'puedeVerPedidos',
-            'tiposPedidoVisibles',
-            'puedeCrearPedidos',
-            'puedeCrearOficios',
-            'puedeAutorizarPedidos',
-            'puedeProcesarPedidos'
-        );
-        
-        return view('auth.panel', $datosPanel);
+    /**
+     * Oficios que elaboró el usuario (los más recientes).
+     */
+    private function oficiosEnviados(Usuario $usuario): Collection
+    {
+        return Oficios::query()
+            ->where('created_by', $usuario->getKey())
+            ->where('updated_at', '>=', now()->subDays(self::DIAS_RECIENTES))
+            ->with(['tipoOficio', 'estado', 'destinatarios'])
+            ->latest('fecha')
+            ->latest('id')
+            ->limit(self::REGISTROS_POR_TABLA)
+            ->get();
     }
 }

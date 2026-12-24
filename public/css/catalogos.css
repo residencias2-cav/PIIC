@@ -100,6 +100,29 @@ body {
     outline: none;
 }
 
+/* Buscador con selector de columna: el selector va a la izquierda. */
+.catalogo-card .filtros-buscador {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.catalogo-card .filtros-buscador select {
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.catalogo-card .filtros-buscador select:focus {
+    outline: none;
+    border-color: #991b1b;
+    box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.08);
+}
+
 .catalogo-card .filtros input:focus {
     border-color: #991b1b;
     box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.08);

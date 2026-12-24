@@ -28,4 +28,4 @@
     aria-hidden="true"
 ></div>
 
-@include('Components.system-dialogs')
+@include('components.system-dialogs')

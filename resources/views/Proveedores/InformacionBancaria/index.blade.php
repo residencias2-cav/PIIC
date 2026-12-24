@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Información bancaria</title>
     <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
@@ -104,7 +105,7 @@
 
 </main>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 </html>

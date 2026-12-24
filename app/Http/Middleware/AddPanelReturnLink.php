@@ -37,7 +37,7 @@ class AddPanelReturnLink
         $stylesheet = '<link rel="stylesheet" href="'
             .e(asset('css/panel-navigation.css'))
             .'">';
-        $navigation = view('Components.panel-back-link')->render();
+        $navigation = view('components.panel-back-link')->render();
 
         $content = str_ireplace('</head>', $stylesheet.'</head>', $content);
         $content = str_ireplace('</body>', $navigation.'</body>', $content);

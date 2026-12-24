@@ -109,7 +109,6 @@ docs/
 | `pedido.seguimiento` | PATCH | `/pedidos/{pedido}/seguimiento` | `PedidoController#actualizarSeguimiento` |
 | `pedido.confirmarSurtido` | PATCH | `/pedidos/{pedido}/confirmar-surtido` | `PedidoController#confirmarSurtido` |
 | `pedido.reporte.pdf` | GET | `/pedidos/{pedido}/reporte/pdf` | `PedidoReporteController#pdf` |
-| `pedido.reporte.excel` | GET | `/pedidos/{pedido}/reporte/excel` | `PedidoReporteController#excel` |
 
 ---
 

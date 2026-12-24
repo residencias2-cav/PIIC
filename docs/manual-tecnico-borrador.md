@@ -17,7 +17,7 @@ PIIC es una aplicación web basada en Laravel para gestionar pedidos, autorizaci
 |---|---|---|
 | Flujo de pedidos y autorizaciones | Implementado en controladores, modelos, políticas y vistas. | Validar con los perfiles reales y datos del ambiente de publicación. |
 | Folios de pedidos y otros módulos | Servicio común de generación; pedido muestra folio estimado y genera el folio al guardar. | Confirmar prefijos por tipo y verificar concurrencia en la base de producción. |
-| Reportes de pedidos PDF | Ruta y controlador disponibles; depende del archivo de membrete. El reporte Excel se retiró. | Probar el PDF y revisar el membrete en cada ambiente. |
+| Reportes de pedidos PDF | Ruta y controlador disponibles para pedidos ya recibidos por Compras; depende del archivo de membrete. | Probar el PDF y revisar el membrete en cada ambiente. |
 | Segundo factor por correo | Código, desafío, límites y verificación diaria están implementados. | Validar canal de correo productivo y probar casos de extremo a extremo. |
 | Avisos por cambios de pedido | El servicio de seguimiento envía correo a la cuenta responsable de la siguiente fase y registra el resultado. | Probar las direcciones y el transporte del ambiente final; confirmar la matriz de eventos con el área funcional. |
 | Oficio general y oficio de rutas | Funcionales: registro, edición, PDF con firma o nombre del elaborador, envío por correo y consulta del PDF desde el listado. | Probar con datos reales y las firmas escaneadas de los usuarios. |
@@ -403,7 +403,7 @@ Agregar o ejecutar pruebas de integración para:
 - Acceso global del gerente GComp a la cola de Compras.
 - Rechazo definitivo de Compras frente a devolución corregible.
 - Expiración de borradores y visibilidad en papelera.
-- Reportes PDF/Excel y ausencia del recurso de membrete.
+- Reporte PDF (solo pedidos recibidos por Compras) y ausencia del recurso de membrete.
 - 2FA correcto, código incorrecto, expirado, límite y cambio de día.
 - Envío de correo, reintentos y fallo del transporte cuando la integración se incorpore.
 - Permisos de creación de usuarios y oficios para cada departamento.
@@ -475,14 +475,61 @@ Después de la refactorización de la rama PIIC-Optimizacion, los servicios disp
 | `PedidoRetentionService` | `App\Services` | Expiración y eliminación de pedidos en estado Borrador vencidos. |
 | `PedidoFolioService` | `App\Services\Compras` | Generación de folios específica de pedido: resuelve gerencia, tipo, prefijo `-ALM` y aplica `lockForUpdate` cuando corresponde. |
 | `PedidoQueryService` | `App\Services\Compras` | Construye la consulta Eloquent de pedidos visible para un usuario según su perfil. Solo lectura, sin efectos secundarios. |
-| `PedidoAutorizacionService` | `App\Services\Compras` | Gestiona el ciclo de vida de los registros `Autorizacion`: crea pendientes, busca responsables, cambia `estado_solicitud` y los cierra al resolverse. |
+| `PedidoAutorizacionService` | `App\Services\Compras` | Gestiona el ciclo de vida de los registros `Autorizacion`: crea pendientes, busca responsables, cambia `estado_solicitud`, registra las decisiones de Gerencia y Compras (`decidir`, `recibirEnCompras`) y avisa al responsable pendiente (`notificarResponsable`). |
+| `PedidoRegistroService` | `App\Services\Compras` | Alta y edición de pedidos con sus partidas (agrega, actualiza, elimina y renumera) y su detalle de pedido interno. Puede enviar el pedido a Gerencia en la misma transacción. |
+| `PedidoSeguimientoService` | `App\Services\Compras` | Seguimiento de Compras (estado operativo y surtido por partida, con sus reglas de cantidad) y confirmación de surtido del Supervisor. |
 | `PedidoTrackingService` | `App\Services\Compras` | Recepción de pedidos por Compras, registro de eventos en `pedido_eventos` y envío de notificaciones por correo. |
 | `OficioCorreoService` | `App\Services` | Prepara el PDF de un oficio y lo envía a sus destinatarios. El oficio queda guardado aunque falle el correo. |
 | `EmailTwoFactorService` | `App\Services` | Generación, validación y gestión del código 2FA por correo. |
 
+### Componentes de vista reutilizables
+
+Están en `resources/views/components/` (en minúsculas: Laravel busca ahí los componentes `<x-…>`; con mayúscula fallan en un servidor Linux). Se usan como etiquetas:
+
+| Componente | Uso | Dónde se usa |
+|---|---|---|
+| `<x-cavi-background />` | Decoración de fondo y diálogos del sistema. | Panel, pedidos, proveedores, autorizaciones. |
+| `<x-mensajes-sesion />` | Mensajes de éxito (`success`) y aviso (`warning`) después de guardar. | Panel. |
+| `<x-pedido.estado :pedido="$pedido" />` | Etiqueta de color con el estado de solicitud del pedido. | Panel, listado y detalle de pedidos. |
+| `<x-panel.menu :usuario="$usuario" />` | Menú lateral; cada opción según los permisos del usuario. | Panel. |
+| `<x-panel.encabezado :usuario titulo descripcion />` | Barra superior con datos del usuario y cierre de sesión. | Panel. |
+| `<x-panel.acceso-rapido :href titulo texto />` | Botón de acceso rápido. | Panel. |
+| `<x-panel.tabla-pedidos … />` | Sección con tabla de pedidos, buscador y enlace "Ver todos". | Panel (6 tablas). |
+| `<x-panel.tabla-oficios … />` | Sección con tabla de oficios: ver el PDF y, si se puede, editar. | Panel (recibidos, enviados, historial). |
+| `<x-panel.actividad :grupos :usuario />` | Tarjeta de actividad pendiente. Con varios grupos (por ejemplo, el Gerente de Compras) muestra un botón por grupo con su total; el primero está seleccionado al entrar. | Inicio del panel. |
+| `<x-buscador-tabla tabla="id" placeholder="…" [:columnas] />` | Buscador instantáneo en el navegador: filtra las filas mientras se escribe, sin distinguir mayúsculas ni acentos (`public/js/buscador-tabla.js`). Con `:columnas` agrega un selector "Todas las columnas / una columna". | Catálogos, oficios, usuarios, trabajadores, proveedores y pedidos (este con selector de columna). |
+
+La tabla puede llevar `data-paginar="10"` y un contenedor `<div data-paginacion-de="idTabla">`: el script divide en páginas las filas que coinciden y dibuja "Mostrando x a y de z" con los botones de página (mismos estilos de la paginación anterior). Así lo usa el listado de pedidos: `PedidoController::vistaIndex` entrega todos los pedidos visibles del usuario y la búsqueda y la paginación ocurren en el navegador, sin peticiones al servidor. La columna "Creado por" muestra el nombre de quien creó el pedido (`Pedido::nombreCreador()`).
+
+Si el volumen de pedidos llega a varios miles por usuario, conviene volver a paginar en el servidor y buscar con una petición por pausa de escritura.
+
+Las tablas de acceso rápido del panel (pedidos actuales e historial, oficios enviados e historial de oficios) muestran lo que tuvo movimiento (`updated_at`) en los últimos 7 días, hasta ocho registros (`PanelController::DIAS_RECIENTES`). La actividad pendiente y los oficios recibidos en espera no vencen.
+
+#### Qué muestra el panel a cada usuario
+
+`PanelController` usa la misma consulta que el listado de pedidos (`PedidoQueryService`), así que el panel y el listado muestran los mismos pedidos:
+
+| Perfil | Pedidos visibles | Actividad pendiente (inicio) |
+|---|---|---|
+| Administrador y Director | Todos. | Vacía. |
+| Supervisor | Los suyos. | Sus pedidos por corregir, enviar o confirmar. |
+| Gerente | Los de su gerencia pendientes de su autorización (los únicos que puede abrir). | Pedidos por autorizar. |
+| Gerente de Compras | Los pendientes de su autorización y los de la etapa de Compras de todas las gerencias. | Dos tarjetas: "Pedidos por autorizar de tu gerencia" y "Pedidos por recibir en Compras". |
+| Almacén | Pedidos de almacén en proceso. | — |
+| Sin acceso a pedidos | Ninguno: se ocultan el menú de pedidos, los contadores y las tablas. | — |
+
+Oficios, para cualquier usuario: "Recibidos" (oficios que le enviaron y siguen "En espera") e "Historial" (los que ya cambiaron de estado). Los recibidos en espera también aparecen en la tarjeta "Oficios recibidos" del inicio. Quien gestiona oficios ve además "Enviados" y el enlace "Consultar oficios". El destinatario abre el PDF de su propia copia (`OficiosPolicy::verPdf`); no puede abrir la de otro destinatario.
+
+No hay listado de folios de Compras: el folio se consulta en la ficha del pedido.
+
+El JavaScript del panel (menú y buscadores) está en `public/js/panel.js`.
+
 ### Dónde implementar nuevas funcionalidades
 
-- **Nueva transición de estado del pedido** → agregar la habilidad en `PedidoPolicy`, el método en `PedidoAutorizacionService` si implica crear o resolver una `Autorizacion`, y el método público en `PedidoController`.
+- **Nueva transición de estado del pedido** → agregar la habilidad en `PedidoPolicy`, el método en `PedidoAutorizacionService` si implica crear o resolver una `Autorizacion`, y el método público en `PedidoController`. Si es una decisión (cambia el estado y cierra la autorización), basta con llamar al método privado `decidir()` del controlador.
+- **Cambios en el alta o edición de pedidos o sus partidas** → `PedidoRegistroService`. Las reglas de validación siguen en `StorePedidoRequest` y `UpdatePedidoRequest`.
+- **Cambios en el seguimiento de Compras o en las reglas de surtido** → `PedidoSeguimientoService` y `ActualizarSeguimientoPedidoRequest`. Los estados operativos permitidos están en `Pedido::ESTADOS_SEGUIMIENTO`.
+- **Cambios en la búsqueda del listado de pedidos** → scope `Pedido::buscar()`.
 - **Nuevo filtro de visibilidad por perfil** → modificar `PedidoQueryService::consulta()`.
 - **Nuevo tipo de folio** → modificar `PedidoFolioService::generar()` para agregar el caso correspondiente.
 - **Nueva notificación de pedido** → agregar clase en `app/Notifications/`, llamarla desde `PedidoTrackingService::registrarNotificacion()` si es genérica o directamente desde el controlador si es específica de una transición.

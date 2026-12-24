@@ -177,6 +177,20 @@ class UpdatePedidoRequest extends FormRequest
     }
 
     /**
+     * Partidas a guardar. El formulario envía detalles_presente para indicar
+     * que la lista viene completa: si llega sin partidas, se eliminan todas.
+     * Sin esa bandera y sin partidas, se conservan las actuales (null).
+     */
+    public function partidas(): ?array
+    {
+        $datos = $this->validated();
+
+        return array_key_exists('detalles_presente', $datos)
+            ? ($datos['detalles'] ?? [])
+            : ($datos['detalles'] ?? null);
+    }
+
+    /**
      * Mensajes personalizados.
      */
     public function messages(): array

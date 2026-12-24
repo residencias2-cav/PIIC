@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Gerencias</title>
@@ -69,9 +70,11 @@
 
             <section class="catalogo-card">
 
+                <x-buscador-tabla tabla="tabla-gerencia" placeholder="Buscar gerencias..." />
+
                 <div class="tabla-responsive">
 
-                    <table class="catalogo-tabla">
+                    <table id="tabla-gerencia" class="catalogo-tabla">
 
                         <thead>
                             <tr>
@@ -167,7 +170,7 @@
 
     </div>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

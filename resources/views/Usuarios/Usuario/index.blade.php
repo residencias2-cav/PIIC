@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Administración de usuarios | PIIC</title>
@@ -140,9 +141,11 @@
 
         </div>
 
+        <x-buscador-tabla tabla="tabla-usuario" placeholder="Buscar usuarios..." />
+
         <div class="tabla-responsive">
 
-            <table class="catalogo-tabla">
+            <table id="tabla-usuario" class="catalogo-tabla">
 
                 <thead>
                     <tr>

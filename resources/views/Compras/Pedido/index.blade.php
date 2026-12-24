@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Pedidos</title>
@@ -73,51 +74,24 @@
 
     <section class="catalogo-card">
 
-        <div class="filtros">
-
-            <form
-                method="GET"
-                action="{{ route('pedido.index') }}"
-                class="formulario-busqueda"
-            >
-
-                @if (request()->filled('tipo'))
-                    <input
-                        type="hidden"
-                        name="tipo"
-                        value="{{ request('tipo') }}"
-                    >
-                @endif
-
-                <input
-                    type="search"
-                    name="buscar"
-                    value="{{ request('buscar') }}"
-                    placeholder="Buscar pedidos..."
-                    aria-label="Buscar pedidos"
-                >
-
-                <button
-                    type="submit"
-                    class="btn btn-principal"
-                >
-                    Buscar
-                </button>
-
-            </form>
-
-        </div>
+        {{-- Búsqueda instantánea en el navegador, por todas las columnas o una. --}}
+        <x-buscador-tabla
+            tabla="tabla-pedidos"
+            placeholder="Buscar pedidos..."
+            :valor="request('buscar', '')"
+            :columnas="['Folio', 'Fecha', 'Creado por', 'Tipo pedido', 'Gerencia', 'Empresa', 'Proyecto', 'Estado', 'Monto']"
+        />
 
         <div class="tabla-responsive">
 
-            <table id="tabla-pedidos" class="catalogo-tabla">
+            <table id="tabla-pedidos" class="catalogo-tabla" data-paginar="10">
 
                 <thead>
 
                     <tr>
                         <th>Folio</th>
                         <th>Fecha</th>
-                        <th>Registrado</th>
+                        <th>Creado por</th>
                         <th>Tipo pedido</th>
                         <th>Gerencia</th>
                         <th>Empresa</th>
@@ -144,7 +118,7 @@
                             </td>
 
                             <td>
-                                {{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}
+                                {{ $pedido->nombreCreador() }}
                             </td>
 
                             <td>
@@ -164,10 +138,7 @@
                             </td>
 
                             <td>
-                                @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
-                                <span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">
-                                    {{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}
-                                </span>
+                                <x-pedido.estado :pedido="$pedido" />
                             </td>
 
                             <td>
@@ -210,31 +181,15 @@
             </table>
 
         </div>
-        
-        <div class="paginacion-info">
-            Mostrando {{ $pedidos->firstItem() }}
-            a {{ $pedidos->lastItem() }}
-            de {{ $pedidos->total() }} pedidos
-        </div>
 
-        {{-- PAGINACIÓN --}}
-        @if ($pedidos->hasPages())
-
-            <div class="paginacion-pedidos">
-
-                <div class="paginacion-controles">
-                    {{ $pedidos->links('pagination::bootstrap-5') }}
-                </div>
-
-            </div>
-
-        @endif
+        {{-- "Mostrando x a y de z" y páginas: los dibuja buscador-tabla.js. --}}
+        <div data-paginacion-de="tabla-pedidos"></div>
 
     </section>
 
 </main>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Catalogos de obras</title>
@@ -72,9 +73,11 @@
             {{-- Tarjeta de la tabla --}}
             <section class="catalogo-card">
 
+                <x-buscador-tabla tabla="tabla-obra" placeholder="Buscar obras..." />
+
                 <div class="tabla-responsive">
 
-                    <table class="catalogo-tabla">
+                    <table id="tabla-obra" class="catalogo-tabla">
 
                         <thead>
                             <tr>
@@ -169,7 +172,7 @@
 
     </div>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

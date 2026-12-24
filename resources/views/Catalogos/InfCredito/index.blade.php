@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Información de Créditos</title>
@@ -72,9 +73,11 @@
             {{-- Tarjeta de la tabla --}}
             <section class="catalogo-card">
 
+                <x-buscador-tabla tabla="tabla-infcredito" placeholder="Buscar información de créditos..." />
+
                 <div class="tabla-responsive">
 
-                    <table class="catalogo-tabla">
+                    <table id="tabla-infcredito" class="catalogo-tabla">
 
                         <thead>
                             <tr>
@@ -173,7 +176,7 @@
 
     </div>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

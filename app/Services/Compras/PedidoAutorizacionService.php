@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  * - Cambiar estado_solicitud del pedido al enviarlo.
  * - Registrar el evento correspondiente vía PedidoTrackingService.
  * - Resolver (cerrar) autorizaciones pendientes al tomar una decisión.
+ * - Avisar al responsable de la autorización pendiente.
  *
  * Todos los métodos que escriben en base de datos deben ejecutarse
  * dentro de una transacción DB con lockForUpdate ya aplicado
@@ -132,6 +133,76 @@ class PedidoAutorizacionService
             'pedido_enviado_a_compras',
             $estadoAnterior,
             EstadoSolicitudPedido::ENVIADO_COMPRAS->value
+        );
+    }
+
+    /**
+     * Gerencia o Compras toman una decisión sobre el pedido: cambia su
+     * estado, cierra la autorización pendiente y registra el evento
+     * (por ejemplo "gerencia_Autorizado").
+     *
+     * Debe ejecutarse dentro de una transacción con lockForUpdate
+     * ya activo sobre el pedido.
+     */
+    public function decidir(
+        Pedido $pedido,
+        string $tipo,
+        string $resultado,
+        EstadoSolicitudPedido $nuevoEstado,
+        ?string $observaciones = null
+    ): void {
+        $estadoAnterior = $pedido->getRawOriginal('estado_solicitud');
+
+        $pedido->update(['estado_solicitud' => $nuevoEstado]);
+
+        $this->resolver($pedido, $tipo, $resultado, $observaciones);
+
+        $this->tracking->registrarEvento(
+            $pedido,
+            Auth::user(),
+            strtolower($tipo) . '_' . $resultado,
+            $estadoAnterior,
+            $nuevoEstado->value,
+            $observaciones
+        );
+    }
+
+    /**
+     * Compras recibe el pedido: queda en proceso, se genera su folio de
+     * Compras y se cierra la autorización de Compras como "Recibido".
+     *
+     * Debe ejecutarse dentro de una transacción con lockForUpdate
+     * ya activo sobre el pedido.
+     */
+    public function recibirEnCompras(Pedido $pedido): void
+    {
+        $estadoAnterior = $pedido->getRawOriginal('estado_solicitud');
+
+        $this->tracking->registrarRecepcionCompras($pedido);
+
+        $this->resolver($pedido, 'Compras', 'Recibido');
+
+        $this->tracking->registrarEvento(
+            $pedido,
+            Auth::user(),
+            'compras_recibio_pedido',
+            $estadoAnterior,
+            EstadoSolicitudPedido::EN_PROCESO->value
+        );
+    }
+
+    /**
+     * Avisa por correo al responsable de la autorización pendiente
+     * ("Gerencia" o "Compras"). Llamar después de la transacción.
+     *
+     * @return bool  false si no se pudo enviar el correo.
+     */
+    public function notificarResponsable(Pedido $pedido, string $tipo): bool
+    {
+        return $this->tracking->registrarNotificacion(
+            $pedido,
+            $tipo,
+            $this->autorizacionPendiente($pedido, $tipo)?->usuarios_id
         );
     }
 

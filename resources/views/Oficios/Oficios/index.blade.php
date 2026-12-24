@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Oficios</title>
@@ -82,9 +83,11 @@
 
     <section class="catalogo-card">
 
+        <x-buscador-tabla tabla="tabla-oficios" placeholder="Buscar oficios..." />
+
         <div class="tabla-responsive">
 
-            <table class="catalogo-tabla">
+            <table id="tabla-oficios" class="catalogo-tabla">
 
                 <thead>
 
@@ -261,7 +264,7 @@
 
 </div>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

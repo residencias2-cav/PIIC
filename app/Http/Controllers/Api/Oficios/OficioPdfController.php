@@ -9,57 +9,38 @@ use App\Services\Documentos\PdfResponseService;
 use App\Services\Oficios\OficioDocumentoService;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * PDF de un oficio para uno de sus destinatarios (OficiosPolicy::verPdf):
+ * quien gestiona oficios ve cualquier copia; el destinatario, la suya.
+ */
 class OficioPdfController extends Controller
 {
-    public function visualizar(
-        Oficios $oficios,
-        Usuario $destinatario,
-        OficioDocumentoService $documentos,
-        PdfResponseService $respuestas
+    public function __construct(
+        private readonly OficioDocumentoService $documentos,
+        private readonly PdfResponseService $respuestas
     ) {
-        Gate::authorize('view', $oficios);
+    }
 
-        abort_unless(
-            $oficios->destinatarios()
-                ->whereKey($destinatario->getKey())
-                ->exists(),
-            404
-        );
-
-        $pdf = $documentos->generar(
-            $oficios,
-            $destinatario
-        );
-
-        return $respuestas->visualizar(
-            $pdf,
+    public function visualizar(Oficios $oficios, Usuario $destinatario)
+    {
+        return $this->respuestas->visualizar(
+            $this->generar($oficios, $destinatario),
             "oficio-{$oficios->folio}.pdf"
         );
     }
 
-    public function descargar(
-        Oficios $oficios,
-        Usuario $destinatario,
-        OficioDocumentoService $documentos,
-        PdfResponseService $respuestas
-    ) {
-        Gate::authorize('view', $oficios);
-
-        abort_unless(
-            $oficios->destinatarios()
-                ->whereKey($destinatario->getKey())
-                ->exists(),
-            404
-        );
-
-        $pdf = $documentos->generar(
-            $oficios,
-            $destinatario
-        );
-
-        return $respuestas->descargar(
-            $pdf,
+    public function descargar(Oficios $oficios, Usuario $destinatario)
+    {
+        return $this->respuestas->descargar(
+            $this->generar($oficios, $destinatario),
             "oficio-{$oficios->folio}.pdf"
         );
+    }
+
+    private function generar(Oficios $oficios, Usuario $destinatario): string
+    {
+        Gate::authorize('verPdf', [$oficios, $destinatario]);
+
+        return $this->documentos->generar($oficios, $destinatario);
     }
 }

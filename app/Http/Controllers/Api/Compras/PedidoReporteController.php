@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Compras;
 
 use App\Http\Controllers\Controller;
 use App\Models\Compras\Pedido;
+use App\Models\Usuarios\Usuario;
+use App\Services\Documentos\PdfResponseService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -26,17 +28,27 @@ class PedidoReporteController extends Controller
             throw new RuntimeException('No se pudo leer el membrete para generar el reporte.');
         }
 
-        return Pdf::loadView('Compras.Pedido.reportes.pdf', [
+        // Se muestra en el navegador (pestaña nueva) en lugar de descargarse.
+        $pdf = Pdf::loadView('Compras.Pedido.reportes.pdf', [
             'pedido' => $pedido,
             'membrete' => 'data:image/jpeg;base64,' . base64_encode($contenidoMembrete),
+            'nombreSolicitante' => $this->nombreUsuario($pedido->creador),
+            // Quien autorizó en Gerencia y quien recibió en Compras.
+            'nombreGerente' => $this->nombreQuienResolvio($pedido, 'Gerencia', 'Autorizado'),
+            'nombreResponsableCompras' => $this->nombreQuienResolvio($pedido, 'Compras', 'Recibido'),
         ])
             ->setPaper('letter', 'portrait')
-            ->download($this->nombreArchivo($pedido, 'pdf'));
+            ->output();
+
+        return app(PdfResponseService::class)->visualizar(
+            $pdf,
+            $this->nombreArchivo($pedido, 'pdf')
+        );
     }
 
     private function cargarPedido(Pedido $pedido): void
     {
-        Gate::authorize('view', $pedido);
+        Gate::authorize('descargarReporte', $pedido);
         $pedido->load([
             'tipoPedido',
             'gerencia',
@@ -48,14 +60,30 @@ class PedidoReporteController extends Controller
             'creador.trabajador',
             'detallesPedido.unidad',
             'pedidosInternos.tipoServicio',
+            'autorizaciones.usuario.trabajador',
         ]);
     }
 
-    private function nombreSolicitante(Pedido $pedido): string
+    /**
+     * Nombre de quien resolvió la autorización (la más reciente con ese
+     * resultado), o null si no existe.
+     */
+    private function nombreQuienResolvio(Pedido $pedido, string $tipo, string $resultado): ?string
     {
-        $trabajador = $pedido->creador?->trabajador;
+        $autorizacion = $pedido->autorizaciones
+            ->where('tipo_autorizacion', $tipo)
+            ->where('resultado', $resultado)
+            ->sortByDesc('id')
+            ->first();
+
+        return $autorizacion ? $this->nombreUsuario($autorizacion->usuario) : null;
+    }
+
+    private function nombreUsuario(?Usuario $usuario): string
+    {
+        $trabajador = $usuario?->trabajador;
         if ($trabajador === null) {
-            return $pedido->creador?->usuario ?? 'Sin usuario';
+            return $usuario?->usuario ?? 'Sin usuario';
         }
 
         return trim(implode(' ', array_filter([

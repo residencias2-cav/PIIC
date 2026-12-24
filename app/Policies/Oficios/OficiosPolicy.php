@@ -30,6 +30,21 @@ class OficiosPolicy
         return $this->puedeGestionarOficios($user);
     }
 
+    /**
+     * PDF del oficio para un destinatario: quienes gestionan oficios ven el
+     * de cualquier destinatario; cualquier otro usuario, solo su propia copia
+     * de un oficio que se le envió.
+     */
+    public function verPdf(Usuario $user, Oficios $oficios, Usuario $destinatario): bool
+    {
+        if (! $oficios->destinatarios()->whereKey($destinatario->getKey())->exists()) {
+            return false;
+        }
+
+        return $this->puedeGestionarOficios($user)
+            || (int) $user->getKey() === (int) $destinatario->getKey();
+    }
+
     public function create(Usuario $user): bool
     {
         return $this->puedeGestionarOficios($user);

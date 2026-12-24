@@ -2,8 +2,12 @@
 namespace App\Http\Controllers\Api\Compras;
 
 use App\Enums\EstadoSolicitudPedido;
-use App\Enums\EstadoSurtidoPartida;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Compras\{
+    ActualizarSeguimientoPedidoRequest,
+    StorePedidoRequest,
+    UpdatePedidoRequest
+};
 use App\Models\Catalogos\{
     Empresa,
     Estado,
@@ -17,28 +21,52 @@ use App\Models\Catalogos\{
 };
 use App\Models\Compras\Pedido;
 use App\Models\Proveedores\Proveedor;
-use App\Http\Requests\Compras\{
-    StorePedidoRequest,
-    UpdatePedidoRequest
-};
-use App\Services\Compras\PedidoAutorizacionService;
-use App\Services\Compras\PedidoFolioService;
-use App\Services\Compras\PedidoQueryService;
-use App\Services\Compras\PedidoTrackingService;
-use App\Services\PedidoRetentionService;
 use App\Models\Usuarios\Usuario;
+use App\Services\Compras\{
+    PedidoAutorizacionService,
+    PedidoFolioService,
+    PedidoQueryService,
+    PedidoRegistroService,
+    PedidoSeguimientoService,
+    PedidoTrackingService
+};
+use App\Services\PedidoRetentionService;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 
+/**
+ * Pedidos: vistas, alta y edición, y las transiciones del flujo de
+ * autorización (Supervisor → Gerencia → Compras → seguimiento).
+ *
+ * La lógica de negocio está en los servicios de App\Services\Compras:
+ * - PedidoRegistroService:      alta y edición con partidas.
+ * - PedidoAutorizacionService:  envíos, decisiones y avisos del flujo.
+ * - PedidoSeguimientoService:   seguimiento de Compras y surtido.
+ * - PedidoQueryService:         pedidos visibles según el perfil.
+ *
+ * Aquí queda lo propio de HTTP: permisos, datos de las vistas y respuestas.
+ */
 class PedidoController extends Controller
 {
+    public function __construct(
+        private readonly PedidoAutorizacionService $autorizaciones,
+        private readonly PedidoTrackingService $tracking
+    ) {
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Consultas y vistas
+    |--------------------------------------------------------------------------
+    */
+
     /**
-     * Mostrar todos los pedidos mediante API.
+     * Listado de pedidos en JSON.
      */
     public function index(): JsonResponse
     {
@@ -46,49 +74,10 @@ class PedidoController extends Controller
 
         app(PedidoRetentionService::class)->expireDrafts();
 
-        /** @var Usuario $usuario */
-        $usuario = Auth::user();
-        $consulta = app(PedidoQueryService::class)->consulta($usuario);
-
-        // Restricción adicional para gerentes que no son de Compras:
-        // solo ven los pedidos en espera de su revisión.
-        if ($usuario->esGerente() && ! $usuario->esGerenteCompras()) {
-            $consulta->where(
-                'estado_solicitud',
-                EstadoSolicitudPedido::PENDIENTE_GERENCIA->value
-            );
-        }
-
-        // Búsqueda de pedidos
-        if ($buscar = request('buscar')) {
-            $consulta->where(function ($filtro) use ($buscar) {
-                $filtro
-                    ->where('folio', 'like', "%{$buscar}%")
-                    ->orWhereHas('gerencia', function ($gerencia) use ($buscar) {
-                        $gerencia->where('nombre', 'like', "%{$buscar}%");
-                    })
-                    ->orWhereHas('empresa', function ($empresa) use ($buscar) {
-                        $empresa->where('nombre', 'like', "%{$buscar}%");
-                    })
-                    ->orWhereHas('proyecto', function ($proyecto) use ($buscar) {
-                        $proyecto->where('nombre', 'like', "%{$buscar}%");
-                    });
-            });
-        }
-
-        // Obtener resultados paginados
-        $pedidos = $consulta
-            ->with([
-                'tipoPedido',
-                'gerencia',
-                'empresa',
-                'proyecto',
-                'ubicacion',
-                'tipoCompra',
-                'estado',
-                'pedidosInternos',
-                'detallesPedido',
-            ])
+        $pedidos = app(PedidoQueryService::class)
+            ->consulta(Auth::user())
+            ->buscar(request('buscar'))
+            ->with(Pedido::RELACIONES_RESUMEN)
             ->latest('created_at')
             ->paginate(10)
             ->withQueryString();
@@ -100,7 +89,11 @@ class PedidoController extends Controller
     }
 
     /**
-     * Mostrar la vista principal de pedidos.
+     * Vista principal de pedidos, con filtro por tipo.
+     *
+     * Entrega todos los pedidos visibles: la búsqueda (general o por
+     * columna) y la paginación se hacen en el navegador, al instante
+     * (public/js/buscador-tabla.js). "buscar" solo precarga el buscador.
      */
     public function vistaIndex(Request $request)
     {
@@ -110,51 +103,26 @@ class PedidoController extends Controller
             'tipo'   => ['nullable', 'integer', 'exists:tipo_pedidos,id'],
             'buscar' => ['nullable', 'string', 'max:100'],
         ]);
-        $tipoPedidoId = isset($filtros['tipo'])
-            ? (int) $filtros['tipo']
-            : null;
-        $buscar = $filtros['buscar'] ?? null;
+        $tipoPedidoId = isset($filtros['tipo']) ? (int) $filtros['tipo'] : null;
 
         app(PedidoRetentionService::class)->expireDrafts();
 
-        /** @var Usuario $usuario */
-        $usuario = Auth::user();
-        $consulta = app(PedidoQueryService::class)->consulta($usuario);
-
-        if ($tipoPedidoId !== null) {
-            $consulta->where('tipo_pedido_id', $tipoPedidoId);
-        }
-
-        // Búsqueda sobre todos los pedidos permitidos (no solo la página actual)
-        if ($buscar !== null && $buscar !== '') {
-            $consulta->where(function ($filtro) use ($buscar) {
-                $filtro
-                    ->where('folio', 'like', "%{$buscar}%")
-                    ->orWhereHas('gerencia', function ($gerencia) use ($buscar) {
-                        $gerencia->where('nombre', 'like', "%{$buscar}%");
-                    })
-                    ->orWhereHas('empresa', function ($empresa) use ($buscar) {
-                        $empresa->where('nombre', 'like', "%{$buscar}%");
-                    })
-                    ->orWhereHas('proyecto', function ($proyecto) use ($buscar) {
-                        $proyecto->where('nombre', 'like', "%{$buscar}%");
-                    });
-            });
-        }
-
-        $pedidos = $consulta
+        $pedidos = app(PedidoQueryService::class)
+            ->consulta(Auth::user())
+            ->when($tipoPedidoId !== null, fn ($consulta) => $consulta->where('tipo_pedido_id', $tipoPedidoId))
             ->with([
+                'folioCompras',
                 'tipoPedido',
                 'gerencia',
                 'empresa',
                 'proyecto',
-                'ubicacion',
-                'tipoCompra',
                 'estado',
+                'creador.trabajador',
+                // Las acciones de cada fila revisan sus autorizaciones.
+                'autorizaciones',
             ])
             ->latest('created_at')
-            ->paginate(10)
-            ->withQueryString();
+            ->get();
 
         $tipoPedido = $tipoPedidoId !== null
             ? TipoPedido::findOrFail($tipoPedidoId)
@@ -166,9 +134,6 @@ class PedidoController extends Controller
         );
     }
 
-    /**
-     * Mostrar formulario de registro.
-     */
     public function vistaCreate()
     {
         return $this->mostrarFormularioCreate(false);
@@ -179,64 +144,6 @@ class PedidoController extends Controller
         return $this->mostrarFormularioCreate(true);
     }
 
-    private function mostrarFormularioCreate(bool $tabular)
-    {
-        Gate::authorize('create', Pedido::class);
-
-        /** @var Usuario $usuario */
-        $usuario = Auth::user();
-
-        $tiposPedido = TipoPedido::orderBy('nombre')->get();
-        $foliosEstimados = [];
-        $foliosEstimadosPorTipo = [];
-
-        foreach ($tiposPedido as $tipoPedido) {
-            $foliosEstimados[$tipoPedido->id] = app(PedidoFolioService::class)->generar(
-                $usuario,
-                (int) $tipoPedido->id
-            );
-            $foliosEstimadosPorTipo[] = $tipoPedido->nombre.': '
-                .$foliosEstimados[$tipoPedido->id];
-        }
-        $resumenFoliosEstimados = implode(' · ', $foliosEstimadosPorTipo);
-
-        $gerencia = Gerencia::whereKey(
-            $usuario->gerencia_id
-        )->firstOrFail();
-
-        $empresas = Empresa::orderBy('nombre')->get();
-        $proyectos = Proyecto::orderBy('nombre')->get();
-        $ubicaciones = Ubicacion::orderBy('nombre')->get();
-        $tiposCompra = TipoCompra::orderBy('nombre')->get();
-        $proveedores = Proveedor::orderBy('nombre')->get();
-
-        $unidades = Unidad::orderBy('nombre')->get();
-
-        $tiposServicio = TipoServicio::orderBy('nombre')->get();
-
-        return view(
-            $tabular
-                ? 'Compras.Pedido.create-tabular'
-                : 'Compras.Pedido.create',
-            compact(
-                'tiposPedido',
-                'foliosEstimados',
-                'resumenFoliosEstimados',
-                'gerencia',
-                'empresas',
-                'proyectos',
-                'ubicaciones',
-                'tiposCompra',
-                'proveedores',
-                'unidades',
-                'tiposServicio'
-            )
-        );
-    }
-
-    /**
-     * Mostrar formulario de edición.
-     */
     public function vistaEdit(Pedido $pedido)
     {
         return $this->mostrarFormularioEdit($pedido, false);
@@ -245,56 +152,6 @@ class PedidoController extends Controller
     public function vistaEditTabular(Pedido $pedido)
     {
         return $this->mostrarFormularioEdit($pedido, true);
-    }
-
-    private function mostrarFormularioEdit(Pedido $pedido, bool $tabular)
-    {
-        Gate::authorize('update', $pedido);
-
-        $tiposPedido = TipoPedido::orderBy('nombre')->get();
-
-        $empresas = Empresa::orderBy('nombre')->get();
-        $proyectos = Proyecto::orderBy('nombre')->get();
-        $ubicaciones = Ubicacion::orderBy('nombre')->get();
-        $tiposCompra = TipoCompra::orderBy('nombre')->get();
-        $proveedores = Proveedor::orderBy('nombre')->get();
-
-        $unidades = Unidad::orderBy('nombre')->get();
-
-        $tiposServicio = TipoServicio::orderBy('nombre')->get();
-
-        $pedido->load([
-            'tipoPedido',
-            'gerencia',
-            'empresa',
-            'proyecto',
-            'ubicacion',
-            'tipoCompra',
-            'estado',
-            'pedidosInternos',
-            'detallesPedido',
-            'autorizaciones.usuario.trabajador',
-            'eventos.usuario.trabajador',
-        ]);
-        $gerencia = $pedido->gerencia;
-
-        return view(
-            $tabular
-                ? 'Compras.Pedido.edit-tabular'
-                : 'Compras.Pedido.edit',
-            compact(
-                'pedido',
-                'tiposPedido',
-                'gerencia',
-                'empresas',
-                'proyectos',
-                'ubicaciones',
-                'tiposCompra',
-                'proveedores',
-                'unidades',
-                'tiposServicio'
-            )
-        );
     }
 
     public function vistaShow(Pedido $pedido)
@@ -319,16 +176,9 @@ class PedidoController extends Controller
             'eventos.detallePedido',
         ]);
 
-        $estadosSeguimiento = Estado::whereIn('nombre_estado', [
-            'Revisión Solicitante',
-            'Detenido',
-            'Surtido en Almacén',
-            'Solicitud Surtido',
-            'En Almacén',
-            'Recabando doctos',
-            'Cotizando',
-            'En proceso de surtir',
-        ])->orderBy('nombre_estado')->get();
+        $estadosSeguimiento = Estado::whereIn('nombre_estado', Pedido::ESTADOS_SEGUIMIENTO)
+            ->orderBy('nombre_estado')
+            ->get();
 
         return view(
             'Compras.Pedido.show',
@@ -337,189 +187,46 @@ class PedidoController extends Controller
     }
 
     /**
-     * Obtener catálogos mediante API.
+     * Catálogos del formulario en JSON.
      */
     public function create(): JsonResponse
     {
         Gate::authorize('create', Pedido::class);
 
-        /** @var Usuario $usuario */
-        $usuario = Auth::user();
+        $catalogos = $this->catalogosFormulario();
 
         return response()->json([
             'status' => true,
             'data' => [
-                'tipos_pedido' => TipoPedido::orderBy('nombre')->get(),
-
-                'gerencia' => Gerencia::findOrFail(
-                    $usuario->gerencia_id
-                ),
-
-                'empresas' => Empresa::orderBy('nombre')->get(),
-                'proyectos' => Proyecto::orderBy('nombre')->get(),
-                'ubicaciones' => Ubicacion::orderBy('nombre')->get(),
-                'tipos_compra' => TipoCompra::orderBy('nombre')->get(),
-                'proveedores' => Proveedor::orderBy('nombre')->get(),
-
+                'tipos_pedido' => $catalogos['tiposPedido'],
+                'gerencia' => Gerencia::findOrFail(Auth::user()->gerencia_id),
+                'empresas' => $catalogos['empresas'],
+                'proyectos' => $catalogos['proyectos'],
+                'ubicaciones' => $catalogos['ubicaciones'],
+                'tipos_compra' => $catalogos['tiposCompra'],
+                'proveedores' => $catalogos['proveedores'],
                 'estados' => Estado::orderBy('nombre_estado')->get(),
-
-                'unidades' => Unidad::orderBy('nombre')->get(),
-
-                'tipos_servicio' => TipoServicio::orderBy('nombre')->get(),
+                'unidades' => $catalogos['unidades'],
+                'tipos_servicio' => $catalogos['tiposServicio'],
             ],
         ], 200);
     }
 
     /**
-     * Registrar un pedido.
-     */
-    public function store(StorePedidoRequest $request)
-    {
-        Gate::authorize('create', Pedido::class);
-
-        /** @var Usuario $usuario */
-        $usuario = Auth::user();
-        $enviarARevision = $request->boolean('enviar_a_gerencia');
-        $notificacionEnviada = null;
-
-        $pedido = DB::transaction(function () use (
-            $request,
-            $usuario,
-            $enviarARevision
-        ) {
-            $datos = $request->validated();
-
-            $pedidoInterno = $datos['pedido_interno'] ?? null;
-            $detalles = $datos['detalles'] ?? null;
-
-            unset(
-                $datos['pedido_interno'],
-                $datos['detalles'],
-                $datos['enviar_a_gerencia'],
-                $datos['folio'],
-                $datos['estado_id']
-            );
-
-            $datos['created_by'] = $usuario->id;
-            $datos['gerencia_id'] = $usuario->gerencia_id;
-            $datos['estado_solicitud'] = EstadoSolicitudPedido::BORRADOR;
-            $datos['folio'] = app(PedidoFolioService::class)->generar(
-                $usuario,
-                (int) $datos['tipo_pedido_id'],
-                true
-            );
-            $datos['estado_id'] = Estado::where(
-                'nombre_estado',
-                'En espera'
-            )->firstOrFail()->id;
-
-            $pedido = Pedido::create($datos);
-
-            if ($pedidoInterno !== null) {
-                $pedido->pedidosInternos()->create($pedidoInterno);
-            }
-
-            if ($detalles !== null) {
-                $numeroPartida = 1;
-                foreach ($detalles as $detalle) {
-                    $detalle['partida'] = $numeroPartida++;
-                    $pedido->detallesPedido()->create($detalle);
-                }
-            }
-
-            app(PedidoTrackingService::class)->registrarEvento(
-                $pedido,
-                $usuario,
-                'pedido_creado',
-                null,
-                EstadoSolicitudPedido::BORRADOR->value
-            );
-
-            if ($enviarARevision) {
-                app(PedidoAutorizacionService::class)->enviarAGerencia($pedido);
-            }
-
-            return $pedido;
-        });
-
-        if ($enviarARevision) {
-            $autorizacionGerencia = app(PedidoAutorizacionService::class)
-                ->autorizacionPendiente($pedido, 'Gerencia');
-
-            $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
-                $pedido,
-                'Gerencia',
-                $autorizacionGerencia?->usuarios_id
-            );
-        }
-
-        $pedido->load([
-            'tipoPedido',
-            'gerencia',
-            'empresa',
-            'proyecto',
-            'ubicacion',
-            'tipoCompra',
-            'estado',
-            'pedidosInternos',
-            'detallesPedido',
-        ]);
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => true,
-                'message' => $enviarARevision
-                    ? "Pedido registrado y enviado a Gerencia. Folio asignado: {$pedido->folio}."
-                    : "Pedido guardado como borrador. Folio asignado: {$pedido->folio}.",
-                'mail_sent' => $notificacionEnviada,
-                'notification_warning' => $notificacionEnviada !== false
-                    ? null
-                    : $this->mensajeFalloCorreo(),
-                'data' => $pedido,
-            ], 201);
-        }
-
-        $respuesta = redirect()
-            ->route($enviarARevision ? 'panel' : 'pedido.index')
-            ->with(
-                'success',
-                $enviarARevision
-                    ? "Pedido registrado y enviado a Gerencia. Folio asignado: {$pedido->folio}."
-                    : "Pedido guardado como borrador. Folio asignado: {$pedido->folio}."
-            );
-
-        return $notificacionEnviada === false
-            ? $respuesta->with('warning', $this->mensajeFalloCorreo())
-            : $respuesta;
-    }
-
-    /**
-     * Mostrar un pedido específico.
+     * Pedido en JSON.
      */
     public function show(Pedido $pedido): JsonResponse
     {
         Gate::authorize('view', $pedido);
 
-        $pedido->load([
-            'tipoPedido',
-            'gerencia',
-            'empresa',
-            'proyecto',
-            'ubicacion',
-            'tipoCompra',
-            'estado',
-            'pedidosInternos',
-            'detallesPedido',
-        ]);
-
         return response()->json([
             'status' => true,
-            'data' => $pedido,
+            'data' => $pedido->load(Pedido::RELACIONES_RESUMEN),
         ], 200);
     }
 
     /**
-     * Obtener un pedido para edición mediante API.
+     * Pedido para edición en JSON.
      */
     public function edit(Pedido $pedido): JsonResponse
     {
@@ -527,164 +234,80 @@ class PedidoController extends Controller
 
         return response()->json([
             'status' => true,
-            'data' => $pedido->load([
-                'tipoPedido',
-                'gerencia',
-                'empresa',
-                'proyecto',
-                'ubicacion',
-                'tipoCompra',
-                'estado',
-                'pedidosInternos',
-                'detallesPedido',
-            ]),
+            'data' => $pedido->load(Pedido::RELACIONES_RESUMEN),
         ], 200);
     }
 
-    /**
-     * Actualizar un pedido.
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Alta, edición y eliminación
+    |--------------------------------------------------------------------------
+    */
+
+    public function store(StorePedidoRequest $request, PedidoRegistroService $registro)
+    {
+        Gate::authorize('create', Pedido::class);
+
+        $enviarAGerencia = $request->boolean('enviar_a_gerencia');
+
+        $pedido = $registro->crear(Auth::user(), $request->validated(), $enviarAGerencia);
+
+        $correoEnviado = $enviarAGerencia
+            ? $this->autorizaciones->notificarResponsable($pedido, 'Gerencia')
+            : null;
+
+        return $this->responder(
+            $request,
+            $enviarAGerencia
+                ? "Pedido registrado y enviado a Gerencia. Folio asignado: {$pedido->folio}."
+                : "Pedido guardado como borrador. Folio asignado: {$pedido->folio}.",
+            redirect()->route($enviarAGerencia ? 'panel' : 'pedido.index'),
+            fn () => $pedido->load(Pedido::RELACIONES_RESUMEN),
+            $correoEnviado,
+            codigo: 201
+        );
+    }
+
     public function update(
         UpdatePedidoRequest $request,
-        Pedido $pedido
+        Pedido $pedido,
+        PedidoRegistroService $registro
     ) {
         Gate::authorize('update', $pedido);
 
-        $datos = $request->validated();
-        $detalles = array_key_exists('detalles_presente', $datos)
-            ? ($datos['detalles'] ?? [])
-            : ($datos['detalles'] ?? null);
-        $enviarARevision = $request->boolean('enviar_a_gerencia');
+        $enviarAGerencia = $request->boolean('enviar_a_gerencia');
 
-        unset(
-            $datos['created_by'],
-            $datos['gerencia_id'],
-            $datos['folio'],
-            $datos['estado_solicitud'],
-            $datos['detalles'],
-            $datos['detalles_presente'],
-            $datos['enviar_a_gerencia']
-        );
-
-        $notificacionEnviada = null;
-        if ($enviarARevision) {
+        if ($enviarAGerencia) {
             Gate::authorize('enviarARevision', $pedido);
         }
 
-        DB::transaction(function () use (
+        $registro->actualizar(
             $pedido,
-            $datos,
-            $detalles,
-            $enviarARevision
-        ) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+            Auth::user(),
+            $request->validated(),
+            $request->partidas(),
+            $enviarAGerencia
+        );
 
-            Gate::authorize('update', $pedidoBloqueado);
-            if ($enviarARevision) {
-                Gate::authorize('enviarAGerencia', $pedidoBloqueado);
-            }
+        $correoEnviado = $enviarAGerencia
+            ? $this->autorizaciones->notificarResponsable($pedido, 'Gerencia')
+            : null;
 
-            $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
-            $pedidoBloqueado->update($datos);
-
-            if ($detalles !== null) {
-                $existentes = $pedidoBloqueado->detallesPedido()
-                    ->get()
-                    ->keyBy('id');
-
-                $numeroPartida = 1;
-                foreach ($detalles as $detalle) {
-                    $detalle['partida'] = $numeroPartida++;
-                    $detalleId = $detalle['id'] ?? null;
-                    unset($detalle['id']);
-
-                    if ($detalleId !== null) {
-                        $detalleExistente = $existentes->pull($detalleId);
-
-                        if ($detalleExistente === null) {
-                            throw ValidationException::withMessages([
-                                'detalles' => 'Una de las partidas ya no está disponible para actualizar.',
-                            ]);
-                        }
-
-                        $detalleExistente->update($detalle);
-                        continue;
-                    }
-
-                    $pedidoBloqueado->detallesPedido()->create($detalle);
-                }
-
-                $existentes->each->delete();
-            }
-
-            if ($enviarARevision) {
-                app(PedidoAutorizacionService::class)->enviarAGerencia($pedidoBloqueado);
-            }
-
-            if (!$enviarARevision) {
-                app(PedidoTrackingService::class)->registrarEvento(
-                    $pedidoBloqueado,
-                    Auth::user(),
-                    'pedido_actualizado',
-                    $estadoAnterior,
-                    $pedidoBloqueado->getRawOriginal('estado_solicitud')
-                );
-            }
-        });
-
-        if ($enviarARevision) {
-            $autorizacionGerencia = app(PedidoAutorizacionService::class)
-                ->autorizacionPendiente($pedido, 'Gerencia');
-
-            $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
-                $pedido,
-                'Gerencia',
-                $autorizacionGerencia?->usuarios_id
-            );
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => true,
-                'message' => $enviarARevision
-                    ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
-                    : 'Pedido actualizado correctamente.',
-                'mail_sent' => $notificacionEnviada,
-                'notification_warning' => $notificacionEnviada !== false
-                    ? null
-                    : $this->mensajeFalloCorreo(),
-                'data' => $pedido->fresh(),
-            ], 200);
-        }
-
-        $ruta = $enviarARevision ? 'panel' : 'pedido.edit';
-        $parametrosRuta = $enviarARevision
-            ? []
-            : ['pedido' => $pedido];
-
-        $respuesta = redirect()
-            ->route($ruta, $parametrosRuta)
-            ->with(
-                'success',
-                $enviarARevision
-                    ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
-                    : 'Pedido actualizado correctamente.'
-            );
-
-        return $notificacionEnviada === false
-            ? $respuesta->with('warning', $this->mensajeFalloCorreo())
-            : $respuesta;
+        return $this->responder(
+            $request,
+            $enviarAGerencia
+                ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
+                : 'Pedido actualizado correctamente.',
+            $enviarAGerencia
+                ? redirect()->route('panel')
+                : redirect()->route('pedido.edit', ['pedido' => $pedido]),
+            fn () => $pedido->fresh(),
+            $correoEnviado
+        );
     }
 
-    /**
-     * Eliminar un pedido.
-     */
-    public function destroy(
-        Request $request,
-        Pedido $pedido
-    ) {
+    public function destroy(Request $request, Pedido $pedido)
+    {
         Gate::authorize('delete', $pedido);
 
         $pedido->delete();
@@ -701,515 +324,375 @@ class PedidoController extends Controller
             ->with('success', 'Pedido eliminado correctamente.');
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Flujo de autorización
+    |--------------------------------------------------------------------------
+    */
+
     /**
-     * Enviar un pedido a autorización de Gerencia.
+     * El Supervisor envía el pedido a autorización de Gerencia.
      */
-    public function enviarAGerencia(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        DB::transaction(function () use ($pedido) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::authorize('enviarAGerencia', $pedidoBloqueado);
-            app(PedidoAutorizacionService::class)->enviarAGerencia($pedidoBloqueado);
-        });
-
-        $autorizacionGerencia = app(PedidoAutorizacionService::class)
-            ->autorizacionPendiente($pedido, 'Gerencia');
-        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
+    public function enviarAGerencia(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
+        $this->conPedidoBloqueado(
             $pedido,
-            'Gerencia',
-            $autorizacionGerencia?->usuarios_id
+            'enviarAGerencia',
+            fn (Pedido $bloqueado) => $this->autorizaciones->enviarAGerencia($bloqueado)
         );
 
         return $this->respuestaTransicion(
             $request,
             $pedido,
             'El pedido quedó pendiente de revisión gerencial.',
-            $notificacionEnviada
+            $this->autorizaciones->notificarResponsable($pedido, 'Gerencia')
         );
     }
 
     /**
      * Alias para conservar compatibilidad con rutas anteriores.
      */
-    public function enviarARevision(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
+    public function enviarARevision(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
         return $this->enviarAGerencia($request, $pedido);
     }
 
     /**
-     * El Supervisor confirma un pedido autorizado
-     * para enviarlo al responsable de Compras.
+     * El Supervisor confirma un pedido autorizado y lo envía a Compras.
      */
-    public function confirmarPedido(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        DB::transaction(function () use ($pedido) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::authorize('confirmarSupervisor', $pedidoBloqueado);
-            app(PedidoAutorizacionService::class)->enviarACompras($pedidoBloqueado);
-        });
-
-        $autorizacionCompras = app(PedidoAutorizacionService::class)
-            ->autorizacionPendiente($pedido, 'Compras');
-        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
+    public function confirmarPedido(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
+        $this->conPedidoBloqueado(
             $pedido,
-            'Compras',
-            $autorizacionCompras?->usuarios_id
+            'confirmarSupervisor',
+            fn (Pedido $bloqueado) => $this->autorizaciones->enviarACompras($bloqueado)
         );
 
         return $this->respuestaTransicion(
             $request,
             $pedido,
             'El pedido fue confirmado y enviado a Compras.',
-            $notificacionEnviada
+            $this->autorizaciones->notificarResponsable($pedido, 'Compras')
         );
-    }
-
-    public function actualizarSeguimiento(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize('actualizarEstadoOperativo', $pedido);
-
-        $datos = $request->validate([
-            'estado_id' => ['required', 'integer', 'exists:estados,id'],
-            'observaciones' => ['nullable', 'string', 'max:1000'],
-            'detalles' => ['sometimes', 'array'],
-            'detalles.*.id' => ['required', 'integer', 'distinct'],
-            'detalles.*.estado_surtido' => [
-                'required',
-                'string',
-                'in:'.implode(',', array_column(
-                    EstadoSurtidoPartida::cases(),
-                    'value'
-                )),
-            ],
-            'detalles.*.cantidad_surtida' => [
-                'required',
-                'integer',
-                'min:0',
-            ],
-        ]);
-
-        $estadoOperativo = Estado::whereKey($datos['estado_id'])
-            ->whereIn('nombre_estado', [
-                'Revisión Solicitante',
-                'Detenido',
-                'Surtido en Almacén',
-                'Solicitud Surtido',
-                'En Almacén',
-                'Recabando doctos',
-                'Cotizando',
-                'En proceso de surtir',
-            ])
-            ->first();
-
-        if (!$estadoOperativo) {
-            throw ValidationException::withMessages([
-                'estado_id' => 'Selecciona un estado operativo de Compras válido.',
-            ]);
-        }
-
-        DB::transaction(function () use ($pedido, $datos, $estadoOperativo) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::authorize('actualizarEstadoOperativo', $pedidoBloqueado);
-            $estadoAnterior = $pedidoBloqueado->estado?->nombre_estado;
-            $pedidoBloqueado->estado_id = $estadoOperativo->getKey();
-            $pedidoBloqueado->save();
-
-            foreach ($datos['detalles'] ?? [] as $cambio) {
-                $detalle = $pedidoBloqueado->detallesPedido()
-                    ->whereKey($cambio['id'])
-                    ->lockForUpdate()
-                    ->first();
-
-                if (!$detalle) {
-                    throw ValidationException::withMessages([
-                        'detalles' => 'Una de las partidas no pertenece a este pedido.',
-                    ]);
-                }
-
-                $estadoSurtido = EstadoSurtidoPartida::from(
-                    $cambio['estado_surtido']
-                );
-                $cantidadSurtida = (int) $cambio['cantidad_surtida'];
-                $cantidadSolicitada = (int) $detalle->cantidad;
-
-                if (
-                    $cantidadSurtida > $cantidadSolicitada
-                    || ($estadoSurtido === EstadoSurtidoPartida::PARCIAL
-                        && ($cantidadSurtida < 1 || $cantidadSurtida >= $cantidadSolicitada))
-                    || ($estadoSurtido === EstadoSurtidoPartida::SURTIDO
-                        && $cantidadSurtida !== $cantidadSolicitada)
-                    || (in_array($estadoSurtido, [
-                        EstadoSurtidoPartida::PENDIENTE,
-                        EstadoSurtidoPartida::NO_SURTIDO,
-                        EstadoSurtidoPartida::CANCELADO,
-                    ], true) && $cantidadSurtida !== 0)
-                ) {
-                    throw ValidationException::withMessages([
-                        'detalles' => "La cantidad surtida no coincide con el estado de la partida {$detalle->partida}.",
-                    ]);
-                }
-
-                $estadoAnteriorPartida = $detalle->estado_surtido?->value;
-                $cantidadAnterior = $detalle->cantidad_surtida;
-                $detalle->update([
-                    'estado_surtido' => $estadoSurtido,
-                    'cantidad_surtida' => $cantidadSurtida,
-                ]);
-
-                if (
-                    $estadoAnteriorPartida !== $estadoSurtido->value
-                    || $cantidadAnterior !== $cantidadSurtida
-                ) {
-                    app(PedidoTrackingService::class)->registrarEvento(
-                        $pedidoBloqueado,
-                        Auth::user(),
-                        'partida_actualizada',
-                        $estadoAnteriorPartida,
-                        $estadoSurtido->value,
-                        $datos['observaciones'] ?? null,
-                        [
-                            'detalle_pedido_id' => $detalle->getKey(),
-                            'cantidad_anterior' => $cantidadAnterior,
-                            'cantidad_surtida' => $cantidadSurtida,
-                        ]
-                    );
-                }
-            }
-
-            app(PedidoTrackingService::class)->registrarEvento(
-                $pedidoBloqueado,
-                Auth::user(),
-                'seguimiento_compras_actualizado',
-                $estadoAnterior,
-                $estadoOperativo->nombre_estado,
-                $datos['observaciones'] ?? null
-            );
-        });
-
-        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
-            $pedido,
-            'Supervisor',
-            (int) $pedido->created_by
-        );
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => true,
-                'message' => 'El seguimiento del pedido fue actualizado.',
-                'mail_sent' => $notificacionEnviada,
-                'notification_warning' => $notificacionEnviada
-                    ? null
-                    : $this->mensajeFalloCorreo(),
-                'data' => $pedido->fresh(['estado', 'detallesPedido']),
-            ]);
-        }
-
-        $respuesta = redirect()
-            ->route('pedido.show', $pedido)
-            ->with('success', 'El seguimiento del pedido fue actualizado.');
-
-        return $notificacionEnviada
-            ? $respuesta
-            : $respuesta->with('warning', $this->mensajeFalloCorreo());
-    }
-
-    public function confirmarSurtido(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        $observaciones = $request->validate([
-            'observaciones' => ['nullable', 'string', 'max:1000'],
-        ])['observaciones'] ?? null;
-
-        DB::transaction(function () use ($pedido, $observaciones) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::authorize('confirmarSurtido', $pedidoBloqueado);
-
-            $pendiente = $pedidoBloqueado->detallesPedido()
-                ->whereIn('estado_surtido', [
-                    EstadoSurtidoPartida::PENDIENTE->value,
-                    EstadoSurtidoPartida::PARCIAL->value,
-                ])
-                ->exists();
-
-            if ($pendiente) {
-                throw ValidationException::withMessages([
-                    'pedido' => 'Todas las partidas deben quedar surtidas, no surtidas o canceladas antes de confirmar.',
-                ]);
-            }
-
-            $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
-            $estadoSurtido = Estado::where(
-                'nombre_estado',
-                'Surtido'
-            )->firstOrFail();
-
-            $pedidoBloqueado->update([
-                'estado_solicitud' => EstadoSolicitudPedido::ATENDIDO,
-                'estado_id' => $estadoSurtido->getKey(),
-            ]);
-
-            app(PedidoTrackingService::class)->registrarEvento(
-                $pedidoBloqueado,
-                Auth::user(),
-                'surtido_confirmado_por_supervisor',
-                $estadoAnterior,
-                EstadoSolicitudPedido::ATENDIDO->value,
-                $observaciones
-            );
-        });
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => true,
-                'message' => 'El surtido fue confirmado y el pedido quedó atendido.',
-                'data' => $pedido->fresh(['estado', 'detallesPedido']),
-            ]);
-        }
-
-        return redirect()
-            ->route('pedido.show', $pedido)
-            ->with('success', 'El surtido fue confirmado y el pedido quedó atendido.');
     }
 
     /**
      * Alias para conservar compatibilidad con rutas anteriores.
      */
-    public function enviarACompras(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
+    public function enviarACompras(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
         return $this->confirmarPedido($request, $pedido);
     }
 
-    /**
-     * Autorizar el pedido desde Gerencia.
-     */
-    public function autorizar(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        return $this->ejecutarTransicion(
+    public function autorizar(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
+        return $this->decidir(
             $request,
             $pedido,
             'autorizar',
-            EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
             'Gerencia',
             'Autorizado',
+            EstadoSolicitudPedido::AUTORIZADO_GERENCIA,
             'El pedido fue autorizado por Gerencia.'
         );
     }
 
     /**
-     * Rechazar por Gerencia y permitir que el Supervisor lo corrija.
+     * Gerencia rechaza; el Supervisor puede corregirlo y reenviarlo.
      */
-    public function rechazar(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        $observaciones = $request->validate([
-            'observaciones' => ['required', 'string', 'max:1000'],
-        ])['observaciones'];
-
-        return $this->ejecutarTransicion(
+    public function rechazar(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
+        return $this->decidir(
             $request,
             $pedido,
             'rechazar',
-            EstadoSolicitudPedido::RECHAZADO_GERENCIA,
             'Gerencia',
             'Rechazado',
+            EstadoSolicitudPedido::RECHAZADO_GERENCIA,
             'El pedido fue rechazado por Gerencia y quedó disponible para corrección.',
-            $observaciones
+            $this->observacionesObligatorias($request)
         );
     }
 
     /**
-     * Registrar la recepción del pedido por Compras.
+     * Compras registra la recepción del pedido.
      */
-    public function autorizarCompras(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        DB::transaction(function () use ($pedido) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::authorize('autorizarCompras', $pedidoBloqueado);
-            $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
-            app(PedidoTrackingService::class)
-                ->registrarRecepcionCompras($pedidoBloqueado);
-            app(PedidoAutorizacionService::class)->resolver(
-                $pedidoBloqueado,
-                'Compras',
-                'Recibido'
-            );
-            app(PedidoTrackingService::class)->registrarEvento(
-                $pedidoBloqueado,
-                Auth::user(),
-                'compras_recibio_pedido',
-                $estadoAnterior,
-                EstadoSolicitudPedido::EN_PROCESO->value
-            );
-        });
-
-        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
+    public function autorizarCompras(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
+        $this->conPedidoBloqueado(
             $pedido,
-            'Supervisor',
-            (int) $pedido->created_by
+            'autorizarCompras',
+            fn (Pedido $bloqueado) => $this->autorizaciones->recibirEnCompras($bloqueado)
         );
 
         return $this->respuestaTransicion(
             $request,
             $pedido,
             'Compras registró la recepción del pedido.',
-            $notificacionEnviada
+            $this->notificarSupervisor($pedido)
         );
     }
 
     /**
-     * Rechazar definitivamente por Compras.
+     * Compras rechaza el pedido definitivamente.
      */
-    public function rechazarCompras(
-        Request $request,
-        Pedido $pedido
-    ): JsonResponse|RedirectResponse {
-        $observaciones = $request->validate([
-            'observaciones' => ['required', 'string', 'max:1000'],
-        ])['observaciones'];
-
-        return $this->ejecutarTransicion(
+    public function rechazarCompras(Request $request, Pedido $pedido): JsonResponse|RedirectResponse
+    {
+        return $this->decidir(
             $request,
             $pedido,
             'rechazarCompras',
-            EstadoSolicitudPedido::RECHAZADO_COMPRAS,
             'Compras',
             'Rechazado',
+            EstadoSolicitudPedido::RECHAZADO_COMPRAS,
             'El pedido fue rechazado definitivamente por Compras.',
-            $observaciones
+            $this->observacionesObligatorias($request)
         );
     }
 
-    private function ejecutarTransicion(
+    /*
+    |--------------------------------------------------------------------------
+    | Seguimiento de Compras y surtido
+    |--------------------------------------------------------------------------
+    */
+
+    public function actualizarSeguimiento(
+        ActualizarSeguimientoPedidoRequest $request,
+        Pedido $pedido,
+        PedidoSeguimientoService $seguimiento
+    ): JsonResponse|RedirectResponse {
+        $datos = $request->validated();
+
+        $seguimiento->actualizar(
+            $pedido,
+            Auth::user(),
+            $request->estadoOperativo(),
+            $datos['detalles'] ?? [],
+            $datos['observaciones'] ?? null
+        );
+
+        return $this->responder(
+            $request,
+            'El seguimiento del pedido fue actualizado.',
+            redirect()->route('pedido.show', $pedido),
+            fn () => $pedido->fresh(['estado', 'detallesPedido']),
+            $this->notificarSupervisor($pedido)
+        );
+    }
+
+    public function confirmarSurtido(
+        Request $request,
+        Pedido $pedido,
+        PedidoSeguimientoService $seguimiento
+    ): JsonResponse|RedirectResponse {
+        $observaciones = $request->validate([
+            'observaciones' => ['nullable', 'string', 'max:1000'],
+        ])['observaciones'] ?? null;
+
+        $seguimiento->confirmarSurtido($pedido, Auth::user(), $observaciones);
+
+        return $this->responder(
+            $request,
+            'El surtido fue confirmado y el pedido quedó atendido.',
+            redirect()->route('pedido.show', $pedido),
+            fn () => $pedido->fresh(['estado', 'detallesPedido']),
+            informarCorreo: false
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Apoyo
+    |--------------------------------------------------------------------------
+    */
+
+    private function mostrarFormularioCreate(bool $tabular)
+    {
+        Gate::authorize('create', Pedido::class);
+
+        /** @var Usuario $usuario */
+        $usuario = Auth::user();
+        $catalogos = $this->catalogosFormulario();
+
+        // Estimación por tipo: el folio definitivo se asigna al guardar.
+        $foliosEstimados = $catalogos['tiposPedido']
+            ->mapWithKeys(fn (TipoPedido $tipo) => [
+                $tipo->id => app(PedidoFolioService::class)->generar($usuario, (int) $tipo->id),
+            ])
+            ->all();
+
+        $resumenFoliosEstimados = $catalogos['tiposPedido']
+            ->map(fn (TipoPedido $tipo) => $tipo->nombre . ': ' . $foliosEstimados[$tipo->id])
+            ->implode(' · ');
+
+        return view(
+            $tabular ? 'Compras.Pedido.create-tabular' : 'Compras.Pedido.create',
+            array_merge($catalogos, [
+                'foliosEstimados' => $foliosEstimados,
+                'resumenFoliosEstimados' => $resumenFoliosEstimados,
+                'gerencia' => Gerencia::whereKey($usuario->gerencia_id)->firstOrFail(),
+            ])
+        );
+    }
+
+    private function mostrarFormularioEdit(Pedido $pedido, bool $tabular)
+    {
+        Gate::authorize('update', $pedido);
+
+        $pedido->load([
+            ...Pedido::RELACIONES_RESUMEN,
+            'autorizaciones.usuario.trabajador',
+            'eventos.usuario.trabajador',
+        ]);
+
+        return view(
+            $tabular ? 'Compras.Pedido.edit-tabular' : 'Compras.Pedido.edit',
+            array_merge($this->catalogosFormulario(), [
+                'pedido' => $pedido,
+                'gerencia' => $pedido->gerencia,
+            ])
+        );
+    }
+
+    /**
+     * Catálogos que usan los formularios de alta y edición.
+     */
+    private function catalogosFormulario(): array
+    {
+        return [
+            'tiposPedido' => TipoPedido::orderBy('nombre')->get(),
+            'empresas' => Empresa::orderBy('nombre')->get(),
+            'proyectos' => Proyecto::orderBy('nombre')->get(),
+            'ubicaciones' => Ubicacion::orderBy('nombre')->get(),
+            'tiposCompra' => TipoCompra::orderBy('nombre')->get(),
+            'proveedores' => Proveedor::orderBy('nombre')->get(),
+            'unidades' => Unidad::orderBy('nombre')->get(),
+            'tiposServicio' => TipoServicio::orderBy('nombre')->get(),
+        ];
+    }
+
+    /**
+     * Bloquea el pedido, revisa el permiso sobre el registro bloqueado y
+     * ejecuta la acción, todo en una transacción.
+     */
+    private function conPedidoBloqueado(Pedido $pedido, string $habilidad, Closure $accion): void
+    {
+        DB::transaction(function () use ($pedido, $habilidad, $accion) {
+            $bloqueado = $pedido->bloquear();
+
+            Gate::authorize($habilidad, $bloqueado);
+
+            $accion($bloqueado);
+        });
+    }
+
+    /**
+     * Gerencia o Compras deciden sobre el pedido; se avisa al Supervisor.
+     */
+    private function decidir(
         Request $request,
         Pedido $pedido,
         string $habilidad,
-        EstadoSolicitudPedido $nuevoEstado,
-        string $tipoAutorizacion,
+        string $tipo,
         string $resultado,
+        EstadoSolicitudPedido $nuevoEstado,
         string $mensaje,
         ?string $observaciones = null
     ): JsonResponse|RedirectResponse {
-        DB::transaction(function () use (
+        $this->conPedidoBloqueado(
             $pedido,
             $habilidad,
-            $nuevoEstado,
-            $tipoAutorizacion,
-            $resultado,
-            $observaciones
-        ) {
-            $pedidoBloqueado = Pedido::whereKey($pedido->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            Gate::authorize($habilidad, $pedidoBloqueado);
-            $estadoAnterior = $pedidoBloqueado->getRawOriginal('estado_solicitud');
-            $pedidoBloqueado->update([
-                'estado_solicitud' => $nuevoEstado,
-            ]);
-            app(PedidoAutorizacionService::class)->resolver(
-                $pedidoBloqueado,
-                $tipoAutorizacion,
+            fn (Pedido $bloqueado) => $this->autorizaciones->decidir(
+                $bloqueado,
+                $tipo,
                 $resultado,
+                $nuevoEstado,
                 $observaciones
-            );
-            app(PedidoTrackingService::class)->registrarEvento(
-                $pedidoBloqueado,
-                Auth::user(),
-                strtolower($tipoAutorizacion).'_'.$resultado,
-                $estadoAnterior,
-                $nuevoEstado->value,
-                $observaciones
-            );
-        });
-
-        $notificacionEnviada = app(PedidoTrackingService::class)->registrarNotificacion(
-            $pedido,
-            'Supervisor',
-            (int) $pedido->created_by
+            )
         );
 
         return $this->respuestaTransicion(
             $request,
             $pedido,
             $mensaje,
-            $notificacionEnviada
+            $this->notificarSupervisor($pedido)
         );
     }
 
+    private function observacionesObligatorias(Request $request): string
+    {
+        return $request->validate([
+            'observaciones' => ['required', 'string', 'max:1000'],
+        ])['observaciones'];
+    }
+
+    private function notificarSupervisor(Pedido $pedido): bool
+    {
+        return $this->tracking->registrarNotificacion(
+            $pedido,
+            'Supervisor',
+            (int) $pedido->created_by
+        );
+    }
+
+    /**
+     * Respuesta de las transiciones: JSON con el pedido actualizado o
+     * regreso al panel.
+     */
     private function respuestaTransicion(
         Request $request,
         Pedido $pedido,
         string $mensaje,
-        bool $notificacionEnviada = true
+        bool $correoEnviado
     ): JsonResponse|RedirectResponse {
-        $pedido->refresh();
-        $pedido->load([
-            'tipoPedido',
-            'gerencia',
-            'empresa',
-            'proyecto',
-            'ubicacion',
-            'tipoCompra',
-            'estado',
-            'pedidosInternos',
-            'detallesPedido',
-        ]);
+        return $this->responder(
+            $request,
+            $mensaje,
+            redirect()->route('panel'),
+            fn () => $pedido->refresh()->load(Pedido::RELACIONES_RESUMEN),
+            $correoEnviado
+        );
+    }
 
+    /**
+     * JSON (si la petición lo espera) o redirección con el mensaje.
+     * Si el correo falló ($correoEnviado === false) se agrega el aviso.
+     *
+     * @param  Closure  $datos  Datos del JSON; solo se cargan si se responde JSON.
+     */
+    private function responder(
+        Request $request,
+        string $mensaje,
+        RedirectResponse $redireccion,
+        Closure $datos,
+        ?bool $correoEnviado = null,
+        bool $informarCorreo = true,
+        int $codigo = 200
+    ): JsonResponse|RedirectResponse {
         if ($request->expectsJson()) {
-            return response()->json([
-                'status' => true,
-                'message' => $mensaje,
-                'mail_sent' => $notificacionEnviada,
-                'notification_warning' => $notificacionEnviada
-                    ? null
-                    : $this->mensajeFalloCorreo(),
-                'data' => $pedido,
-            ], 200);
+            $respuesta = ['status' => true, 'message' => $mensaje];
+
+            if ($informarCorreo) {
+                $respuesta['mail_sent'] = $correoEnviado;
+                $respuesta['notification_warning'] = $correoEnviado === false
+                    ? $this->mensajeFalloCorreo()
+                    : null;
+            }
+
+            $respuesta['data'] = $datos();
+
+            return response()->json($respuesta, $codigo);
         }
 
-        $respuesta = redirect()
-            ->route('panel')
-            ->with('success', $mensaje);
+        $redireccion->with('success', $mensaje);
 
-        return $notificacionEnviada
-            ? $respuesta
-            : $respuesta->with('warning', $this->mensajeFalloCorreo());
+        return $correoEnviado === false
+            ? $redireccion->with('warning', $this->mensajeFalloCorreo())
+            : $redireccion;
     }
 
     private function mensajeFalloCorreo(): string
     {
         return 'El cambio se guardó, pero no fue posible enviar el correo. Contacta al área de soporte.';
     }
-
 }

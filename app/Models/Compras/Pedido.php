@@ -32,6 +32,36 @@ class Pedido extends Model
 
     public const BORRADOR_DURACION_DIAS = 7;
 
+    /**
+     * Relaciones que acompañan al pedido en listados y respuestas JSON.
+     */
+    public const RELACIONES_RESUMEN = [
+        'tipoPedido',
+        'gerencia',
+        'empresa',
+        'proyecto',
+        'ubicacion',
+        'tipoCompra',
+        'estado',
+        'pedidosInternos',
+        'detallesPedido',
+    ];
+
+    /**
+     * Estados operativos (tabla estados) que Compras puede asignar durante
+     * el seguimiento de un pedido en proceso.
+     */
+    public const ESTADOS_SEGUIMIENTO = [
+        'Revisión Solicitante',
+        'Detenido',
+        'Surtido en Almacén',
+        'Solicitud Surtido',
+        'En Almacén',
+        'Recabando doctos',
+        'Cotizando',
+        'En proceso de surtir',
+    ];
+
     protected $table = 'pedidos';
 
     protected $fillable = [
@@ -182,6 +212,57 @@ class Pedido extends Model
     public function scopeCreadosPor(Builder $query, Usuario $usuario): Builder {
         return $query->where('created_by', $usuario->getKey());
 }
+
+    /**
+     * Búsqueda por folio o por nombre de gerencia, empresa o proyecto.
+     * Sin texto no filtra.
+     */
+    public function scopeBuscar(Builder $query, ?string $texto): Builder
+    {
+        if ($texto === null || $texto === '') {
+            return $query;
+        }
+
+        $patron = "%{$texto}%";
+
+        return $query->where(function (Builder $filtro) use ($patron) {
+            $filtro
+                ->where('folio', 'like', $patron)
+                ->orWhereHas('gerencia', fn ($q) => $q->where('nombre', 'like', $patron))
+                ->orWhereHas('empresa', fn ($q) => $q->where('nombre', 'like', $patron))
+                ->orWhereHas('proyecto', fn ($q) => $q->where('nombre', 'like', $patron));
+        });
+    }
+
+    /**
+     * Nombre completo del usuario que creó el pedido (o su usuario si no
+     * tiene trabajador). Requiere cargar creador.trabajador.
+     */
+    public function nombreCreador(): string
+    {
+        $trabajador = $this->creador?->trabajador;
+
+        $nombre = $trabajador
+            ? trim(implode(' ', array_filter([
+                $trabajador->nombre,
+                $trabajador->apellido_paterno,
+                $trabajador->apellido_materno,
+            ])))
+            : '';
+
+        return $nombre !== '' ? $nombre : ($this->creador?->usuario ?? 'Sin usuario');
+    }
+
+    /**
+     * Vuelve a leer el pedido con bloqueo de escritura (SELECT … FOR UPDATE).
+     * Usar dentro de una transacción antes de cambiar su estado.
+     */
+    public function bloquear(): self
+    {
+        return static::whereKey($this->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
 
     public function scopeSinBorradoresVencidos(Builder $query): Builder
     {

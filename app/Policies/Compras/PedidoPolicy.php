@@ -80,6 +80,16 @@ class PedidoPolicy
     }
 
     /**
+     * Reporte PDF: solo de pedidos que Compras ya recibió (tienen folio de
+     * Compras) y que el usuario puede consultar.
+     */
+    public function descargarReporte(Usuario $usuario, Pedido $pedido): bool
+    {
+        return $pedido->folioCompras !== null
+            && $this->view($usuario, $pedido);
+    }
+
+    /**
      * Solamente los Supervisores pueden crear pedidos.
      */
     public function create(Usuario $usuario): bool

@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
 
     <meta
         name="viewport"
@@ -185,7 +186,7 @@
 
     </main>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

@@ -25,12 +25,14 @@
 
 <div class="pedido-acciones">
     @if ($mostrarReportes ?? false)
-        @can('view', $pedido)
+        @can('descargarReporte', $pedido)
             <a
                 href="{{ route('pedido.reporte.pdf', $pedido) }}"
                 class="icono-accion pedido-reporte-accion"
-                title="Descargar reporte PDF"
-                aria-label="Descargar reporte PDF de {{ $pedido->folio }}"
+                title="Ver reporte PDF"
+                aria-label="Ver reporte PDF de {{ $pedido->folio }} en una pestaña nueva"
+                target="_blank"
+                rel="noopener"
             >PDF</a>
         @endcan
     @endif

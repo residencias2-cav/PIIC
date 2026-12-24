@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Solicitudes EPP</title>
@@ -180,7 +181,7 @@
 
     </main>
 
-    @include('Components.system-dialogs')
+    @include('components.system-dialogs')
 
 </body>
 

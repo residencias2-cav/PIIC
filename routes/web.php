@@ -33,7 +33,6 @@ use App\Http\Controllers\Api\Compras\{
     PedidoReporteController,
     CotizacionController,
     AutorizadoPorController,
-    FolioComprasController,
     PagoController,
     AutorizacionController,
     DatosCotizacionController,
@@ -354,8 +353,6 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
         Route::delete('/autorizado_por/{autorizado_por}', [AutorizadoPorController::class, 'destroy'])
         ->name('autorizado_por.destroy');
 
-    Route::get('/folio_compras', [FolioComprasController::class, 'index'])
-    ->name('folio_compras.index');
 
     Route::get('/pago', [PagoController::class, 'index'])
             ->name('pago.index');

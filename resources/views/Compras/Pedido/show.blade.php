@@ -2,6 +2,7 @@
     <html lang="es">
     <head>
         <meta charset="UTF-8">
+        <x-favicon />
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Pedido {{ $pedido->folio }}</title>
         <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
@@ -51,8 +52,7 @@
                     <section class="pedido-detalle-card">
                         <h2>Información general</h2>
                         <dl class="pedido-detalle-grid">
-                            @php($estadoSolicitud = \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud')))
-                            <div><dt>Estado del proceso</dt><dd><span class="estado estado-{{ $estadoSolicitud?->claseCss() ?? 'sin-estado' }}">{{ $estadoSolicitud?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}</span></dd></div>
+                            <div><dt>Estado del proceso</dt><dd><x-pedido.estado :pedido="$pedido" /></dd></div>
                             <div><dt>Solicitante</dt><dd>{{ $pedido->creador?->trabajador ? trim($pedido->creador->trabajador->nombre . ' ' . $pedido->creador->trabajador->apellido_paterno . ' ' . $pedido->creador->trabajador->apellido_materno) : ($pedido->creador?->usuario ?? 'Sin usuario') }}</dd></div>
                             <div><dt>Gerencia</dt><dd>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</dd></div>
                             <div><dt>Empresa</dt><dd>{{ $pedido->empresa?->nombre ?? 'Sin empresa' }}</dd></div>

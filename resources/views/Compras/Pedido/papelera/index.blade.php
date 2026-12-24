@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Papelera de pedidos</title>
     <link rel="stylesheet" href="{{ asset('css/cavi.css') }}">
@@ -86,6 +87,6 @@
         <div class="panel-footer">{{ $pedidos->links() }}</div>
     </section>
 </main>
-@include('Components.system-dialogs')
+@include('components.system-dialogs')
 </body>
 </html>

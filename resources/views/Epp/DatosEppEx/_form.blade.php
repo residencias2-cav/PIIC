@@ -342,4 +342,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
-@include('Components.system-dialogs')
+@include('components.system-dialogs')

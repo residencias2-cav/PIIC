@@ -75,11 +75,11 @@ Las partidas deben conservar su número de partida secuencial, sus validaciones 
 
 **Criterio de aceptación:** no se puede confirmar surtido si existen partidas en estado `Pendiente` o `Parcial`. Las cantidades surtidas deben ser coherentes con el estado indicado.
 
-### RF-08 Conservar los reportes PDF y Excel
+### RF-08 Conservar el reporte PDF
 
-Los endpoints `GET /pedidos/{pedido}/reporte/pdf` y `GET /pedidos/{pedido}/reporte/excel` deben seguir funcionando con el mismo formato y contenido. El PDF usa DomPDF y el Excel usa PhpSpreadsheet con diseño institucional rojo y blanco.
+El endpoint `GET /pedidos/{pedido}/reporte/pdf` debe seguir funcionando con el mismo formato y contenido. El PDF usa DomPDF.
 
-**Criterio de aceptación:** ambos endpoints responden con archivo descargable para cualquier pedido al que el usuario tenga acceso.
+**Criterio de aceptación:** responde con un archivo descargable para los pedidos que Compras ya recibió (tienen folio de Compras) y que el usuario puede consultar (`PedidoPolicy::descargarReporte`).
 
 ### RF-09 Conservar el flujo de Oficios
 
@@ -113,7 +113,7 @@ Cada clase debe tener una responsabilidad principal. Los servicios no deben depe
 
 ### RNF-03 Sin dependencias nuevas innecesarias
 
-No se instalarán paquetes adicionales para esta refactorización. Se reutilizan las dependencias existentes: Laravel 12, Fortify, Eloquent, DomPDF, PhpSpreadsheet, openspout.
+No se instalarán paquetes adicionales para esta refactorización. Se reutilizan las dependencias existentes: Laravel 12, Fortify, Eloquent, DomPDF.
 
 ### RNF-04 Compatibilidad con MySQL/MariaDB
 
@@ -146,8 +146,6 @@ Las verificaciones con `Gate::authorize()` deben ejecutarse antes de cualquier o
 | Laravel Fortify | ^1.43 |
 | Laravel Sanctum | ^4.0 |
 | barryvdh/laravel-dompdf | ^3.1 |
-| phpoffice/phpspreadsheet | ^5.12 |
-| openspout/openspout | ^4.28 |
 | PHPUnit | ^11.5 |
 
 ---

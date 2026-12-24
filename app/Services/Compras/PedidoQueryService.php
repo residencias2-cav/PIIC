@@ -24,8 +24,10 @@ class PedidoQueryService
      * Perfiles soportados:
      * - Admin / SubDirector: todos los pedidos no vencidos.
      * - Supervisor: solo sus propios pedidos (created_by).
-     * - Gerente de Compras (GComp): propia gerencia + estados globales de Compras.
-     * - Gerente (no Compras): pedidos de su gerencia.
+     * - Gerente: los de su gerencia pendientes de su autorización (los
+     *   únicos que puede abrir, ver PedidoPolicy::view).
+     * - Gerente de Compras (GComp): lo anterior + los pedidos de la etapa
+     *   de Compras de todas las gerencias.
      * - Almacén: tipo_pedido_id = 3 en estado EN_PROCESO.
      *
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException  Si el perfil no tiene acceso.
@@ -53,20 +55,13 @@ class PedidoQueryService
         }
 
         if ($usuario->esGerente()) {
-            if ($usuario->esGerenteCompras()) {
-                return $consulta->where(function ($query) use ($usuario) {
-                    $query
-                        ->where('gerencia_id', $usuario->gerencia_id)
-                        ->orWhereIn('estado_solicitud', [
-                            EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
-                            EstadoSolicitudPedido::EN_PROCESO->value,
-                            EstadoSolicitudPedido::ATENDIDO->value,
-                            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
-                        ]);
-                });
-            }
+            return $consulta->where(function ($query) use ($usuario) {
+                $this->pendientesDeSuGerencia($query, $usuario);
 
-            return $consulta->deGerencia($usuario);
+                if ($usuario->esGerenteCompras()) {
+                    $query->orWhereIn('estado_solicitud', self::ESTADOS_COMPRAS);
+                }
+            });
         }
 
         if ($usuario->esAlmacen()) {
@@ -79,5 +74,26 @@ class PedidoQueryService
         }
 
         abort(403, 'No tienes permiso para consultar pedidos.');
+    }
+
+    /**
+     * Pedidos de la etapa de Compras (los que el Gerente de Compras ve de
+     * todas las gerencias).
+     */
+    public const ESTADOS_COMPRAS = [
+        EstadoSolicitudPedido::ENVIADO_COMPRAS->value,
+        EstadoSolicitudPedido::EN_PROCESO->value,
+        EstadoSolicitudPedido::ATENDIDO->value,
+        EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+    ];
+
+    /**
+     * Gerente: pedidos de su gerencia que esperan su autorización.
+     */
+    public function pendientesDeSuGerencia(Builder $query, Usuario $usuario): Builder
+    {
+        return $query
+            ->where('gerencia_id', $usuario->gerencia_id)
+            ->where('estado_solicitud', EstadoSolicitudPedido::PENDIENTE_GERENCIA->value);
     }
 }

@@ -124,7 +124,7 @@ No se debe interpretar `Rechazado` como un estado único. El sistema diferencia 
 
 El gerente de GComp atiende los pedidos de Compras a nivel global, además de conservar el alcance de su propia gerencia.
 
-- **Recibir:** registra que Compras tomó el pedido, lo cambia a `En proceso` y le asigna automáticamente su folio de Compras (por ejemplo `GER-C-001/26`). Ese folio no se captura ni se modifica a mano; se consulta en la ficha del pedido y en **Folios de compras**.
+- **Recibir:** registra que Compras tomó el pedido, lo cambia a `En proceso` y le asigna automáticamente su folio de Compras (por ejemplo `GER-C-001/26`). Ese folio no se captura ni se modifica a mano; se consulta en la ficha del pedido.
 - **Devolver:** requiere observaciones y permite que el Supervisor corrija el pedido cuando el flujo lo habilite.
 - **Rechazar:** requiere observaciones y deja el pedido en `Rechazado por Compras`, sin opción de edición para el Supervisor.
 
@@ -156,9 +156,9 @@ La fecha y hora de creación no siempre equivale al inicio de la espera de la ac
 
 ## 8. Reportes de pedidos
 
-Desde la ficha de un pedido, utilizar la opción correspondiente para descargar el **PDF**, diseñado para consulta o impresión.
+En los listados de historial y en el listado de pedidos, el botón **PDF** descarga el reporte del pedido, diseñado para consulta o impresión. Solo aparece en los pedidos que Compras ya recibió (los que tienen folio de Compras); los pedidos rechazados por Compras no tienen reporte.
 
-El acceso al reporte conserva las mismas restricciones de consulta que el pedido. El nombre del archivo se construye a partir del folio. Si el reporte no se genera, informar el folio y el formato solicitado al área de soporte.
+Incluye los nombres de quien solicitó, de quien autorizó en Gerencia y de quien recibió en Compras. El acceso al reporte conserva las mismas restricciones de consulta que el pedido. El nombre del archivo se construye a partir del folio. Si el reporte no se genera, informar el folio y el formato solicitado al área de soporte.
 
 ## 9. Oficios
 
@@ -227,6 +227,15 @@ Los vehículos no se dan de alta desde el sistema; si falta uno, solicitarlo a s
 
 - En el listado, **Ver PDF** abre el documento en una pestaña nueva, sin descargarlo. Si el oficio tiene varios destinatarios, se elige de cuál ver el PDF.
 - **Editar** permite cambiar el estado del oficio, el lugar de emisión, el contenido y los datos de su tipo. Al terminar hay dos opciones: **Guardar cambios** (no envía correo) y **Guardar cambios y volver a enviar** (envía el PDF actualizado a los mismos destinatarios). Esta última pide confirmación antes de enviar, para evitar reenvíos por error.
+
+### 9.3.1 Oficios recibidos
+
+Cualquier usuario consulta en el panel, en el menú **Oficios**, los oficios que le enviaron:
+
+- **Recibidos:** los que siguen "En espera". También aparecen en la tarjeta **Oficios recibidos** de la pantalla de inicio.
+- **Historial:** los que ya fueron atendidos o cancelados.
+
+El ícono de ver abre el PDF en una pestaña nueva. Cada destinatario ve solo su copia. Quien gestiona oficios tiene además **Enviados** (los que elaboró) y **Consultar oficios** (el listado completo).
 
 ### 9.4 Firma en el PDF
 
