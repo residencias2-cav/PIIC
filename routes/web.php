@@ -341,6 +341,10 @@ Route::post('/pedidos/{pedido}/confirmar', [PedidoController::class,'confirmarPe
     ->name('pedido.confirmar');
 Route::patch('/pedidos/{pedido}/seguimiento', [PedidoController::class, 'actualizarSeguimiento'])
     ->name('pedido.seguimiento');
+Route::patch(
+    '/pedidos/{pedido}/montos',
+    [PedidoController::class, 'actualizarMontos']
+)->name('pedido.montos');
 Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'confirmarSurtido'])
     ->name('pedido.confirmarSurtido');
 

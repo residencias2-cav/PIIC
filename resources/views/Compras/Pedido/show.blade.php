@@ -70,25 +70,77 @@
                     @if (auth()->user()?->esGerenteCompras())
                         <section class="pedido-detalle-card">
                             <h2>Información financiera</h2>
-                            <div class="formulario-grid">
-                                <div class="campo">
-                                    <label>Monto</label>
-                                    <input
-                                        type="text"
-                                        value="${{ number_format($pedido->monto ?? 0, 2) }}"
-                                    >
-                                </div>
+                            @can('actualizarMontos', $pedido)
+                                <form
+                                    action="{{ route('pedido.montos', $pedido) }}"
+                                    method="POST"
+                                >
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="formulario-grid">
+                                        <div class="campo">
+                                            <label for="monto">Monto</label>
+                                            <input
+                                                type="number"
+                                                id="monto"
+                                                name="monto"
+                                                min="0"
+                                                step="1"
+                                                value="{{ old('monto', $pedido->monto) }}"
+                                            >
+                                        </div>
+                                        <div class="campo">
+                                            <label for="monto_credito">
+                                                Monto de crédito
+                                            </label>
+                                            <input
+                                                type="number"
+                                                id="monto_credito"
+                                                name="monto_credito"
+                                                min="0"
+                                                step="1"
+                                                value="{{ old('monto_credito', $pedido->monto_credito) }}"
+                                            >
+                                        </div>
+                                    </div>
+                                    <div class="formulario-acciones">
+                                        <button
+                                            type="submit"
+                                            class="btn btn-principal"
+                                            @if (
+                                                $pedido->getRawOriginal('estado_solicitud')
+                                                === \App\Enums\EstadoSolicitudPedido::ATENDIDO->value
+                                            )
+                                                data-system-confirm="Este pedido ya fue atendido. ¿Confirmas que deseas modificar sus montos?"
+                                            @endif
+                                        >
+                                            Guardar montos
+                                        </button>
+                                    </div>
+                                </form>
+                            @else
 
-                                <div class="campo">
-                                    <label>Monto de crédito</label>
-                                    <input
-                                        type="text"
-                                        value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
-                                    >
-                                </div>
-                            </div>
-                        </section>
-                    @endif
+                                        <div class="formulario-grid">
+                                            <div class="campo">
+                                                <label>Monto</label>
+                                                <input
+                                                    type="text"
+                                                    value="{{ $pedido->monto !== null ? '$' . number_format($pedido->monto, 2) : 'Pendiente' }}"
+                                                    readonly
+                                                >
+                                            </div>
+                                            <div class="campo">
+                                                <label>Monto de crédito</label>
+                                                <input
+                                                    type="text"
+                                                    value="{{ $pedido->monto_credito !== null ? '$' . number_format($pedido->monto_credito, 2) : 'Pendiente' }}"
+                                                    readonly
+                                                >
+                                            </div>
+                                        </div>
+                                    @endcan
+                                </section>
+                            @endif
 
                     @if ($pedido->detallesPedido->isNotEmpty())
                         <section class="pedido-detalle-card">
@@ -133,7 +185,11 @@
                                                 <td>{{ $detalle->codigo }}</td>
                                                 <td>
                                                     @can('actualizarEstadoOperativo', $pedido)
-                                                        <select name="detalles[{{ $detalle->id }}][estado_surtido]" form="formulario-seguimiento">
+                                                        <select
+                                                            class="campo-control"
+                                                            name="detalles[{{ $detalle->id }}][estado_surtido]"
+                                                            form="formulario-seguimiento"
+                                                        >
                                                             @foreach (\App\Enums\EstadoSurtidoPartida::cases() as $estadoSurtido)
                                                                 <option
                                                                     value="{{ $estadoSurtido->value }}"
@@ -156,6 +212,7 @@
                                                             min="0"
                                                             max="{{ $detalle->cantidad }}"
                                                             value="{{ $detalle->cantidad_surtida ?? 0 }}"
+                                                            class="campo-control"
                                                         >
                                                     @else
                                                         {{ $detalle->cantidad_surtida ?? 0 }} / {{ $detalle->cantidad }}
@@ -184,9 +241,13 @@
                                     @csrf
                                     @method('PATCH')
                                     <div class="campo">
-                                        <label for="estado_id">Avance de Compras</label>
+                                        <label for="estado_id">
+                                            Avance de Compras
+                                        </label>
                                         <select id="estado_id" name="estado_id" required>
-                                            <option value="">Selecciona el avance</option>
+                                            <option value="">
+                                                Selecciona el avance
+                                            </option>
                                             @foreach ($estadosSeguimiento as $estadoSeguimiento)
                                                 <option
                                                     value="{{ $estadoSeguimiento->id }}"
@@ -198,13 +259,15 @@
                                         </select>
                                     </div>
                                     <div class="campo">
-                                        <label for="observaciones-seguimiento">Nota para el supervisor</label>
+                                        <label for="observaciones-seguimiento">
+                                            Nota para el supervisor
+                                        </label>
                                         <textarea
                                             id="observaciones-seguimiento"
                                             name="observaciones"
                                             rows="3"
                                             maxlength="1000"
-                                        ></textarea>
+                                        >{{ old('observaciones') }}</textarea>
                                     </div>
                                     <button type="submit" class="btn btn-principal">
                                         Guardar seguimiento
@@ -241,28 +304,38 @@
                     @endcan
 
                     @can('confirmarSurtido', $pedido)
-                        <section class="pedido-detalle-card">
-                            <h2>Confirmación del supervisor</h2>
-                            <p>Compras solicitó revisar el surtido. Confirma cuando todas las partidas estén correctas.</p>
-                            <form
-                                action="{{ route('pedido.confirmarSurtido', $pedido) }}"
-                                method="POST"
-                            >
-                                @csrf
-                                @method('PATCH')
-                                <label for="observaciones-confirmacion">Observaciones</label>
+                    <section class="pedido-detalle-card">
+                        <h2>Confirmación del supervisor</h2>
+                        <p>
+                            Compras solicitó revisar el surtido.
+                            Confirma cuando todas las partidas estén correctas.
+                        </p>
+                        <form
+                            action="{{ route('pedido.confirmarSurtido', $pedido) }}"
+                            method="POST"
+                        >
+                            @csrf
+                            @method('PATCH')
+                            <div class="campo">
+                                <label for="observaciones-confirmacion">
+                                    Observaciones
+                                </label>
                                 <textarea
                                     id="observaciones-confirmacion"
                                     name="observaciones"
                                     rows="3"
                                     maxlength="1000"
-                                ></textarea>
-                                <button type="submit" class="btn btn-principal">
-                                    Confirmar surtido
-                                </button>
-                            </form>
-                        </section>
-                    @endcan
+                                >{{ old('observaciones') }}</textarea>
+                            </div>
+                            <button
+                                type="submit"
+                                class="btn btn-principal"
+                            >
+                                Confirmar surtido
+                            </button>
+                        </form>
+                    </section>
+                @endcan
 
                     @if ($pedido->eventos->isNotEmpty())
                         <section class="pedido-detalle-card">

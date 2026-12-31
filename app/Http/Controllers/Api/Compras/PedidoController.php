@@ -498,6 +498,37 @@ class PedidoController extends Controller
         );
     }
 
+    /**
+     * Actualizar exclusivamente los montos financieros.
+     */
+    public function actualizarMontos(
+        Request $request,
+        Pedido $pedido,
+        PedidoSeguimientoService $seguimiento
+    ): JsonResponse|RedirectResponse {
+
+        Gate::authorize('actualizarMontos', $pedido);
+
+        $datos = $request->validate([
+            'monto' => ['nullable', 'integer', 'min:0'],
+            'monto_credito' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $seguimiento->actualizarMontos(
+            $pedido,
+            Auth::user(),
+            $datos
+        );
+
+        return $this->responder(
+            $request,
+            'Los montos del pedido fueron actualizados correctamente.',
+            redirect()->route('pedido.show', $pedido),
+            fn () => $pedido->fresh(),
+            informarCorreo: false
+        );
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Apoyo

@@ -292,6 +292,22 @@ class PedidoPolicy
             );
     }
 
+    /**
+     * El Gerente de Compras puede actualizar los montos
+     * de pedidos recibidos o atendidos.
+     */
+    public function actualizarMontos(
+        Usuario $usuario,
+        Pedido $pedido
+    ): bool {
+        return ! $pedido->trashed()
+            && $usuario->esGerenteCompras()
+            && (
+                $this->estadoEs($pedido, EstadoSolicitudPedido::EN_PROCESO)
+                || $this->estadoEs($pedido, EstadoSolicitudPedido::ATENDIDO)
+            );
+    }
+
     public function confirmarSurtido(
         Usuario $usuario,
         Pedido $pedido

@@ -189,4 +189,62 @@ class PedidoSeguimientoService
             EstadoSurtidoPartida::CANCELADO => $cantidad === 0,
         };
     }
+
+    /**
+     * Actualizar montos sin modificar el seguimiento operativo.
+     */
+    public function actualizarMontos(
+        Pedido $pedido,
+        Usuario $usuario,
+        array $datos
+    ): void {
+
+        DB::transaction(function () use ($pedido, $usuario, $datos) {
+
+            $bloqueado = $pedido->bloquear();
+
+            Gate::forUser($usuario)->authorize(
+                'actualizarMontos',
+                $bloqueado
+            );
+
+            $anteriores = [
+                'monto' => $bloqueado->monto,
+                'monto_credito' => $bloqueado->monto_credito,
+            ];
+
+            $cambios = [];
+
+            foreach (['monto', 'monto_credito'] as $campo) {
+                if (
+                    array_key_exists($campo, $datos)
+                    && $datos[$campo] !== null
+                    && $datos[$campo] !== ''
+                ) {
+                    $cambios[$campo] = $datos[$campo];
+                }
+            }
+
+            if (empty($cambios)) {
+                return;
+            }
+
+            $bloqueado->update($cambios);
+
+            $this->tracking->registrarEvento(
+                $bloqueado,
+                $usuario,
+                'montos_actualizados',
+                $bloqueado->getRawOriginal('estado_solicitud'),
+                $bloqueado->getRawOriginal('estado_solicitud'),
+                'Actualización de información financiera.',
+                [
+                    'monto_anterior' => $anteriores['monto'],
+                    'monto_nuevo' => $bloqueado->monto,
+                    'monto_credito_anterior' => $anteriores['monto_credito'],
+                    'monto_credito_nuevo' => $bloqueado->monto_credito,
+                ]
+            );
+        });
+    }
 }
