@@ -190,6 +190,16 @@ class Pedido extends Model
         return $this->hasMany(PedidoEvento::class);
     }
 
+    public function ultimoEventoResolucion()
+{
+    return $this->hasOne(PedidoEvento::class, 'pedido_id')
+        ->whereIn('estado_nuevo', [
+            EstadoSolicitudPedido::ATENDIDO->value,
+            EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
+        ])
+        ->latestOfMany('id');
+    }
+
     public function creador()
     {
         return $this->belongsTo(Usuario::class, 'created_by');

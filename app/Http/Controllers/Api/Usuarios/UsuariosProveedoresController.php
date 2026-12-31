@@ -1,65 +1,79 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api\Usuarios;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Usuarios\{
+    StoreUsuariosProveedoresRequest,
+    UpdateUsuariosProveedoresRequest
+};
+use App\Models\Catalogos\TipoUsuario;
+use App\Models\Proveedores\Proveedor;
 use App\Models\Usuarios\UsuariosProveedores;
-use Illuminate\Http\Request;
 
+/**
+ * Cuentas de acceso de los proveedores. Las crea el administrador a partir de
+ * un proveedor que Compras ya registró.
+ */
 class UsuariosProveedoresController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function vistaIndex()
     {
-        //
+        $proveedores = Proveedor::with(['usuariosProveedores', 'datosProveedor'])
+            ->orderBy('nombre')
+            ->get();
+
+        return view('Usuarios.UsuarioProveedor.index', compact('proveedores'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function vistaCreate()
     {
-        //
+        $proveedores = Proveedor::with('datosProveedor')
+            ->whereDoesntHave('usuariosProveedores')
+            ->orderBy('nombre')
+            ->get();
+
+        return view('Usuarios.UsuarioProveedor.create', compact('proveedores'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreUsuariosProveedoresRequest $request)
     {
-        //
+        $datos = $request->validated();
+        $datos['tipo_usuario_id'] = TipoUsuario::firstOrCreate(['nombre' => 'Proveedor'])->id;
+
+        UsuariosProveedores::create($datos);
+
+        return redirect()
+            ->route('admin.usuarios_proveedores.index')
+            ->with('success', 'Usuario del proveedor registrado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(UsuariosProveedores $usuarios_proveedores)
+    public function vistaEdit(UsuariosProveedores $usuario_proveedor)
     {
-        //
+        $usuario_proveedor->load('proveedor');
+
+        return view('Usuarios.UsuarioProveedor.edit', [
+            'cuenta' => $usuario_proveedor,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(UsuariosProveedores $usuarios_proveedores)
-    {
-        //
-    }
+    public function update(
+        UpdateUsuariosProveedoresRequest $request,
+        UsuariosProveedores $usuario_proveedor
+    ) {
+        $datos = $request->validated();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, UsuariosProveedores $usuarios_proveedores)
-    {
-        //
-    }
+        // Contraseña vacía: se conserva la actual.
+        if (blank($datos['contrasena'] ?? null)) {
+            unset($datos['contrasena']);
+        }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(UsuariosProveedores $usuarios_proveedores)
-    {
-        //
+        $datos['email_2fa_enabled'] = $request->boolean('email_2fa_enabled');
+
+        $usuario_proveedor->update($datos);
+
+        return redirect()
+            ->route('admin.usuarios_proveedores.index')
+            ->with('success', 'Usuario del proveedor actualizado correctamente.');
     }
 }

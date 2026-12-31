@@ -18,12 +18,13 @@
         $pedido = $autorizacion->pedido;
         $tipoPedido = $pedido?->tipoPedido?->nombre;
         $tipoAutorizacion = $autorizacion->tipo_autorizacion;
+        $tipousuario = auth()->user();
     @endphp
 
     <header class="formulario-header">
         <div class="catalogo-linea"></div>
         <div>
-            <h1 class="formulario-titulo">Revisar pedido</h1>
+            <h1 class="formulario-titulo">Revisar {{$tipoPedido}}</h1>
             <p class="formulario-descripcion">
                 {{ $tipoAutorizacion === 'Compras'
                     ? 'Revisa la solicitud completa antes de registrar su recepción, devolverla o rechazarla.'
@@ -70,13 +71,6 @@
                 </div>
 
                 <div class="campo">
-                    <label>Tipo de pedido</label>
-                    <input type="text"
-                           value="{{ $tipoPedido ?? 'Sin tipo' }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
                     <label>Gerencia</label>
                     <input type="text"
                            value="{{ $pedido->gerencia?->code ?? 'Sin gerencia' }}"
@@ -112,27 +106,6 @@
                 </div>
 
                 <div class="campo">
-                    <label>Estado operativo</label>
-                    <input type="text"
-                           value="{{ $pedido->estado?->nombre_estado ?? 'Sin estado' }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
-                    <label>Monto</label>
-                    <input type="text"
-                           value="${{ number_format($pedido->monto ?? 0, 2) }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
-                    <label>Monto de crédito</label>
-                    <input type="text"
-                           value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
                     <label>Usuario solicitante</label>
                     <input
                         type="text"
@@ -146,60 +119,7 @@
                         readonly
                     >
                 </div>
-
-                <div class="campo">
-                    <label>Estado de solicitud</label>
-                    <input type="text"
-                           value="{{ \App\Enums\EstadoSolicitudPedido::tryFrom((string) $pedido->getRawOriginal('estado_solicitud'))?->value ?? $pedido->getRawOriginal('estado_solicitud') ?? 'Sin estado' }}"
-                           readonly>
-                </div>
-
-                <div class="campo">
-                    <label>Observaciones del pedido</label>
-                    <textarea rows="3" readonly>{{ $pedido->observaciones }}</textarea>
-                </div>
-
             </div>
-        </section>
-
-        <section class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">Partidas del pedido</h2>
-            @if($pedido->detallesPedido->isNotEmpty())
-                <div class="tabla-responsive">
-                    <table class="catalogo-tabla">
-                        <thead>
-                            <tr>
-                                <th>Partida</th>
-                                <th>Cantidad</th>
-                                <th>Unidad</th>
-                                <th>Descripción</th>
-                                <th>Uso</th>
-                                <th>Crédito</th>
-                                <th>Fecha de pago</th>
-                                <th>Código</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($pedido->detallesPedido as $detalle)
-                                <tr>
-                                    <td>{{ $detalle->partida }}</td>
-                                    <td>{{ $detalle->cantidad }}</td>
-                                    <td>{{ $detalle->unidad?->nombre ?? 'Sin unidad' }}</td>
-                                    <td>{{ $detalle->descripcion }}</td>
-                                    <td>{{ $detalle->uso }}</td>
-                                    <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
-                                    <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? 'Sin fecha' }}</td>
-                                    <td>{{ $detalle->codigo }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @else
-                <p class="estado-vacio-texto">
-                    Este pedido no tiene partidas registradas.
-                </p>
-            @endif
         </section>
 
         @if($tipoPedido === 'Pedido interno')
@@ -241,7 +161,68 @@
                     </p>
                 @endif
             </section>
+        @endif
 
+        <section class="formulario-seccion">
+            <h2 class="formulario-seccion-titulo">Partidas del pedido</h2>
+            @if($pedido->detallesPedido->isNotEmpty())
+                <div class="tabla-responsive">
+                    <table class="catalogo-tabla">
+                        <thead>
+                            <tr>
+                                <th>Partida</th>
+                                <th>Cantidad</th>
+                                <th>Unidad</th>
+                                <th>Descripción</th>
+                                <th>Uso</th>
+                                <th>Código</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($pedido->detallesPedido as $detalle)
+                                <tr>
+                                    <td>{{ $detalle->partida }}</td>
+                                    <td>{{ $detalle->cantidad }}</td>
+                                    <td>{{ $detalle->unidad?->nombre ?? 'Sin unidad' }}</td>
+                                    <td>{{ $detalle->descripcion }}</td>
+                                    <td>{{ $detalle->uso }}</td>
+                                    <td>{{ $detalle->codigo }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="estado-vacio-texto">
+                    Este pedido no tiene partidas registradas.
+                </p>
+            @endif
+        </section>
+
+        @if ($tipousuario?->esGerenteCompras())
+            <section class="formulario-seccion">
+                <h2 class="formulario-seccion-titulo">
+                    Información financiera
+                </h2>
+
+                <div class="formulario-grid">
+                    <div class="campo">
+                        <label>Monto</label>
+                        <input
+                            type="text"
+                            value="${{ number_format($pedido->monto ?? 0, 2) }}"
+                        >
+                    </div>
+
+                    <div class="campo">
+                        <label>Monto de crédito</label>
+                        <input
+                            type="text"
+                            value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
+                        >
+                    </div>
+                </div>
+            </section>
         @endif
 
         <form action="{{ route('autorizacion.update', $autorizacion->id) }}"

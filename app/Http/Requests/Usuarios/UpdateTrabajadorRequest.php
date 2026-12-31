@@ -57,7 +57,8 @@ class UpdateTrabajadorRequest extends FormRequest
             ],
             'fecha_nacimiento' => ['sometimes', 'date'],
             'lugar_nacimiento_id' => ['sometimes', 'integer', 'exists:lugar_nacimientos,id'],
-            'tipo_sangre_id' => ['sometimes', 'integer', 'exists:tipo_sangres,id']
+            'tipo_sangre_id' => ['sometimes', 'integer', 'exists:tipo_sangres,id'],
+            'gerencia_id' => ['sometimes','integer','exists:gerencias,id',],
         ];
     }
 }

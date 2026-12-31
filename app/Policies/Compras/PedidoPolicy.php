@@ -90,6 +90,14 @@ class PedidoPolicy
     }
 
     /**
+     * Reporte en PDF "del ___ al ___" por tipo de pedido: solo gerentes.
+     */
+    public function generarReporteRango(Usuario $usuario): bool
+    {
+        return $usuario->esGerente();
+    }
+
+    /**
      * Solamente los Supervisores pueden crear pedidos.
      */
     public function create(Usuario $usuario): bool

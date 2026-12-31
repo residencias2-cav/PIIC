@@ -29,7 +29,6 @@
                                 'pedido' => $pedido,
                                 'mostrarVer' => false,
                             ])
-                            <a href="{{ route('panel') }}" class="btn btn-secundario">Regresar al panel</a>
                         </div>
                     </header>
 
@@ -64,11 +63,32 @@
                             @endif
                             <div><dt>Estado operativo</dt><dd>{{ $pedido->estado?->nombre_estado ?? 'Sin estado' }}</dd></div>
                             <div><dt>Folio de Compras</dt><dd>{{ $pedido->folioCompras?->folio ?? 'Pendiente de recepción' }}</dd></div>
-                            <div><dt>Monto</dt><dd>${{ number_format($pedido->monto ?? 0, 2) }}</dd></div>
-                            <div><dt>Monto de crédito</dt><dd>${{ number_format($pedido->monto_credito ?? 0, 2) }}</dd></div>
                             <div class="pedido-detalle-completo"><dt>Observaciones</dt><dd>{{ $pedido->observaciones ?: 'Sin observaciones' }}</dd></div>
                         </dl>
                     </section>
+
+                    @if (auth()->user()?->esGerenteCompras())
+                        <section class="pedido-detalle-card">
+                            <h2>Información financiera</h2>
+                            <div class="formulario-grid">
+                                <div class="campo">
+                                    <label>Monto</label>
+                                    <input
+                                        type="text"
+                                        value="${{ number_format($pedido->monto ?? 0, 2) }}"
+                                    >
+                                </div>
+
+                                <div class="campo">
+                                    <label>Monto de crédito</label>
+                                    <input
+                                        type="text"
+                                        value="${{ number_format($pedido->monto_credito ?? 0, 2) }}"
+                                    >
+                                </div>
+                            </div>
+                        </section>
+                    @endif
 
                     @if ($pedido->detallesPedido->isNotEmpty())
                         <section class="pedido-detalle-card">
@@ -76,7 +96,22 @@
                             <div class="tabla-responsive">
                                 <table class="catalogo-tabla">
                                     <thead>
-                                        <tr><th>Partida</th><th>Cantidad</th><th>Unidad</th><th>Descripción</th><th>Uso</th><th>Crédito</th><th>Fecha de pago</th><th>Código</th><th>Estado de surtido</th><th>Surtido</th></tr>
+                                        <tr>
+                                            <th>Partida</th>
+                                            <th>Cantidad</th>
+                                            <th>Unidad</th>
+                                            <th>Descripción</th>
+                                            <th>Uso</th>
+
+                                            @if (auth()->user()?->esGerenteCompras())
+                                                <th>Crédito</th>
+                                                <th>Fecha de pago</th>
+                                            @endif
+
+                                            <th>Código</th>
+                                            <th>Estado de surtido</th>
+                                            <th>Surtido</th>
+                                        </tr>
                                     </thead>
                                     <tbody>
                                         @foreach ($pedido->detallesPedido as $detalle)
@@ -86,8 +121,15 @@
                                                 <td>{{ $detalle->unidad?->nombre ?? '—' }}</td>
                                                 <td>{{ $detalle->descripcion }}</td>
                                                 <td>{{ $detalle->uso }}</td>
-                                                <td>{{ $detalle->credito ? 'Sí' : 'No' }}</td>
-                                                <td>{{ $detalle->fecha_pago?->format('d/m/Y') ?? '—' }}</td>
+                                                @if (auth()->user()?->esGerenteCompras())
+                                                    <td>
+                                                        {{ is_null($detalle->credito) ? 'Pendiente' : ($detalle->credito ? 'Sí' : 'No') }}
+                                                    </td>
+
+                                                    <td>
+                                                        {{ $detalle->fecha_pago?->format('d/m/Y') ?? 'Pendiente' }}
+                                                    </td>
+                                                @endif
                                                 <td>{{ $detalle->codigo }}</td>
                                                 <td>
                                                     @can('actualizarEstadoOperativo', $pedido)
@@ -141,25 +183,29 @@
                                 >
                                     @csrf
                                     @method('PATCH')
-                                    <label for="estado_id">Avance de Compras</label>
-                                    <select id="estado_id" name="estado_id" required>
-                                        <option value="">Selecciona el avance</option>
-                                        @foreach ($estadosSeguimiento as $estadoSeguimiento)
-                                            <option
-                                                value="{{ $estadoSeguimiento->id }}"
-                                                @selected($pedido->estado_id === $estadoSeguimiento->id)
-                                            >
-                                                {{ $estadoSeguimiento->nombre_estado }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <label for="observaciones-seguimiento">Nota para el supervisor</label>
-                                    <textarea
-                                        id="observaciones-seguimiento"
-                                        name="observaciones"
-                                        rows="3"
-                                        maxlength="1000"
-                                    ></textarea>
+                                    <div class="campo">
+                                        <label for="estado_id">Avance de Compras</label>
+                                        <select id="estado_id" name="estado_id" required>
+                                            <option value="">Selecciona el avance</option>
+                                            @foreach ($estadosSeguimiento as $estadoSeguimiento)
+                                                <option
+                                                    value="{{ $estadoSeguimiento->id }}"
+                                                    @selected($pedido->estado_id === $estadoSeguimiento->id)
+                                                >
+                                                    {{ $estadoSeguimiento->nombre_estado }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="campo">
+                                        <label for="observaciones-seguimiento">Nota para el supervisor</label>
+                                        <textarea
+                                            id="observaciones-seguimiento"
+                                            name="observaciones"
+                                            rows="3"
+                                            maxlength="1000"
+                                        ></textarea>
+                                    </div>
                                     <button type="submit" class="btn btn-principal">
                                         Guardar seguimiento
                                     </button>

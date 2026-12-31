@@ -72,6 +72,57 @@
     @endif
 
 
+    @if ($errors->any())
+        <div class="mensaje-error" role="alert">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
+    {{-- Reporte en PDF del tipo de pedido que se está consultando (pestaña nueva). Solo gerentes. --}}
+    @if ($tipoPedido && auth()->user()->can('generarReporteRango', \App\Models\Compras\Pedido::class))
+        <section class="catalogo-card reporte-rango">
+            <form
+                action="{{ route('pedido.reporte.rango') }}"
+                method="GET"
+                target="_blank"
+                class="reporte-rango-formulario"
+            >
+                <input type="hidden" name="tipo" value="{{ $tipoPedido->id }}">
+
+                <strong>Reporte en PDF</strong>
+
+                {{-- El Gerente de Compras elige: su gerencia o la etapa de Compras de todas. --}}
+                @if (auth()->user()->esGerenteCompras())
+                    <label>
+                        De
+                        <select name="alcance">
+                            <option value="{{ \App\Services\Compras\PedidoQueryService::REPORTE_SU_GERENCIA }}">
+                                Solo mi gerencia
+                            </option>
+                            <option value="{{ \App\Services\Compras\PedidoQueryService::REPORTE_COMPRAS }}">
+                                Todas las gerencias (etapa de Compras)
+                            </option>
+                        </select>
+                    </label>
+                @endif
+
+                <label>
+                    Del
+                    <input type="date" name="desde" value="{{ old('desde', now()->startOfMonth()->toDateString()) }}" required>
+                </label>
+
+                <label>
+                    al
+                    <input type="date" name="hasta" value="{{ old('hasta', now()->toDateString()) }}" required>
+                </label>
+
+                <button type="submit" class="btn btn-principal">
+                    Ver reporte
+                </button>
+            </form>
+        </section>
+    @endif
+
     <section class="catalogo-card">
 
         {{-- Búsqueda instantánea en el navegador, por todas las columnas o una. --}}

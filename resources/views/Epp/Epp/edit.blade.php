@@ -51,7 +51,7 @@
                 <input
                     type="date"
                     id="fecha_visual"
-                    value="{{ $epp->fecha?->format('Y-m-d')) }}"
+                    value="{{ $epp->fecha?->format('Y-m-d') }}"
                     required
                 >
 
@@ -74,7 +74,7 @@
                 <input
                     type="text"
                     id="folio_visual"
-                    value="{{ $epp->folio) }}"
+                    value="{{ $epp->folio }}"
                     required
                 >
 

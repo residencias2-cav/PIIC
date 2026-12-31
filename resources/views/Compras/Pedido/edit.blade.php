@@ -23,7 +23,7 @@
 
 <div class="cavi-page cavi-page-interna">
 <x-cavi-background />
-<main class="formulario-card formulario-card-pedido {{ ($formatoFormulario ?? 'vertical') === 'tabular' ? 'formulario-card-tabular' : '' }}">
+<main class="formulario-card formulario-card-pedido formulario-card-tabular">
 
     <header class="formulario-header">
 
@@ -40,14 +40,6 @@
             </p>
 
         </div>
-
-        <a
-            href="{{ ($formatoFormulario ?? 'vertical') === 'tabular' ? route('pedido.edit', $pedido) : route('pedido.edit.tabular', $pedido) }}"
-            class="btn btn-secundario"
-        >
-            Cambiar formato
-        </a>
-
     </header>
 
 
@@ -99,8 +91,6 @@
                 'unidad_id' => $detalle->unidad_id,
                 'descripcion' => $detalle->descripcion,
                 'uso' => $detalle->uso,
-                'credito' => $detalle->credito,
-                'fecha_pago' => $detalle->fecha_pago?->format('Y-m-d'),
                 'codigo' => $detalle->codigo,
             ]
         )->all());
@@ -118,7 +108,7 @@
     <form
         action="{{ route('pedido.update', $pedido) }}"
         method="POST"
-        class="{{ ($formatoFormulario ?? 'vertical') === 'tabular' ? 'formulario-pedido-tabular' : '' }}"
+        class="formulario-pedido-tabular"
     >
 
         @csrf
@@ -421,64 +411,6 @@
 
         </section>
 
-
-        {{-- ECONÓMICO --}}
-
-        <section id="seccion-economica" class="formulario-seccion">
-
-            <h2 class="formulario-seccion-titulo">
-                Información económica
-            </h2>
-
-
-            <div class="formulario-grid">
-
-                <div class="campo">
-
-                    <label for="monto_credito">
-                        Monto de crédito
-                    </label>
-
-                    <input
-                        type="number"
-                        id="monto_credito"
-                        name="monto_credito"
-                        value="{{ old(
-                            'monto_credito',
-                            $pedido->monto_credito
-                        ) }}"
-                        min="0"
-                        step="1"
-                    >
-
-                </div>
-
-
-                <div class="campo">
-
-                    <label for="monto">
-                        Monto
-                    </label>
-
-                    <input
-                        type="number"
-                        id="monto"
-                        name="monto"
-                        value="{{ old(
-                            'monto',
-                            $pedido->monto
-                        ) }}"
-                        min="0"
-                        step="0.01"
-                        required
-                    >
-
-                </div>
-
-            </div>
-
-        </section>
-
         @if ($pedidoTienePartidas)
             <section id="seccion-partidas" class="formulario-seccion">
                 <h2 id="titulo-seccion-partidas" class="formulario-seccion-titulo">
@@ -547,25 +479,6 @@
                                 </div>
 
                                 <div class="campo">
-                                    <label>A crédito</label>
-                                    <select name="detalles[{{ $indice }}][credito]" required>
-                                        <option value="">Selecciona una opción</option>
-                                        <option value="1" @selected(($detalle['credito'] ?? '') == '1')>Sí</option>
-                                        <option value="0" @selected(($detalle['credito'] ?? '') == '0')>No</option>
-                                    </select>
-                                </div>
-
-                                <div class="campo">
-                                    <label>Fecha de pago</label>
-                                    <input
-                                        type="date"
-                                        name="detalles[{{ $indice }}][fecha_pago]"
-                                        value="{{ $detalle['fecha_pago'] ?? '' }}"
-                                        required
-                                    >
-                                </div>
-
-                                <div class="campo">
                                     <label>Código</label>
                                     <input
                                         type="text"
@@ -618,20 +531,6 @@
                         </div>
 
                         <div class="campo">
-                            <label>A crédito</label>
-                            <select name="detalles[__INDEX__][credito]" required>
-                                <option value="">Selecciona una opción</option>
-                                <option value="1">Sí</option>
-                                <option value="0">No</option>
-                            </select>
-                        </div>
-
-                        <div class="campo">
-                            <label>Fecha de pago</label>
-                            <input type="date" name="detalles[__INDEX__][fecha_pago]" required>
-                        </div>
-
-                        <div class="campo">
                             <label>Código</label>
                             <input type="text" name="detalles[__INDEX__][codigo]" required>
                         </div>
@@ -642,34 +541,6 @@
                 </div>
             </template>
         @endif
-
-
-        <section id="seccion-observaciones" class="formulario-seccion">
-
-            <h2 class="formulario-seccion-titulo">
-                Detalle
-            </h2>
-
-            <div class="campo">
-
-                <label for="observaciones">
-                    Observaciones
-                </label>
-
-                <textarea
-                    id="observaciones"
-                    name="observaciones"
-                    rows="4"
-                    required
-                >{{ old(
-                    'observaciones',
-                    $pedido->observaciones
-                ) }}</textarea>
-
-            </div>
-
-        </section>
-
 
         <div class="formulario-acciones">
 
@@ -712,11 +583,10 @@
         const plantillaPartida = document.getElementById('plantilla-partida');
         let siguienteIndicePartida = Date.now();
 
-        const formularioTabular = document.querySelector('.formulario-pedido-tabular');
         const seccionOrigen = document.getElementById('seccion-origen');
         const seccionPartidas = document.getElementById('seccion-partidas');
 
-        if (formularioTabular && seccionOrigen && seccionPartidas) {
+        if (seccionOrigen && seccionPartidas) {
             seccionOrigen.after(seccionPartidas);
         }
 

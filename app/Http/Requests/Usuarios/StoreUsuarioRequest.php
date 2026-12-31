@@ -24,14 +24,15 @@ class StoreUsuarioRequest extends FormRequest
     {
         return [
             //
-            'trabajador_id' => ['required', 'integer', 'exists:trabajadors,id'],
-            'gerencia_id' => ['required', 'integer', 'exists:gerencias,id'],
+            'trabajador_id' => ['required', 'integer', 'exists:trabajadors,id', 'unique:usuarios,trabajador_id'],
             'usuario' => ['required', 'string', 'max:20', 'unique:usuarios,usuario'],
             'tipo_usuario_id' => ['required', 'integer', 'exists:tipo_usuarios,id'],
-            'tipos_usuario_ch' => ['required', 'boolean'],
+            // "tipos_usuario_ch" no se captura: el controlador lo fija con
+            // Usuario::SISTEMA_COMPRAS. "password" (campo heredado, sin uso)
+            // queda en NULL.
             'contrasena' => ['required', 'string', 'max:20'],
-            'correo' => ['required', 'string', 'max:50'],
-            'password' => ['required', 'string', 'max:255'],
+            'correo' => ['required', 'email', 'max:50'],
+            'password' => ['nullable', 'string', 'max:255'],
             // Imagen escaneada de la firma (opcional).
             'firma' => ['nullable', 'file', 'mimes:png,jpg,jpeg', 'max:2048'],
         ];
@@ -42,9 +43,7 @@ class StoreUsuarioRequest extends FormRequest
         return [
             'trabajador_id.required' => 'Debe seleccionar un trabajador.',
             'trabajador_id.exists' => 'El trabajador seleccionado no existe.',
-
-            'gerencia_id.required' => 'Debe seleccionar una gerencia.',
-            'gerencia_id.exists' => 'La gerencia seleccionada no existe.',
+            'trabajador_id.unique' => 'Este trabajador ya tiene un usuario.',
 
             'usuario.required' => 'El usuario es obligatorio.',
             'usuario.unique' => 'Ya existe este usuario.',
@@ -53,8 +52,6 @@ class StoreUsuarioRequest extends FormRequest
             'tipo_usuario_id.required' => 'Debe seleccionar un tipo de usuario.',
             'tipo_usuario_id.exists' => 'El tipo de usuario seleccionado no existe.',
 
-            'tipos_usuario_ch.required' => 'Debe seleccionar un tipo de usuario.',
-            'tipos_usuario_ch.boolean' => 'El valor del tipo de usuario debe ser verdadero o falso.',
 
             'correo.required' => 'El correo es obligatorio.',
             'password.required' => 'La contraseña del correo es obligatoria.',

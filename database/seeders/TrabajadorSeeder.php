@@ -25,6 +25,15 @@ class TrabajadorSeeder extends Seeder
             'A+'
         )->firstOrFail();
 
+        $gerenciaGTI = Gerencia::where('code', 'GTI')
+            ->firstOrFail();
+
+        $gerenciaSubdir = Gerencia::where('code', 'Subdir')
+            ->firstOrFail();
+
+        $gerenciaCompras = Gerencia::where('code', 'GComp')
+            ->firstOrFail();
+
         /*
          * Usuario personal de desarrollo ya existente.
          */
@@ -45,6 +54,7 @@ class TrabajadorSeeder extends Seeder
                     $lugarNacimiento->id,
                 'tipo_sangre_id' =>
                     $tipoSangre->id,
+                'gerencia_id' => $gerenciaGTI->id,
             ]
         );
 
@@ -68,7 +78,8 @@ class TrabajadorSeeder extends Seeder
                 apellidoMaterno: 'Prueba',
                 consecutivo: $consecutivo++,
                 lugarNacimientoId: $lugarNacimiento->id,
-                tipoSangreId: $tipoSangre->id
+                tipoSangreId: $tipoSangre->id,
+                gerenciaId: $gerencia->id
             );
 
             /*
@@ -81,7 +92,8 @@ class TrabajadorSeeder extends Seeder
                 apellidoMaterno: 'Prueba',
                 consecutivo: $consecutivo++,
                 lugarNacimientoId: $lugarNacimiento->id,
-                tipoSangreId: $tipoSangre->id
+                tipoSangreId: $tipoSangre->id,
+                gerenciaId: $gerencia->id,
             );
         }
 
@@ -95,7 +107,8 @@ class TrabajadorSeeder extends Seeder
             apellidoMaterno: 'Prueba',
             consecutivo: $consecutivo++,
             lugarNacimientoId: $lugarNacimiento->id,
-            tipoSangreId: $tipoSangre->id
+            tipoSangreId: $tipoSangre->id,
+            gerenciaId: $gerenciaSubdir->id
         );
 
         /*
@@ -108,7 +121,8 @@ class TrabajadorSeeder extends Seeder
             apellidoMaterno: 'Prueba',
             consecutivo: $consecutivo++,
             lugarNacimientoId: $lugarNacimiento->id,
-            tipoSangreId: $tipoSangre->id
+            tipoSangreId: $tipoSangre->id,
+            gerenciaId: $gerenciaCompras->id
         );
 
         /*
@@ -121,7 +135,8 @@ class TrabajadorSeeder extends Seeder
             apellidoMaterno: 'Prueba',
             consecutivo: $consecutivo,
             lugarNacimientoId: $lugarNacimiento->id,
-            tipoSangreId: $tipoSangre->id
+            tipoSangreId: $tipoSangre->id,
+            gerenciaId: $gerenciaGTI->id,
         );
     }
 
@@ -136,7 +151,8 @@ class TrabajadorSeeder extends Seeder
         string $apellidoMaterno,
         int $consecutivo,
         int $lugarNacimientoId,
-        int $tipoSangreId
+        int $tipoSangreId,
+        int $gerenciaId
     ): void {
         /*
          * Tu columna nt permite máximo 15 caracteres.
@@ -194,6 +210,7 @@ class TrabajadorSeeder extends Seeder
                     $lugarNacimientoId,
                 'tipo_sangre_id' =>
                     $tipoSangreId,
+                'gerencia_id' => $gerenciaId,
             ]
         );
     }

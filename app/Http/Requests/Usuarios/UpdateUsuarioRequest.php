@@ -25,7 +25,12 @@ class UpdateUsuarioRequest extends FormRequest
     {
         return [
             //
-            'trabajador_id' => ['sometimes', 'integer', 'exists:trabajadors,id'],
+            'trabajador_id' => [
+                'sometimes',
+                'integer',
+                'exists:trabajadors,id',
+                Rule::unique('usuarios', 'trabajador_id')->ignore($this->route('usuario')),
+            ],
             'gerencia_id' => ['sometimes', 'integer', 'exists:gerencias,id'],
             'usuario' => [
                 'sometimes',
@@ -34,7 +39,6 @@ class UpdateUsuarioRequest extends FormRequest
                 Rule::unique('usuarios', 'usuario')->ignore($this->route('usuario')),
             ],
             'tipo_usuario_id' => ['sometimes', 'integer', 'exists:tipo_usuarios,id'],
-            'tipos_usuario_ch' => ['sometimes', 'boolean'],
             // Vacía = conservar la contraseña actual.
             'contrasena' => ['nullable', 'string', 'max:20'],
             'correo' => ['sometimes', 'string', 'max:50'],
@@ -48,6 +52,7 @@ class UpdateUsuarioRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'trabajador_id.unique' => 'Este trabajador ya tiene un usuario.',
             'firma.mimes' => 'La firma debe ser una imagen PNG o JPG.',
             'firma.max' => 'La imagen de la firma no debe pesar más de 2 MB.',
         ];

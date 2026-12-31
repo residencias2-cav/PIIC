@@ -51,11 +51,6 @@
                     Nueva empresa
                 </a>
 
-                <div class="catalogo-header-acciones">
-                    <a href="{{ route('panel') }}" class="btn btn-secundario">
-                        Regresar al panel
-                    </a>
-                </div>
 
             </header>
 

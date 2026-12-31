@@ -31,9 +31,25 @@
         aria-label="{{ $placeholder }}"
         value="{{ $valor }}"
         data-buscador-tabla="{{ $tabla }}"
-        @if ($columnas) data-buscador-columna="{{ $tabla }}-columna" @endif
+        @if ($columnas)
+            data-buscador-columna="{{ $tabla }}-columna"
+            data-buscador-orden="{{ $tabla }}-orden"
+        @endif
         autocomplete="off"
     >
+
+    @if ($columnas)
+        {{-- Ordena por la columna elegida; cada clic invierte el sentido. --}}
+        <button
+            type="button"
+            id="{{ $tabla }}-orden"
+            class="btn btn-secundario boton-orden"
+            disabled
+            title="Elige una columna para ordenar"
+        >
+            Ordenar
+        </button>
+    @endif
 </div>
 
 @once

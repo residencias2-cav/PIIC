@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Compras\{
     PedidoController,
     PedidoPapeleraController,
     PedidoReporteController,
+    PedidoReporteRangoController,
     CotizacionController,
     AutorizadoPorController,
     PagoController,
@@ -48,6 +49,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\EmailTwoFactorController;
 use App\Http\Controllers\Admin\SeguridadUsuarioController;
 use App\Http\Controllers\Api\Usuarios\UsuarioController;
+use App\Http\Controllers\Api\Usuarios\UsuariosProveedoresController;
     /*
     |--------------
     | PAGINA PRINCIPAL
@@ -118,6 +120,23 @@ Route::middleware(['auth', '2fa.daily', AddPanelReturnLink::class])->group(funct
         ->name('panel');
 
 
+
+// USUARIOS DE PROVEEDORES (cuentas independientes de "usuarios")
+Route::prefix('admin/usuarios-proveedores')
+    ->name('admin.usuarios_proveedores.')
+    ->middleware('can:administrar-usuarios')
+    ->group(function () {
+        Route::get('/', [UsuariosProveedoresController::class, 'vistaIndex'])
+            ->name('index');
+        Route::get('/crear', [UsuariosProveedoresController::class, 'vistaCreate'])
+            ->name('create');
+        Route::post('/', [UsuariosProveedoresController::class, 'store'])
+            ->name('store');
+        Route::get('/{usuario_proveedor}/editar', [UsuariosProveedoresController::class, 'vistaEdit'])
+            ->name('edit');
+        Route::put('/{usuario_proveedor}', [UsuariosProveedoresController::class, 'update'])
+            ->name('update');
+    });
 
 //ADMINISTRACIÓN DE USUARIOS
 Route::prefix('admin/usuarios')
@@ -300,6 +319,8 @@ Route::prefix('admin/usuarios')
         ->name('pedido.create');
     Route::get('/pedidos/create/tabular', [PedidoController::class, 'vistaCreateTabular'])
         ->name('pedido.create.tabular');
+    Route::get('/pedidos/reporte/rango', PedidoReporteRangoController::class)
+        ->name('pedido.reporte.rango');
     Route::get('/pedidos/{pedido}/reporte/pdf', [PedidoReporteController::class, 'pdf'])
         ->name('pedido.reporte.pdf');
     Route::get('/pedidos/{pedido}/edit/tabular', [PedidoController::class, 'vistaEditTabular'])
@@ -329,8 +350,6 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
         ->name('cotizaciones.create');
     Route::post('/cotizaciones', [CotizacionController::class, 'store'])
         ->name('cotizaciones.store');
-    Route::get('/cotizaciones/{cotizacion}', [CotizacionController::class, 'show'])
-    ->name('cotizaciones.show');
     Route::get('/cotizaciones/{cotizacion}/edit', [CotizacionController::class, 'edit'])
         ->name('cotizaciones.edit');
         Route::put('/cotizaciones/{cotizacion}', [CotizacionController::class, 'update'])
@@ -360,8 +379,6 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
         ->name('pago.create');
     Route::post('/pago', [PagoController::class, 'store'])
     ->name('pago.store');
-    Route::get('/pago/{pago}', [PagoController::class, 'show'])
-        ->name('pago.show');
     Route::get('/pago/{pago}/edit', [PagoController::class, 'edit'])
         ->name('pago.edit');
         Route::put('/pago/{pago}', [PagoController::class, 'update'])
@@ -459,6 +476,9 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
         | PROVEEDORES
         |--------------
         */
+    // Solo el gerente de Compras administra a los proveedores. El administrador
+    // únicamente les crea usuario (admin.usuarios_proveedores.*).
+    Route::middleware('can:administrar-catalogos')->group(function () {
     Route::get('/proveedores',[ProveedorController::class, 'vistaIndex'])
         ->name('proveedor.index');
     Route::get('/proveedores/create',[ProveedorController::class, 'vistaCreate'])
@@ -510,6 +530,7 @@ Route::patch('/pedidos/{pedido}/confirmar-surtido', [PedidoController::class, 'c
         ->name('informacion_bancaria.update');
     Route::delete('/informacion_bancaria/{informacion_bancaria}',[InformacionBancariaController::class, 'destroy'])
         ->name('informacion_bancaria.destroy');
+    });
         /*
         |--------------
         | USUARIOS

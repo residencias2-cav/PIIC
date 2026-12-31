@@ -1,39 +1,40 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Registrar usuario | Grupo CAVI</title>
 
-    <link rel="stylesheet" href="{{ asset('css/usuarios.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
+
 <body>
 
-<div class="pagina-interna">
+    <main class="formulario-card">
 
-    <!-- DECORACIONES DE LAS ESQUINAS -->
-    <div class="decoracion decoracion-superior"></div>
-    <div class="decoracion decoracion-inferior"></div>
+        <header class="formulario-header">
 
-    <div class="linea-diagonal linea-superior-1"></div>
-    <div class="linea-diagonal linea-superior-2"></div>
-    <div class="linea-diagonal linea-inferior-1"></div>
-    <div class="linea-diagonal linea-inferior-2"></div>
+            <div class="catalogo-linea"></div>
 
-    <!-- FORMULARIO -->
-    <main class="usuario-form-card">
+            <div>
+                <h1 class="formulario-titulo">
+                    Registrar usuario
+                </h1>
 
-        <div class="usuario-form-header">
-            <h1>Registrar usuario</h1>
-            <p class="usuario-form-subtitulo">
-                Ingresa la información necesaria para registrar un nuevo usuario.
-            </p>
-        </div>
+                <p class="formulario-descripcion">
+                    Ingresa la información necesaria para registrar un nuevo usuario.
+                </p>
+            </div>
+
+        </header>
 
         @if ($errors->any())
             <div class="mensaje-error">
-                <strong>Verifica la información ingresada:</strong>
+                <strong>Revisa la información:</strong>
+
                 <ul>
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -45,124 +46,136 @@
         <form
             action="{{ route('admin.usuarios.store') }}"
             method="POST"
-            class="usuario-form"
             enctype="multipart/form-data"
         >
             @csrf
 
-            <div class="usuario-form-grid">
+            <section class="formulario-seccion">
 
-                <!-- TRABAJADOR -->
-                <div class="usuario-campo">
-                    <label for="trabajador_id">Trabajador</label>
+                <h2 class="formulario-seccion-titulo">
+                    Trabajador
+                </h2>
 
-                    <select
-                        name="trabajador_id"
-                        id="trabajador_id"
-                        required
-                    >
-                        <option value="">Selecciona un trabajador</option>
+                <div class="formulario-grid">
 
-                        @foreach ($trabajadores as $trabajador)
-                            <option
-                                value="{{ $trabajador->id }}"
-                                {{ old('trabajador_id') == $trabajador->id ? 'selected' : '' }}
-                            >
-                                {{ $trabajador->nombre }}
-                                {{ $trabajador->apellido_paterno }}
-                                {{ $trabajador->apellido_materno }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="campo">
+                        <label for="trabajador_id">Trabajador</label>
+
+                        <select name="trabajador_id" id="trabajador_id" required>
+                            <option value="">Selecciona un trabajador</option>
+
+                            @foreach ($trabajadores as $trabajador)
+                                <option
+                                    value="{{ $trabajador->id }}"
+                                    data-gerencia-id="{{ $trabajador->gerencia?->id }}"
+                                    data-gerencia-nombre="{{ $trabajador->gerencia?->nombre }}"
+                                    @selected(old('trabajador_id') == $trabajador->id)
+                                >
+                                    {{ $trabajador->nombre }}
+                                    {{ $trabajador->apellido_paterno }}
+                                    {{ $trabajador->apellido_materno }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <p class="campo-ayuda">
+                            Solo aparecen los trabajadores que todavía no tienen usuario.
+                        </p>
+                    </div>
+
+                    <div class="campo campo-bloqueado">
+                        <label for="gerencia_visual">Gerencia</label>
+
+                        <input
+                            type="text"
+                            id="gerencia_visual"
+                            readonly
+                            placeholder="Selecciona un trabajador"
+                        >
+                    </div>
+
                 </div>
 
-                <!-- GERENCIA -->
-                <div class="usuario-campo">
-                    <label for="gerencia_id">Gerencia</label>
+            </section>
 
-                    <select
-                        name="gerencia_id"
-                        id="gerencia_id"
-                        required
-                    >
-                        <option value="">Selecciona una gerencia</option>
+            <section class="formulario-seccion">
 
-                        @foreach ($gerencias as $gerencia)
-                            <option
-                                value="{{ $gerencia->id }}"
-                                {{ old('gerencia_id') == $gerencia->id ? 'selected' : '' }}
-                            >
-                                {{ $gerencia->nombre }}
-                            </option>
-                        @endforeach
-                    </select>
+                <h2 class="formulario-seccion-titulo">
+                    Cuenta de acceso
+                </h2>
+
+                <div class="formulario-grid">
+
+                    <div class="campo">
+                        <label for="usuario">Nombre de usuario</label>
+
+                        <input
+                            type="text"
+                            name="usuario"
+                            id="usuario"
+                            maxlength="20"
+                            value="{{ old('usuario') }}"
+                            placeholder="Ingresa el nombre de usuario"
+                            required
+                        >
+                    </div>
+
+                    <div class="campo">
+                        <label for="tipo_usuario_id">Tipo de usuario</label>
+
+                        <select name="tipo_usuario_id" id="tipo_usuario_id" required>
+                            <option value="">Selecciona un tipo</option>
+
+                            @foreach ($tiposUsuario as $tipo)
+                                <option
+                                    value="{{ $tipo->id }}"
+                                    @selected(old('tipo_usuario_id') == $tipo->id)
+                                >
+                                    {{ $tipo->nombre }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="campo">
+                        <label for="correo">Correo electrónico</label>
+
+                        <input
+                            type="email"
+                            name="correo"
+                            id="correo"
+                            maxlength="50"
+                            value="{{ old('correo') }}"
+                            placeholder="ejemplo@correo.com"
+                            required
+                        >
+                    </div>
+
+                    <div class="campo">
+                        <label for="contrasena">Contraseña</label>
+
+                        <input
+                            type="password"
+                            name="contrasena"
+                            id="contrasena"
+                            placeholder="Ingresa una contraseña"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
                 </div>
 
-                <!-- NOMBRE DE USUARIO -->
-                <div class="usuario-campo">
-                    <label for="usuario">Nombre de usuario</label>
+            </section>
 
-                    <input
-                        type="text"
-                        name="usuario"
-                        id="usuario"
-                        value="{{ old('usuario') }}"
-                        placeholder="Ingresa el nombre de usuario"
-                        required
-                    >
-                </div>
+            <section class="formulario-seccion">
 
-                <!-- TIPO DE USUARIO -->
-                <div class="usuario-campo">
-                    <label for="tipo_usuario_id">Tipo de usuario</label>
+                <h2 class="formulario-seccion-titulo">
+                    Firma digital (opcional)
+                </h2>
 
-                    <select
-                        name="tipo_usuario_id"
-                        id="tipo_usuario_id"
-                        required
-                    >
-                        <option value="">Selecciona un tipo</option>
-
-                        @foreach ($tiposUsuario as $tipo)
-                            <option
-                                value="{{ $tipo->id }}"
-                                {{ old('tipo_usuario_id') == $tipo->id ? 'selected' : '' }}
-                            >
-                                {{ $tipo->nombre }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- CORREO -->
-                <div class="usuario-campo">
-                    <label for="correo">Correo electrónico</label>
-
-                    <input
-                        type="email"
-                        name="correo"
-                        id="correo"
-                        value="{{ old('correo') }}"
-                        placeholder="ejemplo@correo.com"
-                    >
-                </div>
-
-                <!-- CONTRASEÑA -->
-                <div class="usuario-campo">
-                    <label for="contrasena">Contraseña</label>
-
-                    <input
-                        type="password"
-                        name="contrasena"
-                        id="contrasena"
-                        placeholder="Ingresa una contraseña"
-                        required
-                    >
-                </div>
-
-                <!-- FIRMA DIGITAL -->
-                <div class="usuario-campo usuario-campo-completo">
-                    <label for="firma">Firma digital (opcional)</label>
+                <div class="campo">
+                    <label for="firma">Imagen de la firma</label>
 
                     <input
                         type="file"
@@ -171,36 +184,29 @@
                         accept="image/png,image/jpeg"
                     >
 
-                    <small>
+                    <p class="campo-ayuda">
                         Imagen escaneada de la firma en PNG o JPG, máximo 2 MB.
                         Se usa en los oficios que elabore este usuario; si no
                         tiene firma, en su lugar aparece su nombre.
-                    </small>
+                    </p>
                 </div>
 
-            </div>
+            </section>
 
-            <!-- BOTONES -->
-            <div class="usuario-form-acciones">
-
-                <button type="submit" class="usuario-btn-guardar">
-                    Registrar usuario
-                </button>
-
-                <a
-                    href="{{ route('admin.usuarios.index') }}"
-                    class="usuario-btn-cancelar"
-                >
+            <div class="formulario-acciones">
+                <a href="{{ route('admin.usuarios.index') }}" class="btn btn-secundario">
                     Cancelar
                 </a>
 
+                <button type="submit" class="btn btn-principal">
+                    Registrar usuario
+                </button>
             </div>
 
         </form>
 
     </main>
 
-</div>
-
 </body>
+<script src="{{ asset('js/usuarios/gerencia-trabajador.js') }}"></script>
 </html>

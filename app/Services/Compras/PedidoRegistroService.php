@@ -91,6 +91,8 @@ class PedidoRegistroService
                 $this->autorizaciones->enviarAGerencia($pedido);
             }
 
+            
+
             return $pedido;
         });
     }

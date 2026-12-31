@@ -51,11 +51,6 @@
                     Nueva Obra
                 </a>
 
-                <div class="catalogo-header-acciones">
-                    <a href="{{ route('panel') }}" class="btn btn-secundario">
-                        Regresar al panel
-                    </a>
-                </div>
 
             </header>
 

@@ -128,6 +128,49 @@ body {
     box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.08);
 }
 
+/* Botón para ordenar por la columna elegida. */
+.catalogo-card .filtros-buscador .boton-orden:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Reporte en PDF "del ___ al ___" del listado de pedidos. */
+.reporte-rango {
+    margin-bottom: 16px;
+}
+
+.reporte-rango-formulario {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+}
+
+.reporte-rango-formulario label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #475569;
+}
+
+.reporte-rango-formulario select,
+.reporte-rango-formulario input[type="date"] {
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.reporte-rango-formulario select:focus,
+.reporte-rango-formulario input[type="date"]:focus {
+    outline: none;
+    border-color: #991b1b;
+    box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.08);
+}
+
 
 /* =========================================================
    TABLAS
@@ -761,6 +804,23 @@ body {
 
     box-shadow:
         0 0 0 3px rgba(153, 27, 27, 0.10);
+}
+
+
+/* Casilla con su texto (p. ej. "Quitar la firma registrada"). */
+.campo-casilla {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #334155;
+    cursor: pointer;
+}
+
+.campo-casilla input {
+    width: 16px;
+    height: 16px;
+    accent-color: #991b1b;
 }
 
 

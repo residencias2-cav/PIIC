@@ -45,7 +45,7 @@ class CotizacionController extends Controller
         ->orderByDesc('id')
         ->paginate(10);
 
-        return view('compras.cotizacion.index', compact('cotizaciones'));
+        return view('Compras.Cotizacion.index', compact('cotizaciones'));
     }
 
     /**
@@ -55,7 +55,7 @@ class CotizacionController extends Controller
     {
         $catalogos = $this->cargarCatalogos();
 
-        return view('compras.cotizacion.create', $catalogos);
+        return view('Compras.Cotizacion.create', $catalogos);
     }
 
     /**
@@ -79,28 +79,8 @@ class CotizacionController extends Controller
         });
 
         return redirect()
-            ->route('compras.cotizacion.index')
+            ->route('cotizaciones.index')
             ->with('success', 'Cotización registrada correctamente.');
-    }
-
-    /**
-     * Mostrar una cotización.
-     */
-    public function show(Cotizacion $cotizacion)
-    {
-        $cotizacion->load([
-            'pedido',
-            'gerencia',
-            'proyecto',
-            'obra',
-            'lugar',
-            'tipoCotizacion',
-            'estadoPedido',
-            'folioCompras',
-            'datosCotizacion.unidad'
-        ]);
-
-        return view('compras.cotizacion.show', compact('cotizacion'));
     }
 
     /**
@@ -113,7 +93,7 @@ class CotizacionController extends Controller
         $catalogos = $this->cargarCatalogos();
 
         return view(
-            'compras.cotizacion.edit',
+            'Compras.Cotizacion.edit',
             array_merge($catalogos, compact('cotizacion'))
         );
     }
@@ -170,7 +150,7 @@ class CotizacionController extends Controller
         });
 
         return redirect()
-            ->route('compras.cotizacion.index')
+            ->route('cotizaciones.index')
             ->with('success', 'Cotización actualizada correctamente.');
     }
 
@@ -182,7 +162,7 @@ class CotizacionController extends Controller
         $cotizacion->delete();
 
         return redirect()
-            ->route('compras.cotizacion.index')
+            ->route('cotizaciones.index')
             ->with('success', 'Cotización eliminada correctamente.');
     }
 

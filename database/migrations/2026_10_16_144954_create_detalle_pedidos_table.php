@@ -19,8 +19,8 @@ return new class extends Migration
             $table->foreignId('unidad_id')->constrained()->onDelete('cascade');
             $table->string('descripcion', 100);
             $table->tinyText('uso');
-            $table->boolean('credito');
-            $table->date('fecha_pago');
+            $table->boolean('credito')->nullable();
+            $table->date('fecha_pago')->nullable();
             $table->string('codigo');
             $table->softDeletes('deleted_at');
             $table->timestamps();

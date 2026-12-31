@@ -298,9 +298,7 @@ class PedidoController extends Controller
             $enviarAGerencia
                 ? 'El pedido actualizado quedó pendiente de revisión gerencial.'
                 : 'Pedido actualizado correctamente.',
-            $enviarAGerencia
-                ? redirect()->route('panel')
-                : redirect()->route('pedido.edit', ['pedido' => $pedido]),
+            redirect()->route('pedido.index'),
             fn () => $pedido->fresh(),
             $correoEnviado
         );

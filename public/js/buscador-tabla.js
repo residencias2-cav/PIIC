@@ -8,6 +8,11 @@
  *
  *   - data-buscador-columna (opcional): <select> cuyas opciones tienen como
  *     valor el número de columna (0, 1, …). Vacío = todas las columnas.
+ *   - data-buscador-orden (opcional): botón que ordena las filas por la
+ *     columna elegida en el select. El primer clic ordena de A a Z (o de
+ *     menor a mayor, o de la fecha más antigua a la más reciente) y cada
+ *     clic siguiente invierte el sentido. Reconoce fechas dd/mm/aaaa,
+ *     números y montos ($1,234.50); el resto se ordena como texto.
  *
  *   <table id="idTabla" [data-paginar="10"]>
  *   <div data-paginacion-de="idTabla"></div>
@@ -91,14 +96,19 @@
         const columnas = tabla.tHead ? tabla.tHead.rows[0].cells.length : filas[0].cells.length;
 
         // Texto de cada fila y de cada celda, calculado una sola vez.
-        const textos = filas.map(function (fila) {
-            return {
+        const textos = new Map(filas.map(function (fila) {
+            return [fila, {
                 fila: normalizar(fila.textContent),
                 celdas: Array.from(fila.cells).map(function (celda) {
                     return normalizar(celda.textContent);
                 }),
-            };
-        });
+            }];
+        }));
+
+        const botonOrden = input.dataset.buscadorOrden
+            ? document.getElementById(input.dataset.buscadorOrden)
+            : null;
+        let orden = { columna: null, ascendente: true };
 
         const sinCoincidencias = document.createElement('tr');
         sinCoincidencias.hidden = true;
@@ -154,12 +164,13 @@
                 ? parseInt(selectorColumna.value, 10)
                 : null;
 
-            const coinciden = filas.filter(function (fila, i) {
+            const coinciden = filas.filter(function (fila) {
                 if (buscado === '') {
                     return true;
                 }
 
-                const texto = columna === null ? textos[i].fila : (textos[i].celdas[columna] || '');
+                const datos = textos.get(fila);
+                const texto = columna === null ? datos.fila : (datos.celdas[columna] || '');
 
                 return texto.includes(buscado);
             });
@@ -184,12 +195,99 @@
             filtrar();
         });
 
+        // Valor comparable de una celda: fecha, número o texto.
+        function valorOrden(texto) {
+            const limpio = (texto || '').trim();
+            const fecha = limpio.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+
+            if (fecha) {
+                return { tipo: 0, valor: Number(fecha[3] + fecha[2].padStart(2, '0') + fecha[1].padStart(2, '0')) };
+            }
+
+            const numero = limpio.replace(/[$,\s]/g, '');
+
+            if (numero !== '' && !isNaN(numero)) {
+                return { tipo: 0, valor: Number(numero) };
+            }
+
+            return { tipo: 1, valor: limpio };
+        }
+
+        const comparadorTexto = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+
+        function etiquetaOrden() {
+            if (!botonOrden) {
+                return;
+            }
+
+            const hayColumna = selectorColumna && selectorColumna.value !== '';
+            botonOrden.disabled = !hayColumna;
+            botonOrden.title = hayColumna ? '' : 'Elige una columna para ordenar';
+
+            const activo = hayColumna && orden.columna === parseInt(selectorColumna.value, 10);
+            botonOrden.textContent = activo
+                ? (orden.ascendente ? '↑ Ascendente' : '↓ Descendente')
+                : 'Ordenar';
+            botonOrden.setAttribute('aria-label', activo
+                ? (orden.ascendente ? 'Orden ascendente; cambiar a descendente' : 'Orden descendente; cambiar a ascendente')
+                : 'Ordenar por la columna elegida');
+        }
+
+        function ordenar(columna, ascendente) {
+            const valores = new Map(filas.map(function (fila) {
+                return [fila, valorOrden(fila.cells[columna] ? fila.cells[columna].textContent : '')];
+            }));
+
+            filas.sort(function (a, b) {
+                const va = valores.get(a);
+                const vb = valores.get(b);
+                let resultado;
+
+                if (va.tipo !== vb.tipo) {
+                    resultado = va.tipo - vb.tipo; // números y fechas antes que el texto
+                } else if (va.tipo === 0) {
+                    resultado = va.valor - vb.valor;
+                } else {
+                    resultado = comparadorTexto.compare(va.valor, vb.valor);
+                }
+
+                return ascendente ? resultado : -resultado;
+            });
+
+            // Se reacomodan en la tabla, dejando al final la fila "Sin coincidencias".
+            filas.forEach(function (fila) {
+                cuerpo.insertBefore(fila, sinCoincidencias);
+            });
+        }
+
+        if (botonOrden) {
+            botonOrden.addEventListener('click', function () {
+                if (!selectorColumna || selectorColumna.value === '') {
+                    return;
+                }
+
+                const columna = parseInt(selectorColumna.value, 10);
+                orden = {
+                    columna: columna,
+                    ascendente: orden.columna === columna ? !orden.ascendente : true,
+                };
+
+                ordenar(orden.columna, orden.ascendente);
+                pagina = 1;
+                filtrar();
+                etiquetaOrden();
+            });
+        }
+
         if (selectorColumna) {
             selectorColumna.addEventListener('change', function () {
                 pagina = 1;
                 filtrar();
+                etiquetaOrden();
             });
         }
+
+        etiquetaOrden();
 
         if (paginacion) {
             paginacion.addEventListener('click', function (evento) {

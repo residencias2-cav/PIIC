@@ -32,9 +32,9 @@ return new class extends Migration
                 'En proceso',
                 'Atendido',
             ]);
-            $table->string('observaciones', 200);
-            $table->integer('monto_credito');
-            $table->integer('monto');
+            $table->string('observaciones', 200)->nullable();
+            $table->integer('monto_credito')->nullable();
+            $table->integer('monto')->nullable();
             $table->integer('created_by');
             $table->softDeletes('deleted_at', $precision = null);
             $table->timestamps();

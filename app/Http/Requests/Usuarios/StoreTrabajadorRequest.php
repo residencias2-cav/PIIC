@@ -37,6 +37,7 @@ class StoreTrabajadorRequest extends FormRequest
             'fecha_nacimiento' => ['required', 'date'],
             'lugar_nacimiento_id' => ['required', 'integer', 'exists:lugar_nacimientos,id'],
             'tipo_sangre_id' => ['required', 'integer', 'exists:tipo_sangres,id'],
+            'gerencia_id' => ['required','integer','exists:gerencias,id',],
         ];
     }
 
@@ -68,6 +69,9 @@ class StoreTrabajadorRequest extends FormRequest
 
             'tipo_sangre_id.required' => 'El campo lugar de nacimiento es requerido',
             'tipo_sangre_id.exists' => 'Vuelva a revisar el tipo de sangre especificado',
+
+            'gerencia_id.required' => 'El campo gerencia es requerido',
+            'gerencia_id.exists' => 'Vuelva a revisar la gerencia especificada',
             ];
     }
 

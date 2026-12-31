@@ -2,8 +2,11 @@
  * Panel de trabajo: cambia la sección visible desde el menú lateral y
  * filtra las filas de cada tabla con su buscador.
  *
- * - Botones con data-panel="id": muestran la sección con ese id ("inicio"
- *   muestra el resumen). data-menu-parent marca el grupo del menú activo.
+ * - Botones con data-panel="id": muestran la sección con ese id y las que
+ *   tienen data-grupo="id" (p. ej. pedidos recientes + historial). "inicio"
+ *   muestra el resumen.
+ * - Apartados del menú (<details class="menu-grupo">): al elegir una opción
+ *   su apartado queda abierto y marcado.
  * - <input data-busqueda="idTabla">: oculta las filas que no contienen el texto.
  */
 document.addEventListener('DOMContentLoaded', function () {
@@ -19,19 +22,29 @@ document.addEventListener('DOMContentLoaded', function () {
         inicio.style.display = panelId === 'inicio' ? 'block' : 'none';
 
         paneles.forEach(function (panel) {
-            panel.classList.toggle('visible', panel.id === panelId);
+            panel.classList.toggle(
+                'visible',
+                panel.id === panelId || panel.dataset.grupo === panelId
+            );
         });
 
         botones.forEach(function (boton) {
-            const grupoActivo = panelId.startsWith('historial-')
-                ? panelId.slice('historial-'.length)
-                : ['general', 'alm', 'int'].includes(panelId)
-                    ? panelId
-                    : null;
-            const panelSeleccionado = boton.dataset.panel === panelId;
-            const grupoSeleccionado = boton.dataset.menuParent === grupoActivo;
+            const activo = boton.dataset.panel === panelId;
+            const grupo = boton.closest('.menu-grupo');
 
-            boton.classList.toggle('activo', panelSeleccionado || grupoSeleccionado);
+            boton.classList.toggle('activo', activo);
+
+            if (grupo && activo) {
+                grupo.open = true;
+            }
+        });
+
+        // Marca el apartado que contiene la opción elegida.
+        document.querySelectorAll('.menu-grupo').forEach(function (grupo) {
+            grupo.classList.toggle(
+                'contiene-activo',
+                !!grupo.querySelector('.menu-opcion.activo')
+            );
         });
 
     }

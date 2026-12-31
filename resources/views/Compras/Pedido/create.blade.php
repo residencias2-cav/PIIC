@@ -17,7 +17,7 @@
 
 <div class="cavi-page cavi-page-interna">
 <x-cavi-background />
-<main class="formulario-card formulario-card-pedido {{ ($formatoFormulario ?? 'vertical') === 'tabular' ? 'formulario-card-tabular' : '' }}">
+<main class="formulario-card formulario-card-pedido formulario-card-tabular">
 
     <header class="formulario-header">
         <div class="catalogo-linea"></div>
@@ -28,13 +28,6 @@
                 Ingresa la información general del pedido.
             </p>
         </div>
-
-        <a
-            href="{{ ($formatoFormulario ?? 'vertical') === 'tabular' ? route('pedido.create') : route('pedido.create.tabular') }}"
-            class="btn btn-secundario"
-        >
-            Cambiar formato
-        </a>
 
                 <a href="{{ route('pedido.index') }}" class="btn btn-principal">
                     Regresar a pedidos
@@ -57,7 +50,7 @@
     <form
         action="{{ route('pedido.store') }}"
         method="POST"
-        class="{{ ($formatoFormulario ?? 'vertical') === 'tabular' ? 'formulario-pedido-tabular' : '' }}"
+        class="formulario-pedido-tabular"
     >
         @csrf
 
@@ -249,63 +242,6 @@
             </div>
         </section>
 
-        {{-- INFORMACIÓN ECONÓMICA --}}
-        <section id="seccion-economica" class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">Información económica</h2>
-
-            <div class="formulario-grid">
-
-                <div class="campo">
-                    <label for="monto_credito">Monto de crédito</label>
-
-                    <input
-                        type="number"
-                        id="monto_credito"
-                        name="monto_credito"
-                        value="{{ old('monto_credito') }}"
-                        min="0"
-                        step="1"
-                        placeholder="0"
-                        required
-                    >
-                </div>
-
-                <div class="campo">
-                    <label for="monto">Monto</label>
-
-                    <input
-                        type="number"
-                        id="monto"
-                        name="monto"
-                        value="{{ old('monto') }}"
-                        min="0"
-                        step="1"
-                        placeholder="0"
-                        required
-                    >
-                </div>
-
-            </div>
-        </section>
-
-        {{-- OBSERVACIONES --}}
-        <section id="seccion-observaciones" class="formulario-seccion">
-            <h2 class="formulario-seccion-titulo">Detalle</h2>
-
-            <div class="campo">
-                <label for="observaciones">Observaciones</label>
-
-                <textarea
-                    id="observaciones"
-                    name="observaciones"
-                    rows="4"
-                    maxlength="200"
-                    placeholder="Observaciones del pedido"
-                    required
-                >{{ old('observaciones') }}</textarea>
-            </div>
-        </section>
-
         {{-- PEDIDO INTERNO --}}
         <section
             id="seccion-pedido-interno"
@@ -458,28 +394,6 @@
                             </div>
 
                             <div class="campo">
-                                <label>A crédito</label>
-                                <select
-                                    name="detalles[{{ $indice }}][credito]"
-                                    data-required="true"
-                                >
-                                    <option value="">Selecciona una opción</option>
-                                    <option value="1" @selected(($detalle['credito'] ?? '') == '1')>Sí</option>
-                                    <option value="0" @selected(($detalle['credito'] ?? '') == '0')>No</option>
-                                </select>
-                            </div>
-
-                            <div class="campo">
-                                <label>Fecha de pago</label>
-                                <input
-                                    type="date"
-                                    name="detalles[{{ $indice }}][fecha_pago]"
-                                    value="{{ $detalle['fecha_pago'] ?? '' }}"
-                                    data-required="true"
-                                >
-                            </div>
-
-                            <div class="campo">
                                 <label>Código</label>
                                 <input
                                     type="text"
@@ -617,13 +531,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? 'Partidas del pedido ALM'
                 : 'Partidas del pedido general');
 
-        if (
-            document.querySelector('.formulario-pedido-tabular')
-            && document.getElementById('seccion-origen')
-        ) {
-            document.getElementById('seccion-origen').after(seccionPartidas);
-        }
-
+        document.getElementById('seccion-origen').after(seccionPartidas);
     }
 
     tipoPedido.addEventListener('change', actualizarTipoPedido);
@@ -692,20 +600,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="campo">
                     <label>Uso</label>
                     <textarea name="detalles[${indice}][uso]" rows="2" data-required="true"></textarea>
-                </div>
-
-                <div class="campo">
-                    <label>A crédito</label>
-                    <select name="detalles[${indice}][credito]" data-required="true">
-                        <option value="">Selecciona una opción</option>
-                        <option value="1">Sí</option>
-                        <option value="0">No</option>
-                    </select>
-                </div>
-
-                <div class="campo">
-                    <label>Fecha de pago</label>
-                    <input type="date" name="detalles[${indice}][fecha_pago]" data-required="true">
                 </div>
 
                 <div class="campo">

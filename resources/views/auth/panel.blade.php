@@ -21,13 +21,13 @@
     $tablasPedidos = [
         ['id' => 'general', 'tipo' => 1, 'titulo' => 'Pedido General', 'nombre' => 'pedidos generales', 'enlace' => 'pedidos generales',
             'actuales' => 'Pedidos generales con movimiento en los últimos 7 días (hasta ocho).',
-            'historial' => 'Historial de Pedido General', 'descripcionHistorial' => 'Pedidos generales atendidos o rechazados en los últimos 7 días.'],
+            'historial' => 'Historial de Pedido General', 'descripcionHistorial' => 'Últimos pedidos generales que terminaron el proceso: atendidos o rechazados por Compras.'],
         ['id' => 'alm', 'tipo' => 3, 'titulo' => 'Pedido ALM', 'nombre' => 'pedidos de almacén', 'enlace' => 'pedidos ALM',
             'actuales' => 'Pedidos de almacén con movimiento en los últimos 7 días (hasta ocho).',
-            'historial' => 'Historial Pedido ALM', 'descripcionHistorial' => 'Pedidos de almacén atendidos o rechazados en los últimos 7 días.'],
+            'historial' => 'Historial Pedido ALM', 'descripcionHistorial' => 'Últimos pedidos de almacén que terminaron el proceso: atendidos o rechazados por Compras.'],
         ['id' => 'int', 'tipo' => 2, 'titulo' => 'Pedido INT', 'nombre' => 'pedidos internos', 'enlace' => 'pedidos INT',
             'actuales' => 'Pedidos internos con movimiento en los últimos 7 días (hasta ocho).',
-            'historial' => 'Historial Pedido INT', 'descripcionHistorial' => 'Pedidos internos atendidos o rechazados en los últimos 7 días.'],
+            'historial' => 'Historial Pedido INT', 'descripcionHistorial' => 'Últimos pedidos internos que terminaron el proceso: atendidos o rechazados por Compras.'],
     ];
 
     $tablasPedidos = array_values(array_filter(
@@ -90,6 +90,8 @@
                             <x-panel.acceso-rapido :href="route('oficios.create')" titulo="Crear oficio" texto="Registrar un nuevo oficio" />
                         @endif
 
+
+
                     </div>
                 </section>
             @endif
@@ -135,17 +137,20 @@
                     :vacio="'No hay ' . $tabla['nombre'] . ' con movimiento reciente.'"
                     :enlace-todos="$enlaceTodos"
                     :texto-todos="'Ver todos los ' . $tabla['enlace']"
+                    :grupo="$tabla['id']"
                 />
 
+                {{-- Se muestra junto con la tabla anterior (misma opción del menú). --}}
                 <x-panel.tabla-pedidos
                     :id="'historial-' . $tabla['id']"
                     :titulo="$tabla['historial']"
                     :descripcion="$tabla['descripcionHistorial']"
                     :pedidos="$pedidosHistorial->where('tipo_pedido_id', $tabla['tipo'])->take(8)"
-                    :vacio="'No hay ' . $tabla['nombre'] . ' en el historial reciente.'"
+                    :vacio="'No hay ' . $tabla['nombre'] . ' en el historial.'"
                     :enlace-todos="$enlaceTodos"
                     :texto-todos="'Ver todos los ' . $tabla['enlace']"
                     :historial="true"
+                    :grupo="$tabla['id']"
                 />
             @endforeach
 

@@ -129,25 +129,34 @@ class Usuario extends Authenticatable
                 'GComp'
             ) === 0;
     }
-    
-    public function esOperativo(): bool
+
+    public function esGerenteDLyA(): bool
     {
-        return $this->tipoUsuario?->nombre === 'Operativo';
+        return $this->esGerente()
+            && strcasecmp(
+                trim((string) $this->gerencia?->code),
+                'DLyA'
+            ) === 0;
     }
 
-    public function esAdministrativo(): bool
+    /**
+     * Valor de "tipos_usuario_ch" de las cuentas de este sistema (Compras).
+     * Pensado para la unión con el sistema de Capital Humano: al iniciar
+     * sesión, las cuentas con otro valor pertenecen a ese sistema.
+     */
+    public const SISTEMA_COMPRAS = true;
+
+    public function perteneceASistemaCompras(): bool
     {
-        return $this->tipoUsuario?->nombre === 'Administrativo';
+        return (bool) $this->tipos_usuario_ch === self::SISTEMA_COMPRAS;
     }
-    
-    public function esInvitado(): bool
+
+    /**
+     * Consulta global: ve los pedidos de todas las gerencias.
+     */
+    public function esConsultaGlobal(): bool
     {
-        return $this->tipoUsuario?->nombre === 'Invitado';
-    }
-    
-    public function esProveedor(): bool
-    {
-        return $this->tipoUsuario?->nombre === 'Proveedor';
+        return $this->esSubDirector();
     }
 
     public function esAlmacen(): bool

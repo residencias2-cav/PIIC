@@ -10,6 +10,9 @@ use App\Http\Requests\Usuarios\{
     StoreUsuarioRequest,
     UpdateUsuarioRequest
 };
+use App\Models\catalogos\Gerencia;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Usuarios\Trabajador;
 
 class UsuarioController extends Controller
 {
@@ -41,12 +44,31 @@ class UsuarioController extends Controller
      */
     public function store(StoreUsuarioRequest $request)
     {
-        $usuario = Usuario::create($request->validated());
+        $datos = $request->validated();
+
+        $trabajador = Trabajador::findOrFail(
+            $datos['trabajador_id']
+        );
+
+        if (!$trabajador->gerencia_id) {
+            return response()->json([
+                'status' => false,
+                'message' =>
+                    'El trabajador seleccionado no tiene una gerencia asignada.',
+            ], 422);
+        }
+
+        $datos['gerencia_id'] = $trabajador->gerencia_id;
+        $datos['tipos_usuario_ch'] = Usuario::SISTEMA_COMPRAS;
+
+        unset($datos['firma']);
+
+        $usuario = Usuario::create($datos);
 
         return response()->json([
             'status' => true,
             'message' => 'Usuario registrado correctamente',
-            'data' => $usuario
+            'data' => $usuario,
         ], 201);
     }
 
@@ -117,9 +139,16 @@ class UsuarioController extends Controller
      */
     public function vistaCreate()
     {
-        $trabajadores = \App\Models\Usuarios\Trabajador::orderBy('nombre')->get();
-
-        $gerencias = \App\Models\Catalogos\Gerencia::orderBy('nombre')->get();
+        // Un trabajador solo puede tener un usuario: se ofrecen los que aún no lo tienen.
+        $trabajadores = Trabajador::with('gerencia')
+            ->whereNotIn(
+                'id',
+                Usuario::select('trabajador_id')
+            )
+            ->orderBy('nombre')
+            ->get();
+            
+        $gerencias = Gerencia::select('id', 'nombre')->orderBy('nombre')->get();
 
         $tiposUsuario = \App\Models\Catalogos\TipoUsuario::orderBy('nombre')->get();
 
@@ -135,20 +164,37 @@ class UsuarioController extends Controller
      */
     public function guardarWeb(StoreUsuarioRequest $request)
     {
-        $datos = $request->safe()->except(['firma']);
-
+        $datos = $request->safe()->except([
+            'firma',
+            'gerencia_id',
+        ]);
+        $trabajador = Trabajador::findOrFail(
+            $datos['trabajador_id']
+        );
+        if (!$trabajador->gerencia_id) {
+            return back()
+                ->withErrors([
+                    'trabajador_id' =>
+                        'El trabajador seleccionado no tiene una gerencia asignada.',
+                ])
+                ->withInput();
+        }
+        $datos['gerencia_id'] = $trabajador->gerencia_id;
+        // Toda cuenta creada aquí pertenece al sistema de Compras.
+        $datos['tipos_usuario_ch'] = Usuario::SISTEMA_COMPRAS;
         $usuario = Usuario::create($datos);
-
         if ($request->hasFile('firma')) {
             app(FirmaUsuarioService::class)->guardar(
                 $usuario,
                 $request->file('firma')
             );
-        }
-
+        }           
         return redirect()
             ->route('admin.usuarios.index')
-            ->with('success', 'Usuario registrado correctamente.');
+            ->with(
+                'success',
+                'Usuario registrado correctamente.'
+            );
     }
 
     /**
@@ -170,7 +216,13 @@ class UsuarioController extends Controller
      */
     public function vistaEdit(Usuario $usuario)
     {
-        $trabajadores = \App\Models\Usuarios\Trabajador::orderBy('nombre')->get();
+        // El trabajador actual más los que aún no tienen usuario.
+        $trabajadores = \App\Models\Usuarios\Trabajador::where(function ($consulta) use ($usuario) {
+            $consulta->whereNotIn('id', Usuario::select('trabajador_id'))
+                ->orWhere('id', $usuario->trabajador_id);
+        })
+            ->orderBy('nombre')
+            ->get();
 
         $gerencias = \App\Models\Catalogos\Gerencia::orderBy('nombre')->get();
 

@@ -9,6 +9,7 @@ use App\Models\Usuarios\Usuario;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Usuarios\Trabajador;
 
 class Gerencia extends Model
 {
@@ -45,5 +46,10 @@ class Gerencia extends Model
     public function pedido()
     {
         return $this->hasMany(Pedido::class);
+    }
+
+    public function trabajadores()
+    {
+        return $this->hasMany(Trabajador::class);
     }
 }

@@ -28,6 +28,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | Sistema de Capital Humano (unión de sistemas). Las cuentas con
+    | tipos_usuario_ch distinto al de Compras se redirigen a esta dirección
+    | al iniciar sesión. Vacío: se les muestra un aviso en el login.
+    */
+    'capital_humano' => [
+        'url' => env('CAPITAL_HUMANO_URL'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

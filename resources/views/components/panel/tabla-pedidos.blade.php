@@ -11,6 +11,7 @@
         :enlace-todos="route('pedido.index', ['tipo' => 1])"   (opcional)
         texto-todos="Ver todos los pedidos generales"
         :historial="true"   (muestra el reporte PDF en las acciones)
+        grupo="general"     (opcional: se muestra junto con las demás del grupo)
     />
 --}}
 @props([
@@ -22,9 +23,11 @@
     'enlaceTodos' => null,
     'textoTodos' => null,
     'historial' => false,
+    'grupo' => null,
 ])
 
-<article class="panel" id="{{ $id }}">
+{{-- data-grupo: la opción del menú con ese id muestra juntas las tablas del grupo. --}}
+<article class="panel" id="{{ $id }}" @if ($grupo) data-grupo="{{ $grupo }}" @endif>
 
     <header class="panel-header">
         <h2>{{ $titulo }}</h2>
@@ -43,7 +46,7 @@
                 <thead>
                     <tr>
                         <th>Folio</th>
-                        <th>Fecha</th>
+                        <th>{{ $historial ? 'Fecha de resolución' : 'Fecha' }}</th>
                         <th>Registrado</th>
                         <th>Gerencia</th>
                         <th>Estado</th>
@@ -57,7 +60,13 @@
 
                         <tr>
                             <td>{{ $pedido->folio }}</td>
-                            <td>{{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}</td>
+                            <td>
+                                @if ($historial)
+                                    {{ $pedido->ultimoEventoResolucion?->created_at?->format('d/m/Y H:i') ?? 'Sin fecha de resolución' }}
+                                @else
+                                    {{ $pedido->fecha?->format('d/m/Y') ?? 'Sin fecha' }}
+                                @endif
+                            </td>
                             <td>{{ $pedido->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                             <td>{{ $pedido->gerencia?->nombre ?? 'Sin gerencia' }}</td>
                             <td>

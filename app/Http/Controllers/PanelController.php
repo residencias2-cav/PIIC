@@ -30,12 +30,13 @@ class PanelController extends Controller
     private const REGISTROS_POR_TABLA = 8;
 
     /**
-     * Las tablas de acceso rápido muestran lo que tuvo movimiento en estos
-     * días. Lo pendiente de atender (actividad, oficios en espera) no vence.
+     * Las tablas de pedidos actuales y de oficios muestran lo que tuvo
+     * movimiento en estos días. No vencen lo pendiente de atender (actividad,
+     * oficios en espera) ni el historial de pedidos (ya terminaron el proceso).
      */
     public const DIAS_RECIENTES = 7;
 
-    private const RELACIONES = ['tipoPedido', 'gerencia', 'estado', 'autorizaciones', 'folioCompras'];
+    private const RELACIONES = ['tipoPedido', 'gerencia', 'estado', 'autorizaciones', 'folioCompras', 'ultimoEventoResolucion',];
 
     /** Estados que se muestran en las tablas de historial. */
     private const ESTADOS_HISTORIAL = [
@@ -105,23 +106,40 @@ class PanelController extends Controller
      */
     private function pedidosRecientes(Builder $visibles, array $tipos): array
     {
-        // Pedidos con movimiento reciente (creados o actualizados en los
-        // últimos DIAS_RECIENTES días). El listado completo está en "Ver todos".
-        $recientes = fn (int $tipo, string $filtro) => (clone $visibles)
-            ->with(self::RELACIONES)
-            ->where('tipo_pedido_id', $tipo)
-            ->{$filtro}('estado_solicitud', self::ESTADOS_HISTORIAL)
-            ->where('updated_at', '>=', now()->subDays(self::DIAS_RECIENTES))
-            ->latest('updated_at')
-            ->limit(self::REGISTROS_POR_TABLA)
-            ->get();
-
         $actuales = collect();
         $historial = collect();
 
         foreach ($tipos as $tipo) {
-            $actuales = $actuales->concat($recientes($tipo, 'whereNotIn'));
-            $historial = $historial->concat($recientes($tipo, 'whereIn'));
+
+            // Pedidos con movimiento reciente.
+            $pedidosActuales = (clone $visibles)
+                ->with(self::RELACIONES)
+                ->where('tipo_pedido_id', $tipo)
+                ->whereNotIn('estado_solicitud', self::ESTADOS_HISTORIAL)
+                ->where('updated_at', '>=', now()->subDays(self::DIAS_RECIENTES))
+                ->latest('updated_at')
+                ->limit(self::REGISTROS_POR_TABLA)
+                ->get();
+
+            // Historial ordenado por fecha real de resolución.
+            $pedidosHistorial = (clone $visibles)
+                ->with(self::RELACIONES)
+                ->where('tipo_pedido_id', $tipo)
+                ->whereIn('estado_solicitud', self::ESTADOS_HISTORIAL)
+                ->orderByDesc(
+                    \App\Models\Compras\PedidoEvento::query()
+                        ->select('created_at')
+                        ->whereColumn('pedido_id', 'pedidos.id')
+                        ->whereIn('estado_nuevo', self::ESTADOS_HISTORIAL)
+                        ->latest('id')
+                        ->limit(1)
+                )
+                ->latest('pedidos.id')
+                ->limit(self::REGISTROS_POR_TABLA)
+                ->get();
+
+            $actuales = $actuales->concat($pedidosActuales);
+            $historial = $historial->concat($pedidosHistorial);
         }
 
         return [$actuales, $historial];
@@ -210,7 +228,7 @@ class PanelController extends Controller
                 EstadoSolicitudPedido::DEVUELTO_COMPRAS->value,
                 EstadoSolicitudPedido::AUTORIZADO_GERENCIA->value,
             ])
-            ->latest('created_at')
+            ->latest('updated_at')
             ->get();
     }
 
@@ -225,7 +243,7 @@ class PanelController extends Controller
             ->sinBorradoresVencidos()
             ->with(self::RELACIONES)
             ->tap(fn ($consulta) => $this->consultas->pendientesDeSuGerencia($consulta, $usuario))
-            ->latest('created_at')
+            ->latest('updated_at')
             ->get()
             ->reject(fn (Pedido $pedido) => isset($conAutorizacion[$pedido->getKey()]))
             ->values();

@@ -75,19 +75,19 @@ class StorePedidoRequest extends FormRequest
             ],
 
             'observaciones' => [
-                'required',
+                'nullable',
                 'string',
                 'max:200',
             ],
 
             'monto_credito' => [
-                'required',
+                'nullable',
                 'integer',
                 'min:0',
             ],
 
             'monto' => [
-                'required',
+                'nullable',
                 'integer',
                 'min:0',
             ],
@@ -181,12 +181,12 @@ class StorePedidoRequest extends FormRequest
                 ],
 
                 'detalles.*.credito' => [
-                    'required',
+                    'nullable',
                     'boolean',
                 ],
 
                 'detalles.*.fecha_pago' => [
-                    'required',
+                    'nullable',
                     'date',
                 ],
 
@@ -250,15 +250,10 @@ class StorePedidoRequest extends FormRequest
             'tipo_compra_id.required' => 'El campo tipo de compra es requerido.',
             'tipo_compra_id.exists' => 'El tipo de compra seleccionado no existe.',
 
-            'observaciones.required' => 'El campo observaciones es requerido.',
             'observaciones.max' => 'Las observaciones no deben superar los 200 caracteres.',
 
-            'monto_credito.required' => 'El campo monto del crédito es requerido.',
-            'monto_credito.integer' => 'El monto del crédito debe ser un número entero.',
             'monto_credito.min' => 'El monto del crédito no puede ser negativo.',
 
-            'monto.required' => 'El campo monto es requerido.',
-            'monto.integer' => 'El monto debe ser un número entero.',
             'monto.min' => 'El monto no puede ser negativo.',
 
             'proveedor_id.required' => 'El campo proveedor es requerido.',

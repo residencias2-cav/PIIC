@@ -17,11 +17,8 @@ class TipoUsuarioSeeder extends Seeder
             'Director',
             'Supervisor',
             'Gerente',
-            'Operativo',
-            'Administrativo',
             'Invitado',
             'Proveedor',
-            'Compras',
         ];
 
         foreach ($tiposUsuario as $nombre) {
@@ -29,7 +26,6 @@ class TipoUsuarioSeeder extends Seeder
                 [
                     'nombre' => $nombre,
                 ],
-                []
             );
         }
     }

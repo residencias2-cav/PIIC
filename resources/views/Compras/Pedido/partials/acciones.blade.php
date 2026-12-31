@@ -10,6 +10,12 @@
                 )
             )
     );
+
+    $mostrarProcesamientoCompras =
+    $usuarioActual?->esGerenteCompras()
+    && $autorizacionPendiente?->tipo_autorizacion === 'Compras'
+    && $usuarioActual->can('procesar', $pedido);
+
     $soloEditar = $usuarioActual?->esSupervisor()
         && (int) $pedido->created_by === (int) $usuarioActual->id
         && in_array(
@@ -37,7 +43,11 @@
         @endcan
     @endif
 
-    @if (! $soloEditar && ($mostrarVer ?? true))
+    @if (
+        ! $soloEditar
+        && ($mostrarVer ?? true)
+        && ! $mostrarProcesamientoCompras
+    )
         @can('view', $pedido)
             <a
                 href="{{ route('pedido.show', $pedido) }}"
@@ -60,22 +70,6 @@
             @include('Compras.Pedido.partials.icono', ['icono' => 'editar'])
         </a>
     @endcan
-
-    @if (! $soloEditar)
-        @can('delete', $pedido)
-            <form
-                action="{{ route('pedido.destroy', $pedido) }}"
-                method="POST"
-                data-system-confirm="¿Deseas eliminar el pedido {{ $pedido->folio }}? Se quitará de la lista activa."
-            >
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="icono-accion" title="Eliminar pedido" aria-label="Eliminar pedido">
-                    @include('Compras.Pedido.partials.icono', ['icono' => 'eliminar'])
-                </button>
-            </form>
-        @endcan
-    @endif
 
     @if ($mostrarAccionesGerencia ?? false)
         @can('autorizar', $pedido)

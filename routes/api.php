@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('compras')->name('api.')->group(function () {
         Route::apiResource('pedido', PedidoController::class);
-        Route::apiResource('cotizacion', CotizacionController::class);
+        Route::apiResource('cotizacion', CotizacionController::class)->except(['show']);
     });
 
     Route::prefix('oficios')->name('api.')->group(function () {

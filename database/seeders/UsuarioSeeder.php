@@ -44,6 +44,7 @@ class UsuarioSeeder extends Seeder
         $gerenciasOperativas = Gerencia::query()
             ->whereNotIn('code', [
                 'Subdir',
+                'DOPACV',
             ])
             ->orderBy('id')
             ->get();
@@ -98,7 +99,7 @@ class UsuarioSeeder extends Seeder
             usuario: 'usuario_compras',
             nt: 'COM-GCOMP',
             gerenciaCode: 'GComp',
-            tipoUsuario: 'Compras',
+            tipoUsuario: 'Gerente',
             correo: $correo,
             password: $password
         );
@@ -158,6 +159,12 @@ class UsuarioSeeder extends Seeder
             $tipoUsuario
         )->firstOrFail();
 
+        if ($trabajador->gerencia_id !== $gerencia->id) {
+            throw new \RuntimeException(
+                "La gerencia del trabajador {$nt} no coincide con la del usuario."
+            );
+        }
+
         Usuario::updateOrCreate(
             [
                 'usuario' => substr(
@@ -176,7 +183,8 @@ class UsuarioSeeder extends Seeder
                 'tipo_usuario_id' =>
                     $tipo->id,
 
-                'tipos_usuario_ch' => false,
+                // Cuenta del sistema de Compras (ver Usuario::SISTEMA_COMPRAS).
+                'tipos_usuario_ch' => \App\Models\Usuarios\Usuario::SISTEMA_COMPRAS,
 
                 /*
                  * Usuario tiene el cast:

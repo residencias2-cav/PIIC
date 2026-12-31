@@ -8,37 +8,35 @@
 
     <title>Editar usuario</title>
 
-    <link rel="stylesheet" href="{{ asset('css/usuarios.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/catalogos.css') }}">
 </head>
 
 <body>
 
-<div class="pagina-interna">
+    <main class="formulario-card">
 
-    {{-- Esquinas decorativas iguales a las del inicio de sesión --}}
-    <div class="decoracion decoracion-superior"></div>
-    <div class="decoracion decoracion-inferior"></div>
+        <header class="formulario-header">
 
-    <div class="linea-diagonal linea-superior-1"></div>
-    <div class="linea-diagonal linea-superior-2"></div>
-    <div class="linea-diagonal linea-inferior-1"></div>
-    <div class="linea-diagonal linea-inferior-2"></div>
+            <div class="catalogo-linea"></div>
 
-    <main class="usuario-form-card">
+            <div>
+                <h1 class="formulario-titulo">
+                    Editar usuario
+                </h1>
 
-        <header class="usuario-form-header">
-            <h1>Editar usuario</h1>
-            <p class="usuario-form-subtitulo">
-                Actualiza la información del usuario
-            </p>
+                <p class="formulario-descripcion">
+                    Actualiza la información del usuario {{ $usuario->usuario }}.
+                </p>
+            </div>
+
         </header>
 
-        @if($errors->any())
+        @if ($errors->any())
             <div class="mensaje-error">
-                <strong>Revisa la siguiente información:</strong>
+                <strong>Revisa la información:</strong>
 
                 <ul>
-                    @foreach($errors->all() as $error)
+                    @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
@@ -48,143 +46,144 @@
         <form
             action="{{ route('admin.usuarios.update', $usuario) }}"
             method="POST"
-            class="usuario-form"
             enctype="multipart/form-data"
         >
             @csrf
             @method('PUT')
 
-            <div class="usuario-form-grid">
+            <section class="formulario-seccion">
 
-                <div class="usuario-campo">
-                    <label for="trabajador_id">Trabajador</label>
+                <h2 class="formulario-seccion-titulo">
+                    Trabajador
+                </h2>
 
-                    <select name="trabajador_id" id="trabajador_id" required>
-                        <option value="">Selecciona un trabajador</option>
+                <div class="formulario-grid">
 
-                        @foreach($trabajadores as $trabajador)
-                            <option
-                                value="{{ $trabajador->id }}"
-                                {{ old('trabajador_id', $usuario->trabajador_id) == $trabajador->id ? 'selected' : '' }}
-                            >
-                                {{ $trabajador->nombre }}
-                                {{ $trabajador->apellido_paterno }}
-                                {{ $trabajador->apellido_materno }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="campo">
+                        <label for="trabajador_id">Trabajador</label>
+
+                        <select name="trabajador_id" id="trabajador_id" required>
+                            <option value="">Selecciona un trabajador</option>
+
+                            @foreach ($trabajadores as $trabajador)
+                                <option
+                                    value="{{ $trabajador->id }}"
+                                    @selected(old('trabajador_id', $usuario->trabajador_id) == $trabajador->id)
+                                >
+                                    {{ $trabajador->nombre }}
+                                    {{ $trabajador->apellido_paterno }}
+                                    {{ $trabajador->apellido_materno }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="campo">
+                        <label for="gerencia_id">Gerencia</label>
+
+                        <select name="gerencia_id" id="gerencia_id" required>
+                            <option value="">Selecciona una gerencia</option>
+
+                            @foreach ($gerencias as $gerencia)
+                                <option
+                                    value="{{ $gerencia->id }}"
+                                    @selected(old('gerencia_id', $usuario->gerencia_id) == $gerencia->id)
+                                >
+                                    {{ $gerencia->nombre }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
                 </div>
 
-                <div class="usuario-campo">
-                    <label for="gerencia_id">Gerencia</label>
+            </section>
 
-                    <select name="gerencia_id" id="gerencia_id" required>
-                        <option value="">Selecciona una gerencia</option>
+            <section class="formulario-seccion">
 
-                        @foreach($gerencias as $gerencia)
-                            <option
-                                value="{{ $gerencia->id }}"
-                                {{ old('gerencia_id', $usuario->gerencia_id) == $gerencia->id ? 'selected' : '' }}
-                            >
-                                {{ $gerencia->nombre }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+                <h2 class="formulario-seccion-titulo">
+                    Cuenta de acceso
+                </h2>
 
-                <div class="usuario-campo">
-                    <label for="usuario">Nombre de usuario</label>
+                <div class="formulario-grid">
 
-                    <input
-                        type="text"
-                        name="usuario"
-                        id="usuario"
-                        maxlength="20"
-                        value="{{ old('usuario', $usuario->usuario) }}"
-                        placeholder="Nombre de usuario"
-                        required
-                    >
-                </div>
+                    <div class="campo">
+                        <label for="usuario">Nombre de usuario</label>
 
-                <div class="usuario-campo">
-                    <label for="tipo_usuario_id">Tipo de usuario</label>
-
-                    <select name="tipo_usuario_id" id="tipo_usuario_id" required>
-                        <option value="">Selecciona un tipo</option>
-
-                        @foreach($tiposUsuario as $tipo)
-                            <option
-                                value="{{ $tipo->id }}"
-                                {{ old('tipo_usuario_id', $usuario->tipo_usuario_id) == $tipo->id ? 'selected' : '' }}
-                            >
-                                {{ $tipo->nombre }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="usuario-campo">
-                    <label for="correo">Correo electrónico</label>
-
-                    <input
-                        type="email"
-                        name="correo"
-                        id="correo"
-                        maxlength="50"
-                        value="{{ old('correo', $usuario->correo) }}"
-                        placeholder="correo@empresa.com"
-                        required
-                    >
-                </div>
-
-                <div class="usuario-campo">
-                    <label for="tipos_usuario_ch">Configuración adicional</label>
-
-                    <select
-                        name="tipos_usuario_ch"
-                        id="tipos_usuario_ch"
-                        required
-                    >
-                        <option
-                            value="0"
-                            {{ old('tipos_usuario_ch', $usuario->tipos_usuario_ch) == 0 ? 'selected' : '' }}
+                        <input
+                            type="text"
+                            name="usuario"
+                            id="usuario"
+                            maxlength="20"
+                            value="{{ old('usuario', $usuario->usuario) }}"
+                            placeholder="Nombre de usuario"
+                            required
                         >
-                            No
-                        </option>
+                    </div>
 
-                        <option
-                            value="1"
-                            {{ old('tipos_usuario_ch', $usuario->tipos_usuario_ch) == 1 ? 'selected' : '' }}
+                    <div class="campo">
+                        <label for="tipo_usuario_id">Tipo de usuario</label>
+
+                        <select name="tipo_usuario_id" id="tipo_usuario_id" required>
+                            <option value="">Selecciona un tipo</option>
+
+                            @foreach ($tiposUsuario as $tipo)
+                                <option
+                                    value="{{ $tipo->id }}"
+                                    @selected(old('tipo_usuario_id', $usuario->tipo_usuario_id) == $tipo->id)
+                                >
+                                    {{ $tipo->nombre }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="campo">
+                        <label for="correo">Correo electrónico</label>
+
+                        <input
+                            type="email"
+                            name="correo"
+                            id="correo"
+                            maxlength="50"
+                            value="{{ old('correo', $usuario->correo) }}"
+                            placeholder="correo@empresa.com"
+                            required
                         >
-                            Sí
-                        </option>
-                    </select>
+                    </div>
+
+                    <div class="campo">
+                        <label for="contrasena">Nueva contraseña</label>
+
+                        <input
+                            type="password"
+                            name="contrasena"
+                            id="contrasena"
+                            minlength="8"
+                            placeholder="Dejar vacío para conservar la actual"
+                            autocomplete="new-password"
+                        >
+
+                        <p class="campo-ayuda">
+                            Solo captura una contraseña si deseas cambiar la actual.
+                        </p>
+                    </div>
+
                 </div>
 
-                <div class="usuario-campo usuario-campo-completo">
-                    <label for="contrasena">Nueva contraseña</label>
+            </section>
 
-                    <input
-                        type="password"
-                        name="contrasena"
-                        id="contrasena"
-                        minlength="8"
-                        placeholder="Dejar vacío para conservar la actual"
-                        autocomplete="new-password"
-                    >
+            <section class="formulario-seccion">
 
-                    <small>
-                        Solo captura una contraseña si deseas cambiar la actual.
-                    </small>
-                </div>
+                <h2 class="formulario-seccion-titulo">
+                    Firma digital
+                </h2>
 
-                <div class="usuario-campo usuario-campo-completo">
-                    <label for="firma">Firma digital</label>
-
-                    <p>
+                <div class="campo">
+                    <label for="firma">
                         Estado actual:
-                        <strong>{{ $usuario->firma_path ? 'Firma registrada' : 'Sin firma (se usa el nombre)' }}</strong>
-                    </p>
+                        {{ $usuario->firma_path ? 'Firma registrada' : 'Sin firma (se usa el nombre)' }}
+                    </label>
 
                     <input
                         type="file"
@@ -193,45 +192,35 @@
                         accept="image/png,image/jpeg"
                     >
 
-                    <small>
+                    <p class="campo-ayuda">
                         Selecciona una imagen PNG o JPG (máximo 2 MB) solo si
                         deseas registrar o reemplazar la firma.
-                    </small>
-
-                    @if ($usuario->firma_path)
-                        <label>
-                            <input
-                                type="checkbox"
-                                name="quitar_firma"
-                                value="1"
-                            >
-                            Quitar la firma registrada
-                        </label>
-                    @endif
+                    </p>
                 </div>
 
-            </div>
+                @if ($usuario->firma_path)
+                    <label class="campo-casilla">
+                        <input type="checkbox" name="quitar_firma" value="1">
+                        Quitar la firma registrada
+                    </label>
+                @endif
 
-            <div class="usuario-form-acciones">
+            </section>
 
-                <button type="submit" class="usuario-btn-guardar">
-                    Guardar cambios
-                </button>
-
-                <a
-                    href="{{ route('admin.usuarios.show', $usuario) }}"
-                    class="usuario-btn-cancelar"
-                >
+            <div class="formulario-acciones">
+                <a href="{{ route('admin.usuarios.show', $usuario) }}" class="btn btn-secundario">
                     Cancelar
                 </a>
 
+                <button type="submit" class="btn btn-principal">
+                    Guardar cambios
+                </button>
             </div>
 
         </form>
 
     </main>
 
-</div>
-
 </body>
+
 </html>

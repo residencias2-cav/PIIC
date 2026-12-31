@@ -26,11 +26,11 @@ class UpdateDetallePedidoRequest extends FormRequest
             //
             'cantidad' => ['required', 'integer'],
             'unidad_id' => ['required', 'integer', 'exists:unidads,id'],
-            'descripcion' => ['required', 'varchar', 'max:155'],
-            'uso' => ['required', 'varchar', 'max:155'],
-            'credito' => ['required', 'boolean'],
-            'fecha_pago' => ['required', 'date'],
-            'codigo' => ['required', 'varchar', 'max:155'],
+            'descripcion' => ['required', 'string', 'max:155'],
+            'uso' => ['required', 'string', 'max:155'],
+            'credito' => ['nullable', 'boolean'],
+            'fecha_pago' => ['nullable', 'date'],
+            'codigo' => ['required', 'string', 'max:155'],
         ];
     }
 }

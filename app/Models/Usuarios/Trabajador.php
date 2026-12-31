@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use App\Enums\Sexo;
 use App\Models\Catalogos\{
     TipoSangre,
-    LugarNacimiento
+    LugarNacimiento,
+    Gerencia
     };
 use App\Models\Compras\AutorizadoPor;
 use App\Models\Epp\{
@@ -42,6 +43,7 @@ class Trabajador extends Model
         'fecha_nacimiento',
         'lugar_nacimiento_id',
         'tipo_sangre_id',
+        'gerencia_id',
     ];
 
     protected function casts(): array
@@ -110,5 +112,10 @@ class Trabajador extends Model
     public function categoria()
     {
         return $this->hasMany(Categoria::class);
+    }
+
+    public function gerencia()
+    {
+        return $this->belongsTo(Gerencia::class);
     }
 }

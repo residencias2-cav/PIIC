@@ -61,6 +61,27 @@ class FortifyServiceProvider extends ServiceProvider
                     }
 
                     /*
+                    * Unión con Capital Humano: las cuentas que no son
+                    * de este sistema (tipos_usuario_ch) se envían a su
+                    * sistema antes de pedir el segundo factor.
+                    */
+                    if (! $usuario->perteneceASistemaCompras()) {
+                        Auth::guard(config('fortify.guard', 'web'))->logout();
+                        $request->session()->invalidate();
+                        $request->session()->regenerateToken();
+
+                        $destino = config('services.capital_humano.url');
+
+                        return $destino
+                            ? redirect()->away($destino)
+                            : redirect()
+                                ->route('login')
+                                ->withErrors([
+                                    'usuario' => 'Esta cuenta pertenece al sistema de Capital Humano.',
+                                ]);
+                    }
+
+                    /*
                     * La política central de 2FA decide
                     * si esta cuenta necesita challenge.
                     */

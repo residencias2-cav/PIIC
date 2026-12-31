@@ -87,6 +87,32 @@ class PedidoQueryService
         EstadoSolicitudPedido::RECHAZADO_COMPRAS->value,
     ];
 
+    /** Alcances del reporte "del ___ al ___". */
+    public const REPORTE_SU_GERENCIA = 'gerencia';
+    public const REPORTE_COMPRAS = 'compras';
+
+    /**
+     * Pedidos del reporte "del ___ al ___" (solo gerentes).
+     *
+     * - REPORTE_SU_GERENCIA: todos los de su gerencia excepto borradores.
+     * - REPORTE_COMPRAS (solo Gerente de Compras): los de la etapa de Compras
+     *   de todas las gerencias.
+     */
+    public function paraReporte(Usuario $usuario, string $alcance = self::REPORTE_SU_GERENCIA): Builder
+    {
+        abort_unless($usuario->esGerente(), 403, 'Solo los gerentes generan este reporte.');
+
+        if ($alcance === self::REPORTE_COMPRAS) {
+            abort_unless($usuario->esGerenteCompras(), 403, 'Solo el Gerente de Compras genera el reporte de todas las gerencias.');
+
+            return Pedido::query()->whereIn('estado_solicitud', self::ESTADOS_COMPRAS);
+        }
+
+        return Pedido::query()
+            ->where('estado_solicitud', '!=', EstadoSolicitudPedido::BORRADOR->value)
+            ->where('gerencia_id', $usuario->gerencia_id);
+    }
+
     /**
      * Gerente: pedidos de su gerencia que esperan su autorización.
      */
